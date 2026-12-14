@@ -181,7 +181,12 @@ function setupSpreadsheet() {
   const pendingSheet = ss.getSheetByName(CONFIG.PENDING_SHEET_NAME);
   pendingSheet.getRange('B:D').setNumberFormat('@');
 
-  logEvent_('INFO', 'setupSpreadsheet', 'สร้างและตั้งค่าชีตทั้ง 5 ชีตเรียบร้อยแล้ว', {
+  // สร้างชีตเสริมสำหรับ Mobile Web Agent และ AppSheet Map View
+  if (typeof setupMobileAgentSheets_ === 'function') {
+    setupMobileAgentSheets_();
+  }
+
+  logEvent_('INFO', 'setupSpreadsheet', 'สร้างและตั้งค่าชีตทั้งหมดเรียบร้อยแล้ว', {
     sheets: schemas.map(function (s) { return s.name; })
   });
 }
@@ -375,6 +380,38 @@ function doPost(e) {
 
     if (body.action === 'batchGenerateApprovalPdfs') {
       return jsonResponse_(batchGenerateYear70ApprovalPdfs(body.maxPerRun || 20));
+    }
+
+    if (body.action === 'listAgentCases') {
+      return jsonResponse_(listAgentCases_(body.filters || {}));
+    }
+
+    if (body.action === 'upsertAgentCases') {
+      return jsonResponse_(upsertAgentCases_(Array.isArray(body.records) ? body.records : []));
+    }
+
+    if (body.action === 'submitDecision') {
+      return jsonResponse_(submitCaseDecision_(body));
+    }
+
+    if (body.action === 'submitFieldInspection') {
+      return jsonResponse_(submitFieldInspectionResult_(body));
+    }
+
+    if (body.action === 'syncAppSheetResults') {
+      return jsonResponse_(syncAppSheetFieldResultsToMaster());
+    }
+
+    if (body.action === 'enqueueAgentCommand') {
+      return jsonResponse_(enqueueAgentCommand_(body));
+    }
+
+    if (body.action === 'pollAgentCommands') {
+      return jsonResponse_(pollQueuedAgentCommands_(body.workerId || ''));
+    }
+
+    if (body.action === 'updateAgentCommandStatus') {
+      return jsonResponse_(updateAgentCommandStatus_(body));
     }
 
     return jsonResponse_({ ok: false, error: 'Unsupported action: ' + body.action });

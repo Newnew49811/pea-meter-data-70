@@ -69,3 +69,31 @@ pea-mrm-automation/
 - กันทำงานซ้ำ: ข้าม PDF หากคอลัมน์ `C` มี `"ออกใบขออนุมัติแล้ว"` และข้าม SCS หากคอลัมน์ `N` มี `"[SCS:"`
 - คงเลข `0` นำหน้า (`CA`, รหัส 6 หลัก, เลข `PEA`, `Installation`, `TicketID`) เป็น `String / @` เสมอ
 - ใช้ Chromium `headless=False` + `browser_session`, ผู้ใช้ Login ด้วยตนเองทุกครั้ง, ห้ามข้าม CAPTCHA, Delay `>= 1.0` วินาที และห้ามกดปิดงาน SCS จริงอัตโนมัติ
+
+---
+
+## เว็บเบราว์เซอร์ Mobile Agent (`web_agent/`) — MRM 06/07/09 • AI วิเคราะห์ • หมุดเทพๆ • SCS
+
+ส่วนเสริมสำหรับสั่งงานและตัดสินใจผ่าน **เว็บเบราว์เซอร์บนโทรศัพท์มือถือ (PWA)** ครบทั้งโฟลว์:
+1. **MRM IM01 Agent (`python_bot/mrm_im01_agent.py` + `mobile_agent_bridge.py`):** ดึงรายงานมิเตอร์ผิดปกติรหัส **`06`, `07`, `09`** (ผิดปกติ **`1`, `2`, `3` เดือน**) พร้อมข้อมูล 6 หมวด (ข้อมูลผู้ใช้ไฟ, สถิติย้อนหลัง 3 เดือน, ข้อมูลมิเตอร์, รูปถ่ายหน้ามิเตอร์, สาเหตุความผิดปกติ, พิกัด `lat/long`)
+2. **AI Meter Analyzer Agent (`python_bot/ai_meter_analyzer.py` + `web_agent/src/services/aiAgentAnalyzer.ts`):** วิเคราะห์เบื้องต้นจากสถิติ 3 เดือน + รูปหน้ามิเตอร์ + รหัส 06/07/09 (รองรับทั้ง Rule-Based ในตัวและ Gemini Vision API เมื่อตั้งค่าคีย์เอง) แล้วส่งให้ผู้ใช้ตัดสินใจ 3 ทางเลือก:
+   - **ปกติ** → ส่งเข้าคิว **SCS Agent** เตรียมปิดใบงานใน `scs.pea.co.th`
+   - **ชำรุด** → สร้าง **ใบสับเปลี่ยนมิเตอร์ชำรุด (PDF / พิมพ์จากมือถือ)** + ส่งเข้าคิว **SCS Agent**
+   - **ออกไปตรวจสอบหน้างาน** → ปักหมุดลงแผนที่ **หมุดเทพๆ (MAP)** (Leaflet ถนน/ดาวเทียม + นำทาง Google Maps + ส่งออก KML + ซิงก์แท็บ `FieldMapPins` สำหรับ AppSheet Map View)
+3. **บันทึกผลตรวจสอบหน้างาน (Web Browser / AppSheet) → อัปเดต Google Sheets:** รองรับบันทึกผลผ่านฟอร์มบนเว็บเบราว์เซอร์มือถือหรือผ่าน AppSheet โดยซิงก์อัปเดตเข้า `AgentCases`, `FieldMapPins`, `InspectionResults`, `PendingTasks` และแท็บ `ข้อมูลมิเตอร์` (ไม่ทับคอลัมน์รูปภาพ `G`, `H`, `I`)
+
+### วิธีเริ่มใช้งาน Mobile Web Agent
+1. คัดลอกไฟล์ `gas/MobileAgentApi.gs` เพิ่มลงในโปรเจกต์ Google Apps Script (พร้อมอัปเดต `gas/Code.gs`) → รัน `setupSpreadsheet()` 1 ครั้ง → Deploy Web App
+2. บนคอมพิวเตอร์สำนักงาน รันสะพานเชื่อมคำสั่งจากมือถือ:
+   ```powershell
+   cd python_bot
+   python mobile_agent_bridge.py
+   ```
+3. รันหรือ Deploy เว็บเบราว์เซอร์มือถือ `web_agent/`:
+   ```bash
+   cd web_agent
+   npm install
+   npm run build   # นำโฟลเดอร์ dist/ ไปขึ้น Firebase Hosting / Cloudflare Pages / Netlify หรือรัน npm run dev
+   ```
+4. เปิด URL บนเบราว์เซอร์โทรศัพท์มือถือ → เข้าแท็บ **ตั้งค่า** กรอก `GAS Web App URL` และ `SYNC_API_TOKEN` (สามารถทดลองใช้งานในโหมด Demo หรือนำเข้าไฟล์ IM01 `.xlsx`/`.csv` ได้ทันทีแม้ยังไม่เชื่อมต่อ GAS)
+

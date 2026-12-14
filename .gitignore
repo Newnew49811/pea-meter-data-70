@@ -14,13 +14,20 @@ __pycache__/
 *.py[cod]
 
 # Runtime Data, Excel Outputs & Logs
-data/
+/data/
+python_bot/data/
 output/
 logs/
 *.xlsx
 *.csv
 *.log
 
+# Node / Web Agent Build
+node_modules/
+**/node_modules/
+web_agent/dist/
+
 # OS Files
 .DS_Store
 Thumbs.db
+

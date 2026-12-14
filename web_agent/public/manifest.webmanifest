@@ -1,0 +1,10 @@
+{
+  "name": "PEA Mobile Agent Browser (MRM 06/07/09 • MAP • SCS)",
+  "short_name": "PEA Agent",
+  "description": "เว็บเบราว์เซอร์ที่มี AI Agent ช่วยทำงาน MRM 06/07/09, หมุดเทพๆ MAP, ใบสับเปลี่ยนมิเตอร์ และ SCS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f2f8",
+  "theme_color": "#74045F",
+  "lang": "th"
+}
