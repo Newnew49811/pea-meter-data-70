@@ -1,0 +1,84 @@
+name: Build Portable PEA SCS Agent
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-portable:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build portable Python bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $workspace = $env:GITHUB_WORKSPACE
+          $bundle = Join-Path $workspace 'PEA_SCS_Agent'
+          $pythonDir = Join-Path $bundle 'python_portable'
+          New-Item -ItemType Directory -Force -Path $pythonDir | Out-Null
+
+          $pythonArchive = Join-Path $env:RUNNER_TEMP 'python-3.11.9-embed-amd64.zip'
+          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip' -OutFile $pythonArchive
+          Expand-Archive -Path $pythonArchive -DestinationPath $pythonDir -Force
+
+          $pthPath = Join-Path $pythonDir 'python311._pth'
+          $pthContent = Get-Content -Path $pthPath -Raw
+          if ($pthContent -notmatch '(?m)^#import site\s*$') {
+            throw 'Expected commented import site line was not found in python311._pth.'
+          }
+          $pthContent = $pthContent -replace '(?m)^#import site\s*$', "Lib\site-packages`r`nimport site"
+          Set-Content -Path $pthPath -Value $pthContent -Encoding ascii
+
+          $agentSource = Join-Path $workspace 'scs_auto_agent.py'
+          if (-not (Test-Path $agentSource)) {
+            $agentSource = Join-Path $workspace 'python_bot/scs_bot.py'
+          }
+          if (-not (Test-Path $agentSource)) {
+            throw 'Neither scs_auto_agent.py nor python_bot/scs_bot.py exists.'
+          }
+          Copy-Item $agentSource (Join-Path $bundle 'scs_auto_agent.py')
+          Copy-Item (Join-Path $workspace 'python_bot/requirements.txt') (Join-Path $bundle 'requirements.txt')
+          Copy-Item (Join-Path $workspace 'python_bot/.env.example') (Join-Path $bundle '.env.example')
+          Copy-Item (Join-Path $workspace 'python_bot/scs_selectors.json') (Join-Path $bundle 'scs_selectors.json')
+
+          $python = Join-Path $pythonDir 'python.exe'
+          $getPip = Join-Path $env:RUNNER_TEMP 'get-pip.py'
+          Invoke-WebRequest -Uri 'https://bootstrap.pypa.io/get-pip.py' -OutFile $getPip
+          & $python $getPip --no-warn-script-location
+          if ($LASTEXITCODE -ne 0) { throw 'get-pip.py failed.' }
+
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $bundle 'browser-binaries'
+          & $python -m pip install --disable-pip-version-check -r (Join-Path $bundle 'requirements.txt')
+          if ($LASTEXITCODE -ne 0) { throw 'Installing requirements.txt failed.' }
+          & $python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Installing portable Chromium failed.' }
+
+          $smokeTest = 'import playwright, requests, dotenv, openpyxl; from zoneinfo import ZoneInfo; ZoneInfo("Asia/Bangkok"); from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True); b.close(); p.stop()'
+          & $python -c $smokeTest
+          if ($LASTEXITCODE -ne 0) { throw 'Portable Python or Chromium smoke test failed.' }
+
+          @'
+          @echo off
+          setlocal
+          cd /d "%~dp0"
+          set "PLAYWRIGHT_BROWSERS_PATH=%~dp0browser-binaries"
+          "%~dp0python_portable\python.exe" "%~dp0scs_auto_agent.py" %*
+          exit /b %errorlevel%
+          '@ | Set-Content -Path (Join-Path $bundle 'start_scs_agent.bat') -Encoding ascii
+
+          $archive = Join-Path $workspace 'PEA_SCS_Agent_Portable_Win64.zip'
+          Compress-Archive -Path $bundle -DestinationPath $archive -CompressionLevel Optimal -Force
+
+      - name: Upload portable bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: PEA_SCS_Agent_Portable_Win64.zip
+          path: PEA_SCS_Agent_Portable_Win64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
