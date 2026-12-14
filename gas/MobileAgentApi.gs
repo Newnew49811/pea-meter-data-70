@@ -19,6 +19,7 @@
 const MOBILE_AGENT_CONFIG = Object.freeze({
   CASES_SHEET_NAME: 'AgentCases',
   MAP_PINS_SHEET_NAME: 'FieldMapPins',
+  MAP_PINS_EXPORT_SHEET_NAME: 'MapPins',
   COMMANDS_SHEET_NAME: 'AgentCommands',
   PROTECTED_IMAGE_COLS: [7, 8, 9]
 });
@@ -137,6 +138,11 @@ function setupMobileAgentSheets_() {
       textCols: ['C:E', 'H:H']
     },
     {
+      name: MOBILE_AGENT_CONFIG.MAP_PINS_EXPORT_SHEET_NAME,
+      headers: FIELD_MAP_PINS_HEADERS,
+      textCols: ['C:E', 'H:H']
+    },
+    {
       name: MOBILE_AGENT_CONFIG.COMMANDS_SHEET_NAME,
       headers: AGENT_COMMANDS_HEADERS,
       textCols: ['A:A']
@@ -165,7 +171,7 @@ function setupMobileAgentSheets_() {
     });
   });
 
-  logEvent_('INFO', 'setupMobileAgentSheets_', 'ตั้งค่าชีต AgentCases, FieldMapPins และ AgentCommands สำเร็จ', '');
+  logEvent_('INFO', 'setupMobileAgentSheets_', 'ตั้งค่าชีต AgentCases, FieldMapPins, MapPins และ AgentCommands สำเร็จ', '');
   return { ok: true };
 }
 
@@ -1080,7 +1086,12 @@ function findAgentCaseRow_(sheet, caseId, ca) {
 }
 
 function upsertFieldMapPin_(c, note, ts) {
-  const pinSh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.MAP_PINS_SHEET_NAME, FIELD_MAP_PINS_HEADERS);
+  upsertMapPinInSheet_(MOBILE_AGENT_CONFIG.MAP_PINS_SHEET_NAME, c, note, ts);
+  upsertMapPinInSheet_(MOBILE_AGENT_CONFIG.MAP_PINS_EXPORT_SHEET_NAME, c, note, ts);
+}
+
+function upsertMapPinInSheet_(sheetName, c, note, ts) {
+  const pinSh = getOrCreateMobileSheet_(sheetName, FIELD_MAP_PINS_HEADERS);
   const lat = c.latitude !== null ? c.latitude : '';
   const lng = c.longitude !== null ? c.longitude : '';
   const latLong = formatLatLong_(lat, lng);
@@ -1145,7 +1156,12 @@ function upsertFieldMapPin_(c, note, ts) {
 }
 
 function updateFieldMapPinResult_(caseId, ca, data) {
-  const pinSh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.MAP_PINS_SHEET_NAME, FIELD_MAP_PINS_HEADERS);
+  updateMapPinResultInSheet_(MOBILE_AGENT_CONFIG.MAP_PINS_SHEET_NAME, caseId, ca, data);
+  updateMapPinResultInSheet_(MOBILE_AGENT_CONFIG.MAP_PINS_EXPORT_SHEET_NAME, caseId, ca, data);
+}
+
+function updateMapPinResultInSheet_(sheetName, caseId, ca, data) {
+  const pinSh = getOrCreateMobileSheet_(sheetName, FIELD_MAP_PINS_HEADERS);
   if (pinSh.getLastRow() < 2) return;
   const ids = pinSh.getRange(2, 1, pinSh.getLastRow() - 1, 3).getValues();
   for (let i = 0; i < ids.length; i++) {
