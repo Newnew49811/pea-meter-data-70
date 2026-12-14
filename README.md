@@ -1,6 +1,6 @@
 # PEA Year 70 Meter Data Automation (`/home/antigravity/pea-mrm-automation/`)
 
-ระบบอัตโนมัติครบวงจรสำหรับงานตรวจสอบมิเตอร์และระบบ กฟภ. ปี 70 ภายใต้เขตเวลา **`Asia/Bangkok`** และภาษาไทยสมบูรณ์ ครอบคลุมครบทั้ง 3 เว็บไซต์ (**UCUBE → MRM → SCS**), **Google Sheets & Apps Script (4 โมดูล + Web App)**, **Telegram Bot** และ **Antigravity Skills (`pea-meter-data-70` + `pea-swarm`)**
+ระบบอัตโนมัติครบวงจรสำหรับงานตรวจสอบมิเตอร์และระบบ กฟภ. ปี 70 ภายใต้เขตเวลา **`Asia/Bangkok`** และภาษาไทยสมบูรณ์ ครอบคลุมครบทั้ง 3 เว็บไซต์ (**UCUBE → MRM → SCS**), **Google Sheets & Apps Script (4 โมดูล + Web App)**, **Telegram Bot** และ **Antigravity Skills (`pea-meter-data-70` + `pea-swarm` + `meter-automation-toolkit`)**
 
 ---
 
@@ -14,7 +14,8 @@ pea-mrm-automation/
 ├── .agents/
 │   └── skills/
 │       ├── pea-meter-data-70/                 # สกิล SOP ครบทั้ง 3 ระบบ + สคริปต์ + references
-│       └── pea-swarm/                         # สกิลประสานงาน 4 Agent แบบขนาน (/swarm)
+│       ├── pea-swarm/                         # สกิลประสานงาน 4 Agent แบบขนาน (/swarm)
+│       └── meter-automation-toolkit/          # สกิลวิศวกรรม (Playwright/Debugging/Excel/Validator) จาก GitHub Skills
 ├── python_bot/                                # ส่วนรันบนคอมพิวเตอร์สำนักงาน (Python + Playwright)
 │   ├── setup_office_pc.bat                    # ติดตั้ง .venv + Playwright + .env ใน 1 คลิก (Windows)
 │   ├── run_office_menu.bat                    # เปิดเมนูสั่งงานภาษาไทยใน 1 คลิก (Windows)

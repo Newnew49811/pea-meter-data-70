@@ -22,4 +22,5 @@
 ## 3. โครงสร้างระบบและสกิลที่ใช้งานร่วมกัน
 - **สกิลปฏิบัติงานรายระบบ:** `pea-meter-data-70` (ครอบคลุม `ucube.pea.co.th` → `mrm.pea.co.th` หน้า 5.1 / รายงาน IM01 รหัส 06/07/09 → `scs.pea.co.th` + Google Sheets + Telegram)
 - **สกิลประสานงานหลาย Agent:** `pea-swarm` (เรียกด้วย `/swarm` เพื่อแบ่งงานขนาน 4 บทบาท: MRM Agent, GAS & Sheets Agent, SCS Agent, QA & Guardrail Agent)
+- **สกิลวิศวกรรมและตรวจรับคุณภาพ:** `meter-automation-toolkit` (คัดสรรจาก GitHub Skills: Resilient Playwright Locators, 4-Phase Root-Cause Debugging 5 ชั้น, Safe Excel Guardrails และสคริปต์ `validate_meter_excel.py`)
 - **ไฟล์ GAS หลักของงานปี 70:** `Code.gs`, `AgentBotManager.gs`, `ApprovalPdfService.gs`, `ScsQueueBridge.gs`, `Index.html`
