@@ -55,7 +55,9 @@ import { UsageSparkChart } from "./components/UsageSparkChart";
 import { SuperPinMap } from "./components/SuperPinMap";
 import { ReplacementSlipModal } from "./components/ReplacementSlipModal";
 import { FieldInspectionModal } from "./components/FieldInspectionModal";
+import { FeederFilterSelect } from "./components/FeederFilter";
 import { getSlaBadge } from "./services/sla";
+import { feederLabel, matchesFeeder, type FeederFilter } from "./services/feeder";
 
 type ActiveTab = "agent" | "review" | "map" | "ops" | "settings";
 
@@ -77,6 +79,7 @@ export default function App() {
   const [filterCode, setFilterCode] = useState<"ALL" | AnomalyCode>("ALL");
   const [filterMonth, setFilterMonth] = useState<"ALL" | AnomalyMonths>("ALL");
   const [filterDecision, setFilterDecision] = useState<"ALL" | UserDecision>("ALL");
+  const [filterFeeder, setFilterFeeder] = useState<FeederFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Per-case decision note drafts
@@ -129,6 +132,7 @@ export default function App() {
       if (filterCode !== "ALL" && c.anomalyCode !== filterCode) return false;
       if (filterMonth !== "ALL" && c.anomalyMonths !== filterMonth) return false;
       if (filterDecision !== "ALL" && c.userDecision !== filterDecision) return false;
+      if (!matchesFeeder(c.feeder, c.routeCode, filterFeeder)) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         const hay = `${c.ca} ${c.peaMeter} ${c.sixDigit} ${c.customerName} ${c.address} ${c.reportedReason}`.toLowerCase();
@@ -136,7 +140,7 @@ export default function App() {
       }
       return true;
     });
-  }, [cases, filterCode, filterMonth, filterDecision, searchQuery]);
+  }, [cases, filterCode, filterMonth, filterDecision, filterFeeder, searchQuery]);
 
   const toggleCode = (code: AnomalyCode) => {
     setSelectedCodes((prev) =>
@@ -227,7 +231,11 @@ export default function App() {
 
   // Trigger Office PC MRM IM01 Agent (05/06/07/09, 1-3 months)
   const handleTriggerMrmAgent = async () => {
-    const payload = { codes: selectedCodes, months: selectedMonths };
+    const payload = {
+      codes: selectedCodes,
+      months: selectedMonths,
+      feeder: filterFeeder === "ALL" ? "" : filterFeeder,
+    };
     const localCmd: AgentCommand = {
       commandId: `CMD-${Date.now()}`,
       createdAt: nowBangkokStr(),
@@ -264,7 +272,10 @@ export default function App() {
       }
     } else {
       const demoMatched = DEMO_MRM_CASES.filter(
-        (c) => selectedCodes.includes(c.anomalyCode) && selectedMonths.includes(c.anomalyMonths)
+        (c) =>
+          selectedCodes.includes(c.anomalyCode) &&
+          selectedMonths.includes(c.anomalyMonths) &&
+          matchesFeeder(c.feeder, c.routeCode, filterFeeder)
       );
       setCases((prev) => {
         const map = new Map(prev.map((p) => [p.caseId, p]));
@@ -292,7 +303,11 @@ export default function App() {
       const res = await gasEnqueueAgentCommand(
         settings,
         "PULL_UCUBE_REPORTS",
-        { reportGroups: ["MONTHLY_7D", "ABNORMAL_OVER_1M"], anomalyCodes: ["05", "06", "07", "09"] },
+        {
+          reportGroups: ["MONTHLY_7D", "ABNORMAL_OVER_1M"],
+          anomalyCodes: ["05", "06", "07", "09"],
+          feeder: filterFeeder === "ALL" ? "" : filterFeeder,
+        },
         settings.operatorName
       );
       setCommands((prev) => [{
@@ -320,7 +335,10 @@ export default function App() {
     if (!file) return;
     setSyncing(true);
     try {
-      const parsed = await parseIm01SpreadsheetFile(file, selectedCodes, selectedMonths);
+      const importedCases = await parseIm01SpreadsheetFile(file, selectedCodes, selectedMonths);
+      const parsed = importedCases.filter((meterCase) =>
+        matchesFeeder(meterCase.feeder, meterCase.routeCode, filterFeeder)
+      );
       if (parsed.length === 0) {
         showToast(
           `ไม่พบรายการรหัส ${selectedCodes.join("/")} (${selectedMonths.join(",")} เดือน) ในไฟล์ ${file.name}`,
@@ -524,7 +542,9 @@ export default function App() {
 
   // Trigger SCS Agent Prepare-Close Queue
   const handleTriggerScsAgent = async () => {
-    const queued = cases.filter((c) => c.scsQueueStatus === "QUEUED");
+    const queued = cases.filter(
+      (c) => c.scsQueueStatus === "QUEUED" && matchesFeeder(c.feeder, c.routeCode, filterFeeder)
+    );
     if (queued.length === 0) {
       showToast("ยังไม่มีรายการในคิว SCS Agent", "info");
       return;
@@ -534,7 +554,11 @@ export default function App() {
       commandId: `CMD-SCS-${Date.now()}`,
       createdAt: nowBangkokStr(),
       commandType: "RUN_SCS_PREPARE",
-      payload: { count: queued.length, cas: queued.map((q) => q.ca) },
+      payload: {
+        count: queued.length,
+        cas: queued.map((q) => q.ca),
+        feeder: filterFeeder === "ALL" ? "" : filterFeeder,
+      },
       requestedBy: settings.operatorName,
       status: connected ? "QUEUED" : "DONE",
       workerId: connected ? "รอเครื่องสำนักงานรับงาน" : "Demo SCS Agent",
@@ -565,7 +589,9 @@ export default function App() {
     } else {
       setCases((prev) =>
         prev.map((c) =>
-          c.scsQueueStatus === "QUEUED" ? { ...c, scsQueueStatus: "PREPARED" } : c
+          c.scsQueueStatus === "QUEUED" && matchesFeeder(c.feeder, c.routeCode, filterFeeder)
+            ? { ...c, scsQueueStatus: "PREPARED" }
+            : c
         )
       );
       setCommands((prev) => [cmd, ...prev]);
@@ -688,6 +714,7 @@ export default function App() {
               </div>
 
               <div className="agent-filter-box">
+                <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} />
                 <div className="filter-label">1. เลือกรหัสความผิดปกติ (IM01):</div>
                 <div className="chip-row">
                   {(["05", "06", "07", "09"] as AnomalyCode[]).map((code) => (
@@ -875,6 +902,7 @@ export default function App() {
               </div>
 
               <div className="chip-row">
+                <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} />
                 {(["ALL", "05", "06", "07", "09"] as const).map((code) => (
                   <button
                     key={code}
@@ -932,6 +960,11 @@ export default function App() {
                         <span className={`code-badge code-${c.anomalyCode}`}>
                           รหัส {c.anomalyCode} • {c.anomalyMonths} เดือน
                         </span>
+                        {feederLabel(c.feeder || c.routeCode) && (
+                          <span className="status-pill status-field">
+                            {feederLabel(c.feeder || c.routeCode)}
+                          </span>
+                        )}
                         {c.userDecision === "PENDING" ? (
                           <span className="status-pill status-pending">รอคุณตัดสินใจ</span>
                         ) : c.userDecision === "DEFECTIVE" ? (
@@ -1150,6 +1183,7 @@ export default function App() {
           <div className="stack-gap">
             {/* SCS Agent Queue */}
             <section className="section-card">
+              <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} />
               <div className="section-head-row">
                 <div>
                   <h2 className="section-title">
@@ -1163,25 +1197,30 @@ export default function App() {
                   type="button"
                   className="btn btn-primary btn-sm"
                   onClick={handleTriggerScsAgent}
-                  disabled={syncing || stats.scsQueue === 0}
+                  disabled={syncing || !cases.some(
+                    (c) => c.scsQueueStatus === "QUEUED" && matchesFeeder(c.feeder, c.routeCode, filterFeeder)
+                  )}
                 >
-                  <Send size={15} /> สั่ง SCS Agent ({stats.scsQueue})
+                  <Send size={15} /> สั่ง SCS Agent ({cases.filter(
+                    (c) => c.scsQueueStatus === "QUEUED" && matchesFeeder(c.feeder, c.routeCode, filterFeeder)
+                  ).length})
                 </button>
               </div>
 
-              {cases.filter((c) => c.scsQueueStatus !== "NONE").length === 0 ? (
+              {cases.filter((c) => c.scsQueueStatus !== "NONE" && matchesFeeder(c.feeder, c.routeCode, filterFeeder)).length === 0 ? (
                 <div className="pin-meta">
                   ยังไม่มีรายการในคิว SCS — ตัดสินใจ "ปกติ" หรือ "ชำรุด" ในแท็บวิเคราะห์เพื่อส่งเข้าคิว
                 </div>
               ) : (
                 <div className="ops-list">
                   {cases
-                    .filter((c) => c.scsQueueStatus !== "NONE")
+                    .filter((c) => c.scsQueueStatus !== "NONE" && matchesFeeder(c.feeder, c.routeCode, filterFeeder))
                     .map((c) => (
                       <div key={c.caseId} className="ops-item">
                         <div>
                           <strong>{c.customerName}</strong>
                           <div className="pin-meta">
+                            {feederLabel(c.feeder || c.routeCode) && `${feederLabel(c.feeder || c.routeCode)} • `}
                             CA {c.ca} • Ticket: {c.scsTicketId || "-"} • ผล:{" "}
                             {c.fieldResult || REC_LABELS_TH[c.userDecision === "PENDING" ? c.aiRecommendation : c.userDecision]}
                           </div>
@@ -1200,17 +1239,18 @@ export default function App() {
               <h2 className="section-title">
                 <FileText size={20} /> ใบสับเปลี่ยนมิเตอร์ชำรุด
               </h2>
-              {cases.filter((c) => Boolean(c.replacementDocNo)).length === 0 ? (
+              {cases.filter((c) => Boolean(c.replacementDocNo) && matchesFeeder(c.feeder, c.routeCode, filterFeeder)).length === 0 ? (
                 <div className="pin-meta">ยังไม่มีใบสับเปลี่ยนมิเตอร์ชำรุด</div>
               ) : (
                 <div className="ops-list">
                   {cases
-                    .filter((c) => Boolean(c.replacementDocNo))
+                    .filter((c) => Boolean(c.replacementDocNo) && matchesFeeder(c.feeder, c.routeCode, filterFeeder))
                     .map((c) => (
                       <div key={c.caseId} className="ops-item">
                         <div>
                           <strong>{c.replacementDocNo}</strong> — {c.customerName}
                           <div className="pin-meta">
+                            {feederLabel(c.feeder || c.routeCode) && `${feederLabel(c.feeder || c.routeCode)} • `}
                             CA {c.ca} • PEA {c.peaMeter} • รหัส {c.anomalyCode} ({c.anomalyMonths} ด.)
                           </div>
                         </div>
@@ -1248,17 +1288,18 @@ export default function App() {
                 </button>
               </div>
 
-              {cases.filter((c) => c.userDecision === "FIELD_INSPECT" || c.fieldStatus !== "NONE").length === 0 ? (
+              {cases.filter((c) => (c.userDecision === "FIELD_INSPECT" || c.fieldStatus !== "NONE") && matchesFeeder(c.feeder, c.routeCode, filterFeeder)).length === 0 ? (
                 <div className="pin-meta">ยังไม่มีรายการออกไปตรวจสอบหน้างาน</div>
               ) : (
                 <div className="ops-list">
                   {cases
-                    .filter((c) => c.userDecision === "FIELD_INSPECT" || c.fieldStatus !== "NONE")
+                    .filter((c) => (c.userDecision === "FIELD_INSPECT" || c.fieldStatus !== "NONE") && matchesFeeder(c.feeder, c.routeCode, filterFeeder))
                     .map((c) => (
                       <div key={c.caseId} className="ops-item">
                         <div>
                           <strong>{c.customerName}</strong>
                           <div className="pin-meta">
+                            {feederLabel(c.feeder || c.routeCode) && `${feederLabel(c.feeder || c.routeCode)} • `}
                             CA {c.ca} • {c.fieldStatus === "INSPECTED" ? `ตรวจแล้ว: ${c.fieldResult} (${c.fieldReading ?? "-"} kWh)` : "รอออกไปตรวจหน้างาน"}
                           </div>
                         </div>

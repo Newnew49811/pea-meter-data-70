@@ -62,6 +62,12 @@ def normalize_code(val: Any) -> str:
     return str(val).strip()
 
 
+def parse_feeder_code(value: Any) -> str:
+    text = str(value or "").strip()
+    match = re.match(r"ACHM0[0-9]", text, re.IGNORECASE) or re.search(r"\(ACHM0[0-9]\)$", text, re.IGNORECASE)
+    return match.group(0).strip("()").upper() if match else ""
+
+
 @dataclass
 class ScsConfig:
     scs_url: str
@@ -111,6 +117,8 @@ class TicketRecord:
     ticket_id: str = ""
     ca: str = ""
     pea_meter: str = ""
+    route_code: str = ""
+    feeder: str = ""
     six_digit: str = ""
     customer_name: str = ""
     address: str = ""
@@ -128,6 +136,7 @@ class CloseQueueItem:
     pea_meter: str
     close_status: str
     close_remark: str
+    feeder: str = ""
 
 
 class BangkokFormatter(logging.Formatter):
@@ -156,7 +165,7 @@ def create_close_queue_template(template_path: Path) -> None:
     wb = Workbook()
     ws = wb.active
     ws.title = "SCS_Close_Queue"
-    headers = ["TicketID", "CA", "PEAMeter", "CloseStatus", "CloseRemark"]
+    headers = ["TicketID", "CA", "PEAMeter", "CloseStatus", "CloseRemark", "Feeder"]
     ws.append(headers)
     fill = PatternFill(start_color="74045F", end_color="74045F", fill_type="solid")
     font = Font(color="FFFFFF", bold=True)
@@ -165,7 +174,7 @@ def create_close_queue_template(template_path: Path) -> None:
         c.fill = fill
         c.font = font
         c.alignment = Alignment(horizontal="center", vertical="center")
-    ws.append(["SCS-2026-00001", "020012345678", "6000123456", "ดำเนินการแล้วเสร็จ", "ตรวจสอบและเปลี่ยนมิเตอร์เรียบร้อยตามใบขออนุมัติ"])
+    ws.append(["SCS-2026-00001", "020012345678", "6000123456", "ดำเนินการแล้วเสร็จ", "ตรวจสอบและเปลี่ยนมิเตอร์เรียบร้อยตามใบขออนุมัติ", "ACHM00"])
     for col_idx in (1, 2, 3):
         ws.cell(row=2, column=col_idx).number_format = "@"
     ws.freeze_panes = "A2"
@@ -209,9 +218,17 @@ def read_close_queue(excel_path: Path) -> list[CloseQueueItem]:
                 pea_meter=cell(row, ["peameter", "pea มิเตอร์", "รหัสมิเตอร์"]),
                 close_status=cell(row, ["closestatus", "status", "สถานะ"]),
                 close_remark=cell(row, ["closeremark", "remark", "หมายเหตุ", "รายละเอียด"]),
+                feeder=parse_feeder_code(cell(row, ["feeder", "หัวสาย", "mru", "routecode", "สายจดหน่วย"])),
             )
         )
     return items
+
+
+def filter_queue_by_feeder(queue: list[CloseQueueItem], feeder: str) -> list[CloseQueueItem]:
+    code = parse_feeder_code(feeder)
+    if not code:
+        return queue
+    return [item for item in queue if item.feeder == code]
 
 
 def find_first_visible(page: Page, selectors: list[str], timeout_ms: int) -> Locator | None:
@@ -306,6 +323,9 @@ def extract_tickets_from_page(page: Page, selectors_cfg: dict[str, Any]) -> list
         "CA": "ca",
         "PEAMeter": "pea_meter",
         "SixDigit": "six_digit",
+        "MRU": "route_code",
+        "RouteCode": "route_code",
+        "Feeder": "feeder",
         "CustomerName": "customer_name",
         "Address": "address",
         "JobType": "job_type",
@@ -330,6 +350,7 @@ def extract_tickets_from_page(page: Page, selectors_cfg: dict[str, Any]) -> list
                 attr = attr_map[mapped]
                 if not getattr(rec, attr):
                     setattr(rec, attr, normalize_code(cell_val) if attr in ("ticket_id", "ca", "pea_meter", "six_digit") else cell_val)
+        rec.feeder = parse_feeder_code(rec.feeder) or parse_feeder_code(rec.route_code)
         records.append(rec)
     return records
 
@@ -340,7 +361,7 @@ def save_export_excel(records: list[TicketRecord], output_path: Path) -> None:
     ws = wb.active
     ws.title = "SCS_Tickets"
     headers = [
-        "Timestamp", "TicketID", "CA", "PEAMeter", "SixDigit",
+        "Timestamp", "TicketID", "CA", "PEAMeter", "SixDigit", "MRU", "Feeder",
         "CustomerName", "Address", "JobType", "Status", "CreatedAt", "Remark", "RawRow",
     ]
     ws.append(headers)
@@ -354,7 +375,7 @@ def save_export_excel(records: list[TicketRecord], output_path: Path) -> None:
 
     for rec in records:
         ws.append([
-            rec.timestamp, rec.ticket_id, rec.ca, rec.pea_meter, rec.six_digit,
+            rec.timestamp, rec.ticket_id, rec.ca, rec.pea_meter, rec.six_digit, rec.route_code, rec.feeder,
             rec.customer_name, rec.address, rec.job_type, rec.status,
             rec.created_at, rec.remark, rec.raw_row,
         ])
@@ -388,6 +409,55 @@ def sync_closed_to_gas(config: ScsConfig, closed_rows: list[dict[str, str]], log
     except Exception as exc:
         logger.error("ซิงก์ GAS ไม่สำเร็จ: %s", exc)
         return f"ผิดพลาด ({exc})"
+
+
+def fetch_scs_queue_from_gas(
+        config: ScsConfig,
+        feeder: str,
+        limit: int,
+        logger: logging.Logger,
+) -> list[CloseQueueItem]:
+        if not config.gas_webhook_url or not config.gas_sync_token:
+            raise ValueError("ต้องตั้งค่า GAS_WEBHOOK_URL และ GAS_SYNC_TOKEN เพื่อดึงคิวจาก Sheets")
+        payload = {
+            "action": "fetchScsQueue",
+            "token": config.gas_sync_token,
+            "limit": limit,
+            "feeder": feeder,
+        }
+        response = requests.post(config.gas_webhook_url, json=payload, timeout=35)
+        response.raise_for_status()
+        result = response.json()
+        if not result.get("ok"):
+            raise RuntimeError(result.get("error", "GAS fetchScsQueue failed"))
+        items = [
+            CloseQueueItem(
+                ticket_id=normalize_code(item.get("ticketId")),
+                ca=normalize_code(item.get("ca")),
+                pea_meter=normalize_code(item.get("peaMeter")),
+                close_status=normalize_code(item.get("closeStatus")),
+                close_remark=normalize_code(item.get("closeRemark")),
+                feeder=parse_feeder_code(item.get("feeder")),
+            )
+            for item in result.get("queue", [])
+        ]
+        logger.info("ดึงคิว SCS จาก GAS ได้ %d รายการ (หัวสาย %s)", len(items), feeder or "ทั้งหมด")
+        return items
+
+
+def write_close_queue(excel_path: Path, queue: list[CloseQueueItem]) -> None:
+        excel_path.parent.mkdir(parents=True, exist_ok=True)
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "SCS_Close_Queue"
+        ws.append(["TicketID", "CA", "PEAMeter", "CloseStatus", "CloseRemark", "Feeder"])
+        for item in queue:
+            ws.append([item.ticket_id, item.ca, item.pea_meter, item.close_status, item.close_remark, item.feeder])
+            for column in (1, 2, 3, 6):
+                ws.cell(row=ws.max_row, column=column).number_format = "@"
+        ws.freeze_panes = "A2"
+        wb.save(excel_path)
+        wb.close()
 
 
 def send_telegram(config: ScsConfig, text: str, file_path: Path | None, logger: logging.Logger) -> None:
@@ -452,7 +522,7 @@ def run_prepare_close_mode(
     wb = Workbook()
     ws = wb.active
     ws.title = "SCS_Close_Log"
-    ws.append(["Timestamp", "TicketID", "CA", "PEAMeter", "DraftStatus", "DraftRemark", "UserAction"])
+    ws.append(["Timestamp", "TicketID", "CA", "PEAMeter", "DraftStatus", "DraftRemark", "UserAction", "Feeder"])
     ws.freeze_panes = "A2"
     wb.save(output_path)
 
@@ -517,7 +587,7 @@ def run_prepare_close_mode(
 
             ts = format_bangkok()
             if ans == "q":
-                ws.append([ts, item.ticket_id, item.ca, item.pea_meter, item.close_status, item.close_remark, "STOPPED_BY_USER"])
+                ws.append([ts, item.ticket_id, item.ca, item.pea_meter, item.close_status, item.close_remark, "STOPPED_BY_USER", item.feeder])
                 wb.save(output_path)
                 break
             elif ans == "skip":
@@ -531,6 +601,7 @@ def run_prepare_close_mode(
                     "ticketId": item.ticket_id,
                     "ca": item.ca,
                     "peaMeter": item.pea_meter,
+                    "feeder": item.feeder,
                     "sixDigit": "",
                     "installation": "",
                     "customerName": "",
@@ -538,7 +609,7 @@ def run_prepare_close_mode(
                     "remark": f"Ticket {item.ticket_id}: {item.close_remark}".strip(),
                 })
 
-            ws.append([ts, item.ticket_id, item.ca, item.pea_meter, item.close_status, item.close_remark, action_label])
+            ws.append([ts, item.ticket_id, item.ca, item.pea_meter, item.close_status, item.close_remark, action_label, item.feeder])
             r_idx = ws.max_row
             for col_idx in (2, 3, 4):
                 ws.cell(row=r_idx, column=col_idx).number_format = "@"
@@ -558,7 +629,13 @@ def main() -> int:
     parser.add_argument("--input", type=Path, default=Path("data/scs_close_queue.xlsx"), help="ไฟล์คิวปิดใบสั่งงาน (โหมด prepare-close)")
     parser.add_argument("--create-template", action="store_true", help="สร้างไฟล์ต้นแบบ data/scs_close_queue.xlsx")
     parser.add_argument("--inspect", action="store_true", help="สแกน Selector บนหน้าเว็บ SCS ปัจจุบัน")
+    parser.add_argument("--feeder", help="กรองคิวเฉพาะ ACHM00–ACHM09")
+    parser.add_argument("--fetch-queue", action="store_true", help="ดึงคิวจาก Google Sheets ก่อนเริ่ม")
+    parser.add_argument("--queue-limit", type=int, default=200, help="จำนวนสูงสุดของคิวที่ดึงจาก Google Sheets")
     args = parser.parse_args()
+    feeder = parse_feeder_code(args.feeder)
+    if args.feeder and not feeder:
+        parser.error("--feeder ต้องเป็นรหัส ACHM00 ถึง ACHM09")
 
     if args.create_template:
         create_close_queue_template(args.input)
@@ -571,7 +648,12 @@ def main() -> int:
 
     queue: list[CloseQueueItem] = []
     if args.mode == "prepare-close" and not args.inspect:
-        queue = read_close_queue(args.input)
+        if args.fetch_queue:
+            queue = fetch_scs_queue_from_gas(config, feeder, args.queue_limit, logger)
+            write_close_queue(args.input, queue)
+        else:
+            queue = read_close_queue(args.input)
+            queue = filter_queue_by_feeder(queue, feeder)
         if not queue:
             logger.error("ไม่พบรายการในไฟล์คิวปิดใบสั่งงาน: %s", args.input)
             return 1
@@ -620,6 +702,8 @@ def main() -> int:
                         guard = is_login_or_captcha(active_page, selectors_cfg)
                     wait_loading_hidden(active_page, selectors_cfg, config.action_timeout_ms)
                     page_rows = extract_tickets_from_page(active_page, selectors_cfg)
+                    if feeder:
+                        page_rows = [record for record in page_rows if record.feeder == feeder]
                     added = 0
                     for rec in page_rows:
                         if rec.raw_row and rec.raw_row not in seen_raw:

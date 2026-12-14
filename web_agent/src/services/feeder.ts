@@ -1,0 +1,27 @@
+export type FeederCode = `ACHM0${number}`;
+export type FeederFilter = "ALL" | FeederCode;
+
+export const FEEDER_CODES: FeederCode[] = Array.from(
+  { length: 10 },
+  (_, index) => `ACHM0${index}` as FeederCode
+);
+
+export function parseFeederCode(value: unknown): FeederCode | "" {
+  const text = String(value ?? "").trim().toUpperCase();
+  const match = text.match(/^(ACHM0[0-9])/) ?? text.match(/\((ACHM0[0-9])\)$/);
+  return match ? (match[1] as FeederCode) : "";
+}
+
+export function feederLabel(value: unknown): string {
+  const code = parseFeederCode(value);
+  return code ? `หัวสาย ${Number(code.slice(-1))} (${code})` : "";
+}
+
+export function matchesFeeder(
+  feeder: unknown,
+  routeCode: unknown,
+  filter: FeederFilter
+): boolean {
+  if (filter === "ALL") return true;
+  return parseFeederCode(feeder) === filter || parseFeederCode(routeCode) === filter;
+}

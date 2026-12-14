@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import type { MeterAgentCase } from "../types/agent";
 import { exportSuperPinsKml } from "../services/im01Importer";
+import { FeederFilterSelect } from "./FeederFilter";
+import { feederLabel, matchesFeeder, type FeederFilter } from "../services/feeder";
 import { getSlaBadge } from "../services/sla";
 
 interface SuperPinMapProps {
@@ -68,16 +70,18 @@ export function SuperPinMap({
   const [satelliteMode, setSatelliteMode] = useState(false);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [pinFilter, setPinFilter] = useState<"ALL" | "PENDING" | "DONE">("ALL");
+  const [feederFilter, setFeederFilter] = useState<FeederFilter>("ALL");
 
   const pinnedCases = useMemo(() => {
     return cases.filter((c) => {
       const isField = c.userDecision === "FIELD_INSPECT" || c.fieldStatus !== "NONE";
       if (!isField) return false;
+      if (!matchesFeeder(c.feeder, c.routeCode, feederFilter)) return false;
       if (pinFilter === "PENDING") return c.fieldStatus !== "INSPECTED";
       if (pinFilter === "DONE") return c.fieldStatus === "INSPECTED";
       return true;
     });
-  }, [cases, pinFilter]);
+  }, [cases, feederFilter, pinFilter]);
 
   const selectedCase = useMemo(
     () => pinnedCases.find((c) => c.caseId === selectedPinId) ?? pinnedCases[0] ?? null,
@@ -134,7 +138,7 @@ export function SuperPinMap({
       bounds.push([c.latitude, c.longitude]);
       const marker = L.marker([c.latitude, c.longitude], { icon: createPinIcon(c) });
       marker.on("click", () => setSelectedPinId(c.caseId));
-      marker.bindTooltip(`${c.anomalyCode} | ${c.customerName}`, {
+      marker.bindTooltip(`${feederLabel(c.feeder || c.routeCode)} | ${c.anomalyCode} | ${c.customerName}`, {
         direction: "top",
         offset: [0, -32],
       });
@@ -193,7 +197,7 @@ export function SuperPinMap({
             <button
               type="button"
               className="btn btn-outline btn-sm"
-              onClick={() => exportSuperPinsKml(cases)}
+              onClick={() => exportSuperPinsKml(pinnedCases)}
               disabled={pinnedCases.length === 0}
             >
               <Download size={16} />
@@ -203,6 +207,7 @@ export function SuperPinMap({
         </div>
 
         <div className="chip-row">
+          <FeederFilterSelect value={feederFilter} onChange={setFeederFilter} />
           <button
             type="button"
             className={`chip ${pinFilter === "ALL" ? "chip-active" : ""}`}
@@ -255,6 +260,11 @@ export function SuperPinMap({
                 <span className={`code-badge code-${selectedCase.anomalyCode}`}>
                   รหัส {selectedCase.anomalyCode} • {selectedCase.anomalyMonths} เดือน
                 </span>
+                {feederLabel(selectedCase.feeder || selectedCase.routeCode) && (
+                  <span className="status-pill status-field">
+                    {feederLabel(selectedCase.feeder || selectedCase.routeCode)}
+                  </span>
+                )}
                 {selectedCase.fieldStatus === "INSPECTED" ? (
                   <span className="status-pill status-done">
                     <CheckCircle2 size={14} /> ตรวจแล้ว: {selectedCase.fieldResult}
@@ -350,6 +360,7 @@ export function SuperPinMap({
                 <div>
                   <strong>{c.customerName}</strong>
                   <div className="pin-meta">
+                    {feederLabel(c.feeder || c.routeCode) && `${feederLabel(c.feeder || c.routeCode)} • `}
                     CA {c.ca} • รหัส {c.anomalyCode} ({c.anomalyMonths} ด.) • {c.latLong || "ไม่มีพิกัด"}
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import type { AnomalyCode, AnomalyMonths, MeterAgentCase } from "../types/agent";
 import { analyzeCaseRuleBased, computeAvgAndDelta } from "./aiAgentAnalyzer";
+import { parseFeederCode } from "./feeder";
 
 const HEADER_ALIASES: Record<string, string[]> = {
   ca: ["ca", "หมายเลขผู้ใช้ไฟ", "บัญชีแสดงสัญญา", "contractaccount", "canumber"],
@@ -9,7 +10,8 @@ const HEADER_ALIASES: Record<string, string[]> = {
   installation: ["installation", "หมายเลขติดตั้ง", "รหัสติดตั้ง"],
   customerName: ["customername", "ชื่อผู้ใช้ไฟ", "ชื่อ-สกุล", "ชื่อลูกค้า"],
   address: ["address", "ที่อยู่", "สถานที่ใช้ไฟ"],
-  routeCode: ["route", "routecode", "สายจดหน่วย", "สาย"],
+  routeCode: ["route", "routecode", "สายจดหน่วย", "mru"],
+  feeder: ["feeder", "หัวสาย"],
   meterBrand: ["product", "brand", "meterbrand", "ยี่ห้อ", "รุ่นมิเตอร์"],
   ampSize: ["amp", "ampsize", "ขนาดแอมป์", "ขนาดมิเตอร์"],
   phaseWireVolt: ["phase", "เฟส", "phasewirevolt"],
@@ -145,6 +147,7 @@ export async function parseIm01SpreadsheetFile(
       customerName: normalizeTextCode(mapped.customerName) || "ไม่ระบุชื่อผู้ใช้ไฟ",
       address: normalizeTextCode(mapped.address),
       routeCode: normalizeTextCode(mapped.routeCode),
+      feeder: parseFeederCode(mapped.feeder) || parseFeederCode(mapped.routeCode),
       meterBrand: normalizeTextCode(mapped.meterBrand),
       ampSize: normalizeTextCode(mapped.ampSize),
       phaseWireVolt: normalizeTextCode(mapped.phaseWireVolt),
@@ -210,6 +213,7 @@ export function exportSuperPinsKml(cases: MeterAgentCase[]): void {
     .map((c) => {
       const title = `[${c.anomalyCode}/${c.anomalyMonths}ด.] ${c.customerName} (CA ${c.ca})`;
       const desc = [
+        `หัวสาย: ${c.feeder || c.routeCode || "-"}`,
         `CA: ${c.ca} | PEA: ${c.peaMeter} (6 หลัก: ${c.sixDigit || "-"})`,
         `ที่อยู่: ${c.address}`,
         `รหัสผิดปกติ: ${c.anomalyCode} (${c.anomalyMonths} เดือน) — ${c.reportedReason}`,

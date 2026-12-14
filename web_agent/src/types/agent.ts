@@ -27,6 +27,7 @@ export interface MeterAgentCase {
   customerName: string;
   address: string;
   routeCode: string;
+  feeder?: string;
   // 2. ข้อมูลมิเตอร์
   peaMeter: string;
   sixDigit: string;

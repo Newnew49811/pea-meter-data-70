@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -64,9 +65,9 @@ def call_gas_webhook(action: str, extra_payload: dict[str, Any] | None = None) -
         return {"ok": False, "error": str(exc)}
 
 
-def pull_scs_queue_from_sheets(output_path: Path) -> int:
+def pull_scs_queue_from_sheets(output_path: Path, feeder: str = "") -> int:
     print("☁️ กำลังดึงคิวใบสั่งงาน SCS จาก Google Sheets (ข้ามรายการที่มี [SCS: ในคอลัมน์ N อัตโนมัติ)...")
-    res = call_gas_webhook("fetchScsQueue", {"limit": 200})
+    res = call_gas_webhook("fetchScsQueue", {"limit": 200, "feeder": feeder})
     if not res.get("ok"):
         print(f"❌ ดึงคิวจาก Google Sheets ไม่สำเร็จ: {res.get('error')}")
         return 1
@@ -77,7 +78,7 @@ def pull_scs_queue_from_sheets(output_path: Path) -> int:
     ws = wb.active
     ws.title = "SCS_Close_Queue"
 
-    headers = ["TicketID", "CA", "PEAMeter", "CloseStatus", "CloseRemark"]
+    headers = ["TicketID", "CA", "PEAMeter", "CloseStatus", "CloseRemark", "Feeder"]
     ws.append(headers)
     fill = PatternFill(start_color="74045F", end_color="74045F", fill_type="solid")
     font = Font(color="FFFFFF", bold=True)
@@ -94,9 +95,10 @@ def pull_scs_queue_from_sheets(output_path: Path) -> int:
             str(item.get("peaMeter", "") or ""),
             str(item.get("closeStatus", "ดำเนินการแล้วเสร็จ") or "ดำเนินการแล้วเสร็จ"),
             str(item.get("closeRemark", "") or ""),
+            str(item.get("feeder", "") or ""),
         ])
         r_idx = ws.max_row
-        for col_idx in (1, 2, 3):
+        for col_idx in (1, 2, 3, 6):
             ws.cell(row=r_idx, column=col_idx).number_format = "@"
 
     ws.freeze_panes = "A2"
@@ -233,6 +235,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="PEA Year 70 Master Monthly Automation Orchestrator")
     parser.add_argument("--health-check", action="store_true", help="ตรวจความพร้อมของระบบทั้งหมด")
     parser.add_argument("--pull-scs-queue", action="store_true", help="ดึงคิวเตรียมปิดงาน SCS จาก Google Sheets")
+    parser.add_argument("--feeder", help="กรองเฉพาะหัวสาย ACHM00–ACHM09")
     parser.add_argument("--trigger-pdf-batch", action="store_true", help="สั่งออกใบขออนุมัติ PDF แบบกันซ้ำบน GAS")
     parser.add_argument(
         "--stage",
@@ -246,17 +249,20 @@ def main() -> int:
     if args.health_check:
         return run_health_check()
     if args.pull_scs_queue:
-        return pull_scs_queue_from_sheets(BASE_DIR / "data" / "scs_close_queue.xlsx")
+        feeder = args.feeder.strip().upper() if args.feeder else ""
+        if feeder and not re.fullmatch(r"ACHM0[0-9]", feeder):
+            parser.error("--feeder ต้องเป็นรหัส ACHM00 ถึง ACHM09")
+        return pull_scs_queue_from_sheets(BASE_DIR / "data" / "scs_close_queue.xlsx", feeder)
     if args.trigger_pdf_batch:
         return trigger_pdf_batch()
     if args.stage == "ucube":
-        return run_python_script("ucube_bot.py", ["--mode", "scrape"])
+        return run_python_script("ucube_bot.py", ["--mode", "scrape", *(["--feeder", args.feeder] if args.feeder else [])])
     if args.stage == "mrm":
         return run_python_script("mrm_bot.py")
     if args.stage == "scs-export":
         return run_python_script("scs_bot.py", ["--mode", "export"])
     if args.stage == "scs-close":
-        return run_python_script("scs_bot.py", ["--mode", "prepare-close", "--input", str(BASE_DIR / "data" / "scs_close_queue.xlsx")])
+        return run_python_script("scs_bot.py", ["--mode", "prepare-close", "--input", str(BASE_DIR / "data" / "scs_close_queue.xlsx"), *(["--feeder", args.feeder] if args.feeder else [])])
     if args.stage == "ucube-to-mrm":
         rc = run_python_script("ucube_bot.py", ["--mode", "scrape"])
         return run_python_script("mrm_bot.py") if rc == 0 else rc

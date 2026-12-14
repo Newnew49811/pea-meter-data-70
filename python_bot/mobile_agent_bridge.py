@@ -63,6 +63,8 @@ def handle_command(
             codes = ",".join(payload.get("codes") or ["05", "06", "07", "09"])
             months = ",".join(str(m) for m in (payload.get("months") or [1, 2, 3]))
             args = [sys.executable, str(BASE_DIR / "mrm_im01_agent.py"), "--mode", "scrape", "--codes", codes, "--months", months]
+            if payload.get("feeder"):
+                args.extend(["--feeder", str(payload["feeder"])])
             subprocess.run(args, check=True)
             msg = f"ดึงข้อมูล MRM IM01 (รหัส {codes}, เดือน {months}) วิเคราะห์ด้วย AI และซิงก์เข้าชีตแล้ว"
 
@@ -75,13 +77,29 @@ def handle_command(
                 "--report-group",
                 "BOTH",
             ]
+            if payload.get("feeder"):
+                args.extend(["--feeder", str(payload["feeder"])])
             subprocess.run(args, check=True)
             msg = "ดึงรายงาน U-CUBE MONTHLY_7D และ ABNORMAL_OVER_1M พร้อมกำหนด SLA 7 วันแล้ว"
 
         elif cmd_type == "RUN_SCS_PREPARE":
             # กติกาเหล็ก: เรียก scs_bot.py ซึ่งบังคับหยุดรอผู้ใช้ตรวจและกดยืนยันปิดงานจริงทุกใบ
             args = [sys.executable, str(BASE_DIR / "run_monthly_pipeline.py"), "--pull-scs-queue"]
+            feeder = str(payload.get("feeder") or "")
+            if feeder:
+                args.extend(["--feeder", feeder])
             subprocess.run(args, check=True)
+            close_args = [
+                sys.executable,
+                str(BASE_DIR / "scs_bot.py"),
+                "--mode",
+                "prepare-close",
+                "--input",
+                str(BASE_DIR / "data" / "scs_close_queue.xlsx"),
+            ]
+            if feeder:
+                close_args.extend(["--feeder", feeder])
+            subprocess.run(close_args, check=True)
             msg = "เตรียมคิวปิดใบสั่งงาน SCS เสร็จสิ้น (ผ่านการยืนยันจากผู้ใช้ด้วยตนเอง)"
 
         elif cmd_type == "SYNC_APPSHEET":

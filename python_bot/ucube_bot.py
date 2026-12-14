@@ -77,6 +77,12 @@ def normalize_code(val: Any) -> str:
     return str(val).strip()
 
 
+def parse_feeder_code(value: Any) -> str:
+    text = str(value or "").strip()
+    match = re.match(r"ACHM0[0-9]", text, re.IGNORECASE) or re.search(r"\(ACHM0[0-9]\)$", text, re.IGNORECASE)
+    return match.group(0).strip("()").upper() if match else ""
+
+
 @dataclass
 class UcubeConfig:
     ucube_url: str
@@ -129,6 +135,8 @@ class UcubeRecord:
     pea_meter: str = ""
     six_digit: str = ""
     installation: str = ""
+    route_code: str = ""
+    feeder: str = ""
     customer_name: str = ""
     address: str = ""
     billing_month: str = ""
@@ -264,6 +272,9 @@ def extract_table_rows(
         "PEAMeter": "pea_meter",
         "SixDigit": "six_digit",
         "Installation": "installation",
+        "RouteCode": "route_code",
+        "MRU": "route_code",
+        "Feeder": "feeder",
         "CustomerName": "customer_name",
         "Address": "address",
         "BillingMonth": "billing_month",
@@ -290,8 +301,9 @@ def extract_table_rows(
             if mapped and mapped in attr_map:
                 attr = attr_map[mapped]
                 if not getattr(rec, attr) or attr == "anomaly_months" and rec.anomaly_months == 1:
-                    value = normalize_code(cell_val) if attr in ("ca", "pea_meter", "six_digit", "installation", "anomaly_code") else cell_val
+                    value = normalize_code(cell_val) if attr in ("ca", "pea_meter", "six_digit", "installation", "anomaly_code", "route_code", "feeder") else cell_val
                     setattr(rec, attr, int(re.search(r"\d+", value).group(0)) if attr == "anomaly_months" and re.search(r"\d+", value) else value)
+        rec.feeder = parse_feeder_code(rec.feeder) or parse_feeder_code(rec.route_code)
         rec.anomaly_code, rec.anomaly_months = parse_anomaly_metadata(
             rec.anomaly_reason, rec.anomaly_code, rec.anomaly_months
         )
@@ -312,6 +324,9 @@ def import_ucube_file(
         "PEAMeter": "pea_meter",
         "SixDigit": "six_digit",
         "Installation": "installation",
+        "RouteCode": "route_code",
+        "MRU": "route_code",
+        "Feeder": "feeder",
         "CustomerName": "customer_name",
         "Address": "address",
         "BillingMonth": "billing_month",
@@ -351,8 +366,9 @@ def import_ucube_file(
             if mapped and mapped in attr_map:
                 attr = attr_map[mapped]
                 if not getattr(rec, attr) or attr == "anomaly_months" and rec.anomaly_months == 1:
-                    value = normalize_code(val) if attr in ("ca", "pea_meter", "six_digit", "installation", "anomaly_code") else str(val).strip()
+                    value = normalize_code(val) if attr in ("ca", "pea_meter", "six_digit", "installation", "anomaly_code", "route_code", "feeder") else str(val).strip()
                     setattr(rec, attr, int(re.search(r"\d+", value).group(0)) if attr == "anomaly_months" and re.search(r"\d+", value) else value)
+        rec.feeder = parse_feeder_code(rec.feeder) or parse_feeder_code(rec.route_code)
         rec.anomaly_code, rec.anomaly_months = parse_anomaly_metadata(
             rec.anomaly_reason, rec.anomaly_code, rec.anomaly_months
         )
@@ -372,7 +388,7 @@ def write_ucube_outputs(
     ws.title = "UCUBE_Anomalies"
 
     headers = [
-        "Timestamp", "CA", "PEAMeter", "SixDigit", "Installation",
+        "Timestamp", "CA", "PEAMeter", "SixDigit", "Installation", "MRU", "Feeder",
         "CustomerName", "Address", "BillingMonth", "UnitUsage", "AnomalyReason",
         "AnomalyCode", "AnomalyMonths", "ReportGroup", "MeterPhotoUrl", "SlaDueDate", "RawRow",
     ]
@@ -387,7 +403,7 @@ def write_ucube_outputs(
 
     for rec in records:
         ws.append([
-            rec.timestamp, rec.ca, rec.pea_meter, rec.six_digit, rec.installation,
+            rec.timestamp, rec.ca, rec.pea_meter, rec.six_digit, rec.installation, rec.route_code, rec.feeder,
             rec.customer_name, rec.address, rec.billing_month, rec.unit_usage,
             rec.anomaly_reason, rec.anomaly_code, rec.anomaly_months,
             rec.report_group, rec.meter_photo_url,
@@ -450,6 +466,8 @@ def sync_to_gas(config: UcubeConfig, records: list[UcubeRecord], logger: logging
                 "peaMeter": r.pea_meter,
                 "sixDigit": r.six_digit,
                 "installation": r.installation,
+                "routeCode": r.route_code,
+                "feeder": r.feeder,
                 "customerName": r.customer_name,
                 "status": "ตรวจพบผิดปกติ (UCUBE)",
                 "remark": " | ".join(filter(None, [r.billing_month, r.unit_usage, r.anomaly_reason])),
@@ -533,6 +551,7 @@ def main() -> int:
         default="MONTHLY_7D",
         help="นำเข้ารายงานประจำเดือน, ผิดปกติเกิน 1 เดือน หรือทั้งสองกลุ่ม",
     )
+    parser.add_argument("--feeder", choices=[f"ACHM0{i}" for i in range(10)], help="กรองเฉพาะหัวสาย ACHM00–ACHM09")
     parser.add_argument("--inspect", action="store_true", help="สแกน Selector ตารางและปุ่มบนหน้า UCUBE ปัจจุบัน")
     args = parser.parse_args()
 
@@ -549,6 +568,8 @@ def main() -> int:
             return 1
         default_group = args.report_group if args.report_group != "BOTH" else ""
         records = import_ucube_file(args.source, selectors_cfg, default_group)
+        if args.feeder:
+            records = [record for record in records if parse_feeder_code(record.feeder or record.route_code) == args.feeder]
         logger.info("นำเข้าไฟล์ UCUBE สำเร็จจำนวน %d รายการ", len(records))
     else:
         config.browser_session_dir.mkdir(parents=True, exist_ok=True)
@@ -607,6 +628,9 @@ def main() -> int:
                             if report_group == "ABNORMAL_OVER_1M" and (
                                 rec.anomaly_code not in {"05", "06", "07", "09"} or rec.anomaly_months <= 1
                             ):
+                                continue
+                            rec.feeder = parse_feeder_code(rec.feeder) or parse_feeder_code(rec.route_code)
+                            if args.feeder and rec.feeder != args.feeder:
                                 continue
                             key = report_group + "|" + rec.raw_row
                             if rec.raw_row and key not in seen_raw:

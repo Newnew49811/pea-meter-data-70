@@ -62,6 +62,12 @@ def normalize_code(val: Any) -> str:
     return str(val).strip()
 
 
+def parse_feeder_code(value: Any) -> str:
+    text = str(value or "").strip()
+    match = re.match(r"ACHM0[0-9]", text, re.IGNORECASE) or re.search(r"\(ACHM0[0-9]\)$", text, re.IGNORECASE)
+    return match.group(0).strip("()").upper() if match else ""
+
+
 def normalize_anomaly_code(val: Any) -> str:
     digits = re.sub(r"\D+", "", str(val or ""))
     if not digits:
@@ -158,7 +164,7 @@ HEADER_ALIASES: dict[str, list[str]] = {
     "installation": ["installation", "หมายเลขติดตั้ง", "รหัสติดตั้ง"],
     "customer_name": ["customername", "customer_name", "ชื่อผู้ใช้ไฟ", "ชื่อ-สกุล", "ชื่อลูกค้า"],
     "address": ["address", "ที่อยู่", "สถานที่ใช้ไฟ"],
-    "route_code": ["route", "routecode", "สายจดหน่วย", "สาย"],
+    "route_code": ["route", "routecode", "สายจดหน่วย", "mru"],
     "meter_brand": ["product", "brand", "meter_brand", "ยี่ห้อ", "รุ่นมิเตอร์"],
     "amp_size": ["amp", "ampsize", "ขนาดแอมป์", "ขนาดมิเตอร์"],
     "phase_wire_volt": ["phase", "เฟส", "phase_wire_volt"],
@@ -484,10 +490,14 @@ def main() -> None:
     parser.add_argument("--source", type=str, default="", help="ไฟล์ Excel/CSV ต้นทางเมื่อใช้ --mode import-file")
     parser.add_argument("--codes", type=str, default="05,06,07,09", help="รหัสความผิดปกติ เช่น 05,06,07,09")
     parser.add_argument("--months", type=str, default="1,2,3", help="จำนวนเดือนผิดปกติ เช่น 1,2,3")
+    parser.add_argument("--feeder", help="กรองเฉพาะหัวสาย ACHM00–ACHM09")
     args = parser.parse_args()
 
     codes = [normalize_anomaly_code(x) for x in args.codes.split(",") if x.strip()]
     months = [int(x.strip()) for x in args.months.split(",") if x.strip().isdigit()]
+    feeder = parse_feeder_code(args.feeder)
+    if args.feeder and not feeder:
+        parser.error("--feeder ต้องเป็นรหัส ACHM00 ถึง ACHM09")
 
     if args.mode == "import-file":
         if not args.source:
@@ -495,6 +505,8 @@ def main() -> None:
         cases = import_cases_from_file(Path(args.source), set(codes), set(months))
     else:
         cases = scrape_mrm_im01_with_playwright(codes, months, logger)
+    if feeder:
+        cases = [case for case in cases if parse_feeder_code(case.route_code) == feeder]
 
     if not cases:
         logger.warning("ไม่พบรายการมิเตอร์ผิดปกติตามเงื่อนไขที่กำหนด")

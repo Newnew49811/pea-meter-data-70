@@ -331,7 +331,21 @@ function logoutUser(sessionToken) {
 // 5. Web App Entry Points (doGet / doPost)
 // ============================================================================
 
-function doGet() {
+function doGet(e) {
+  const params = e && e.parameter ? e.parameter : {};
+  if (params.action) {
+    const expectedToken = getProp_('SYNC_API_TOKEN', '');
+    if (!expectedToken || params.token !== expectedToken) {
+      return jsonResponse_({ ok: false, error: 'Unauthorized' });
+    }
+    if (params.action === 'fetchScsQueue') {
+      return jsonResponse_(fetchScsCloseQueue_(params.limit || 100, params.feeder || ''));
+    }
+    if (params.action === 'listAgentCases') {
+      return jsonResponse_(listAgentCases_({ feeder: params.feeder || '' }));
+    }
+    return jsonResponse_({ ok: false, error: 'Unsupported action: ' + params.action });
+  }
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('ระบบแจ้งมิเตอร์ชำรุดและติดตามงาน MRM — กฟภ.')
@@ -370,7 +384,7 @@ function doPost(e) {
     }
 
     if (body.action === 'fetchScsQueue') {
-      return jsonResponse_(fetchScsCloseQueue_(body.limit || 100));
+      return jsonResponse_(fetchScsCloseQueue_(body.limit || 100, body.feeder || ''));
     }
 
     if (body.action === 'markScsClosed') {

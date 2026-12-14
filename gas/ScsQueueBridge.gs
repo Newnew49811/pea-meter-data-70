@@ -12,6 +12,9 @@
 
 const SCS_BRIDGE_CONFIG = Object.freeze({
   METER_DATA_SHEET_NAME: 'ข้อมูลมิเตอร์',
+  YEAR_70_METER_DATA_SHEET_NAME: 'ข้อมูลมิเตอร์ งานปี 70 (ใหม่)',
+  QUEUE_SHEET_NAME: 'ScsQueue',
+  QUEUE_HEADERS: ['Timestamp', 'TicketID', 'CA', 'PEAMeter', 'CloseStatus', 'CloseRemark', 'Feeder', 'FeederLabel'],
   COL_SCS_STATUS: 14, // คอลัมน์ N: บันทึกสถานะปิดงาน SCS รูปแบบ [SCS: ...]
   PROTECTED_IMAGE_COLS: [7, 8, 9], // คอลัมน์ G, H, I (ห้ามเขียนทับเด็ดขาด)
   SCS_DONE_MARKER: '[SCS:'
@@ -25,26 +28,91 @@ function isScsAlreadyProcessed_(colNValue) {
  * ส่งออกคิวใบสั่งงานที่พร้อมเตรียมปิดบน https://scs.pea.co.th
  * ดึงจากแท็บ "ข้อมูลมิเตอร์" (หรือ fallback ไป "PendingTasks") โดยข้ามแถวที่คอลัมน์ N มี "[SCS:"
  */
-function fetchScsCloseQueue_(limitCount) {
+function feederLookupByCa_(ss) {
+  const result = {};
+  const agentSheet = ss.getSheetByName(MOBILE_AGENT_CONFIG.CASES_SHEET_NAME);
+  if (!agentSheet || agentSheet.getLastRow() < 2) return result;
+  const rows = agentSheet.getRange(2, 1, agentSheet.getLastRow() - 1, AGENT_CASES_HEADERS.length).getValues();
+  rows.forEach(function (row) {
+    const ca = normalizeCode_(row[3]);
+    const feeder = parseFeederCode_(row[49]) || parseFeederCode_(row[9]);
+    if (ca && feeder) result[ca] = feeder;
+  });
+  return result;
+}
+
+function upsertScsQueueSheet_(queue) {
+  const ss = getSpreadsheet_();
+  let sheet = ss.getSheetByName(SCS_BRIDGE_CONFIG.QUEUE_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(SCS_BRIDGE_CONFIG.QUEUE_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(SCS_BRIDGE_CONFIG.QUEUE_HEADERS);
+    sheet.setFrozenRows(1);
+  } else {
+    sheet.getRange(1, 1, 1, SCS_BRIDGE_CONFIG.QUEUE_HEADERS.length)
+      .setValues([SCS_BRIDGE_CONFIG.QUEUE_HEADERS]);
+  }
+  if (!queue.length) return;
+
+  const existing = {};
+  if (sheet.getLastRow() >= 2) {
+    sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getDisplayValues().forEach(function (row, index) {
+      const key = normalizeCode_(row[1]) || normalizeCode_(row[2]);
+      if (key) existing[key] = index + 2;
+    });
+  }
+  queue.forEach(function (item) {
+    const row = [
+      nowBangkok_(),
+      normalizeCode_(item.ticketId),
+      normalizeCode_(item.ca),
+      normalizeCode_(item.peaMeter),
+      String(item.closeStatus || ''),
+      String(item.closeRemark || ''),
+      parseFeederCode_(item.feeder),
+      String(item.feederLabel || feederLabel_(item.feeder))
+    ];
+    const key = row[1] || row[2];
+    const rowNumber = existing[key] || sheet.getLastRow() + 1;
+    sheet.getRange(rowNumber, 2, 1, 3).setNumberFormat('@');
+    sheet.getRange(rowNumber, 1, 1, row.length).setValues([row]);
+    existing[key] = rowNumber;
+  });
+}
+
+function fetchScsCloseQueue_(limitCount, feederFilter) {
   const fnName = 'fetchScsCloseQueue_';
   const maxItems = Number(limitCount) > 0 ? Number(limitCount) : 100;
+  const requestedFeeder = parseFeederCode_(feederFilter);
 
   try {
     const ss = getSpreadsheet_();
     const queue = [];
     const queuedCas = {};
     const queuedTickets = {};
-    const meterSheet = ss.getSheetByName(SCS_BRIDGE_CONFIG.METER_DATA_SHEET_NAME);
+    const meterSheet = ss.getSheetByName(SCS_BRIDGE_CONFIG.YEAR_70_METER_DATA_SHEET_NAME) ||
+      ss.getSheetByName(SCS_BRIDGE_CONFIG.METER_DATA_SHEET_NAME);
+    const feederByCa = feederLookupByCa_(ss);
 
     if (meterSheet && meterSheet.getLastRow() >= 2) {
       const lastRow = meterSheet.getLastRow();
       const numCols = Math.max(meterSheet.getLastColumn(), 14);
+      const headers = meterSheet.getRange(1, 1, 1, numCols).getDisplayValues()[0];
+      let feederCol = -1;
+      let routeCol = -1;
+      let scsStatusCol = SCS_BRIDGE_CONFIG.COL_SCS_STATUS - 1;
+      headers.forEach(function (header, index) {
+        const key = String(header || '').toLowerCase().replace(/[\s_-]+/g, '');
+        if (['feeder', 'หัวสาย'].indexOf(key) !== -1) feederCol = index;
+        if (['mru', 'routecode', 'สายจดหน่วย'].indexOf(key) !== -1) routeCol = index;
+        if (['scsstatus', 'สถานะscs'].indexOf(key) !== -1) scsStatusCol = index;
+      });
       const rows = meterSheet.getRange(2, 1, lastRow - 1, numCols).getValues();
 
       for (let i = 0; i < rows.length; i++) {
         if (queue.length >= maxItems) break;
         const row = rows[i];
-        const colN = String(row[SCS_BRIDGE_CONFIG.COL_SCS_STATUS - 1] || '').trim();
+        const colN = String(row[scsStatusCol] || '').trim();
 
         // กติกาเหล็ก Idempotency: ข้ามหากคอลัมน์ N มี "[SCS:"
         if (isScsAlreadyProcessed_(colN)) {
@@ -56,8 +124,11 @@ function fetchScsCloseQueue_(limitCount) {
         const ticketId = normalizeCode_(row[10]); // คอลัมน์ K: เลขที่ใบสั่งงาน SCS (ถ้ามี)
         const closeStatus = String(row[11] || 'ดำเนินการแล้วเสร็จ').trim(); // คอลัมน์ L
         const closeRemark = String(row[5] || '').trim(); // คอลัมน์ F
+        const feeder = parseFeederCode_(feederCol >= 0 ? row[feederCol] : '') ||
+          parseFeederCode_(routeCol >= 0 ? row[routeCol] : '') || feederByCa[ca] || '';
 
         if (!ca && !ticketId) continue;
+        if (requestedFeeder && feeder !== requestedFeeder) continue;
 
         queue.push({
           sheetRow: i + 2,
@@ -65,7 +136,9 @@ function fetchScsCloseQueue_(limitCount) {
           ca: ca,
           peaMeter: peaMeter,
           closeStatus: closeStatus,
-          closeRemark: closeRemark
+          closeRemark: closeRemark,
+          feeder: feeder,
+          feederLabel: feederLabel_(feeder)
         });
         if (ca) queuedCas[ca] = true;
         if (ticketId) queuedTickets[ticketId] = true;
@@ -84,7 +157,9 @@ function fetchScsCloseQueue_(limitCount) {
         const taskId = normalizeCode_(r[0]);
         const ca = normalizeCode_(r[1]);
         const ticketId = taskId;
+        const feeder = feederByCa[ca] || '';
         if (detail.indexOf('SCS Agent') === -1 && status.indexOf('SCS') === -1 && status.indexOf('ตรวจหน้างาน') === -1) continue;
+        if (requestedFeeder && feeder !== requestedFeeder) continue;
         if (isScsAlreadyProcessed_(detail) || queuedCas[ca] || queuedTickets[ticketId]) continue;
         const isCompleted = CONFIG.COMPLETED_STATUS_KEYWORDS.some(function (kw) {
           return status.toLowerCase().indexOf(kw.toLowerCase()) !== -1;
@@ -98,14 +173,19 @@ function fetchScsCloseQueue_(limitCount) {
           ca: ca,
           peaMeter: normalizeCode_(r[2]),
           closeStatus: 'ดำเนินการแล้วเสร็จ',
-          closeRemark: [String(r[6] || '').trim(), detail].filter(Boolean).join(' | ')
+          closeRemark: [String(r[6] || '').trim(), detail].filter(Boolean).join(' | '),
+          feeder: feeder,
+          feederLabel: feederLabel_(feeder)
         });
         if (ca) queuedCas[ca] = true;
         if (ticketId) queuedTickets[ticketId] = true;
       }
     }
 
-    logEvent_('INFO', fnName, 'ส่งออกคิวเตรียมปิดงาน SCS จำนวน ' + queue.length + ' รายการ', '');
+    upsertScsQueueSheet_(queue);
+    logEvent_('INFO', fnName, 'ส่งออกคิวเตรียมปิดงาน SCS จำนวน ' + queue.length + ' รายการ', {
+      feeder: requestedFeeder || 'ALL'
+    });
     return { ok: true, count: queue.length, queue: queue };
   } catch (err) {
     logEvent_('ERROR', fnName, err.message, err.stack || '');

@@ -73,7 +73,8 @@ const AGENT_CASES_HEADERS = [
   'AnomalyGroup',       // 46 (AT) MONTHLY_7D / ABNORMAL_OVER_1M
   'ReceivedAt',         // 47 (AU)
   'SlaDueDate',         // 48 (AV)
-  'BaseboardWorkType'   // 49 (AW) ปรับปรุง M2 / ปรับปรุง M4
+  'BaseboardWorkType',  // 49 (AW) ปรับปรุง M2 / ปรับปรุง M4
+  'Feeder'              // 50 (AX) ACHM00–ACHM09
 ];
 
 const FIELD_MAP_PINS_HEADERS = [
@@ -106,7 +107,8 @@ const FIELD_MAP_PINS_HEADERS = [
   'BaseboardWorkType',  // 27 (AA)
   'AnomalyGroup',       // 28 (AB)
   'ReceivedAt',         // 29 (AC)
-  'SlaDueDate'          // 30 (AD)
+  'SlaDueDate',         // 30 (AD)
+  'Feeder'              // 31 (AE) ACHM00–ACHM09
 ];
 
 const AGENT_COMMANDS_HEADERS = [
@@ -130,17 +132,17 @@ function setupMobileAgentSheets_() {
     {
       name: MOBILE_AGENT_CONFIG.CASES_SHEET_NAME,
       headers: AGENT_CASES_HEADERS,
-      textCols: ['D:G', 'N:N', 'AK:AK']
+      textCols: ['D:G', 'N:N', 'AK:AK', 'AX:AX']
     },
     {
       name: MOBILE_AGENT_CONFIG.MAP_PINS_SHEET_NAME,
       headers: FIELD_MAP_PINS_HEADERS,
-      textCols: ['C:E', 'H:H']
+      textCols: ['C:E', 'H:H', 'AE:AE']
     },
     {
       name: MOBILE_AGENT_CONFIG.MAP_PINS_EXPORT_SHEET_NAME,
       headers: FIELD_MAP_PINS_HEADERS,
-      textCols: ['C:E', 'H:H']
+      textCols: ['C:E', 'H:H', 'AE:AE']
     },
     {
       name: MOBILE_AGENT_CONFIG.COMMANDS_SHEET_NAME,
@@ -184,6 +186,13 @@ function getOrCreateMobileSheet_(sheetName, headers) {
   }
   if (sh.getLastRow() === 0 && headers) {
     sh.appendRow(headers);
+  } else if (headers) {
+    const headerValues = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), headers.length)).getDisplayValues()[0];
+    headers.forEach(function (header, index) {
+      if (!String(headerValues[index] || '').trim()) {
+        sh.getRange(1, index + 1).setValue(header);
+      }
+    });
   }
   return sh;
 }
@@ -195,6 +204,24 @@ function formatLatLong_(lat, lng) {
     return '';
   }
   return latNum.toFixed(6) + ',' + lngNum.toFixed(6);
+}
+
+function parseFeederCode_(value) {
+  const text = String(value || '').trim().toUpperCase();
+  const match = text.match(/^ACHM0[0-9]/) || text.match(/\(ACHM0[0-9]\)$/);
+  return match ? match[0].replace(/[()]/g, '') : '';
+}
+
+function feederLabel_(value) {
+  const code = parseFeederCode_(value);
+  return code ? 'หัวสาย ' + code.slice(-1) + ' (' + code + ')' : '';
+}
+
+function feederFromRecord_(record) {
+  return parseFeederCode_(record && record.feeder) ||
+    parseFeederCode_(record && record.routeCode) ||
+    parseFeederCode_(record && record.mru) ||
+    '';
 }
 
 function rowToCaseObject_(row) {
@@ -215,6 +242,7 @@ function rowToCaseObject_(row) {
     customerName: String(row[7] || ''),
     address: String(row[8] || ''),
     routeCode: String(row[9] || ''),
+    feeder: parseFeederCode_(row[49]) || parseFeederCode_(row[9]),
     meterBrand: String(row[10] || ''),
     ampSize: String(row[11] || ''),
     phaseWireVolt: String(row[12] || ''),
@@ -274,6 +302,8 @@ function listAgentCases_(filters) {
       if (filters && filters.decision && filters.decision !== 'ALL' && c.userDecision !== String(filters.decision)) {
         continue;
       }
+      const requestedFeeder = parseFeederCode_(filters && filters.feeder);
+      if (requestedFeeder && parseFeederCode_(c.feeder || c.routeCode) !== requestedFeeder) continue;
       cases.push(c);
     }
   }
@@ -392,6 +422,7 @@ function upsertAgentCases_(records) {
         if (rec.receivedAt) curRow[46] = String(rec.receivedAt);
         if (rec.slaDueDate) curRow[47] = String(rec.slaDueDate);
         if (rec.baseboardWorkType) curRow[48] = String(rec.baseboardWorkType);
+        curRow[49] = feederFromRecord_(rec) || parseFeederCode_(curRow[49]) || parseFeederCode_(curRow[9]);
 
         sh.getRange(existingRow, 4, 1, 4).setNumberFormat('@');
         sh.getRange(existingRow, 14, 1, 1).setNumberFormat('@');
@@ -447,7 +478,8 @@ function upsertAgentCases_(records) {
           String(rec.anomalyGroup || ''),
           String(rec.receivedAt || ''),
           String(rec.slaDueDate || ''),
-          String(rec.baseboardWorkType || '')
+          String(rec.baseboardWorkType || ''),
+          feederFromRecord_(rec)
         ];
         const nextRow = sh.getLastRow() + 1;
         sh.getRange(nextRow, 4, 1, 4).setNumberFormat('@');
@@ -502,6 +534,7 @@ function importUcubeReports_(records) {
         reportedReason: String(record.reportedReason || record.anomalyReason || record.remark || ''),
         usageCurrent: parseFloat(String(record.usageCurrent !== undefined ? record.usageCurrent : record.unitUsage || 0).replace(/,/g, '')) || 0,
         anomalyGroup: anomalyGroup,
+        feeder: feederFromRecord_(record),
         receivedAt: receivedAt,
         slaDueDate: slaDueDate,
         finalSource: 'UCUBE_IMPORT'
@@ -563,7 +596,9 @@ function writeUcubeRecordsToMeterSheet_(records) {
     billingMonth: ['รอบบิล', ['BillingMonth', 'เดือน']],
     unitUsage: ['หน่วยใช้ไฟ', ['UnitUsage', 'kWh']],
     anomalyReason: ['สาเหตุผิดปกติ', ['AnomalyReason', 'สาเหตุ', 'หมายเหตุ']],
-    meterPhotoUrl: ['รูปมิเตอร์ URL', ['MeterPhotoUrl', 'ImageUrl']]
+    meterPhotoUrl: ['รูปมิเตอร์ URL', ['MeterPhotoUrl', 'ImageUrl']],
+    routeCode: ['MRU', ['RouteCode', 'MRU', 'สายจดหน่วย']],
+    feeder: ['Feeder', ['หัวสาย']]
   };
   const headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getDisplayValues()[0];
   const normalize = function (value) {
@@ -606,7 +641,9 @@ function writeUcubeRecordsToMeterSheet_(records) {
     Object.keys(columns).forEach(function (key) {
       const col = columns[key];
       if (SCS_BRIDGE_CONFIG.PROTECTED_IMAGE_COLS.indexOf(col) !== -1) return;
-      const value = record[key] === undefined || record[key] === null ? '' : record[key];
+      const value = key === 'feeder'
+        ? feederFromRecord_(record)
+        : (record[key] === undefined || record[key] === null ? '' : record[key]);
       if (['ca', 'peaMeter', 'sixDigit', 'installation'].indexOf(key) !== -1) {
         sheet.getRange(rowNum, col).setNumberFormat('@');
       }
@@ -1139,7 +1176,8 @@ function upsertMapPinInSheet_(sheetName, c, note, ts) {
     c.baseboardWorkType || '',
     c.anomalyGroup || '',
     c.receivedAt || '',
-    c.slaDueDate || ''
+    c.slaDueDate || '',
+    parseFeederCode_(c.feeder || c.routeCode)
   ];
 
   if (foundRow > 0) {
@@ -1147,10 +1185,12 @@ function upsertMapPinInSheet_(sheetName, c, note, ts) {
     pinSh.getRange(foundRow, 8, 1, 1).setNumberFormat('@');
     pinSh.getRange(foundRow, 1, 1, 17).setValues([pinRow.slice(0, 17)]);
     pinSh.getRange(foundRow, 27, 1, 4).setValues([pinRow.slice(26, 30)]);
+    pinSh.getRange(foundRow, 31).setNumberFormat('@').setValue(pinRow[30]);
   } else {
     const nextRow = pinSh.getLastRow() + 1;
     pinSh.getRange(nextRow, 3, 1, 3).setNumberFormat('@');
     pinSh.getRange(nextRow, 8, 1, 1).setNumberFormat('@');
+    pinSh.getRange(nextRow, 31).setNumberFormat('@');
     pinSh.getRange(nextRow, 1, 1, FIELD_MAP_PINS_HEADERS.length).setValues([pinRow]);
   }
 }

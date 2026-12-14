@@ -51,6 +51,8 @@
     "PEAMeter": ["pea", "pea มิเตอร์", "pea meter", "รหัสมิเตอร์", "เลขมิเตอร์", "หมายเลขมิเตอร์", "meter"],
     "SixDigit": ["6 หลัก", "6หลัก", "sixdigit", "เลข 6 หลัก", "serial"],
     "Installation": ["installation", "หมายเลขติดตั้ง", "รหัสติดตั้ง"],
+    "RouteCode": ["mru", "routecode", "route code", "สายจดหน่วย"],
+    "Feeder": ["feeder", "หัวสาย"],
     "CustomerName": ["ชื่อผู้ใช้ไฟ", "ชื่อ-สกุล", "ชื่อลูกค้า", "customer", "name"],
     "Address": ["ที่อยู่", "สถานที่ใช้ไฟ", "address"],
     "BillingMonth": ["รอบบิล", "เดือน", "งวด", "period", "bill"],
