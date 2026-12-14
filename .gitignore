@@ -1,0 +1,26 @@
+# Secrets & Environment
+.env
+*.env
+!.env.example
+
+# Persistent Browser Sessions (ห้าม commit Session/Cookie เด็ดขาด)
+browser_session/
+**/browser_session/
+
+# Python Virtual Environment & Cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Runtime Data, Excel Outputs & Logs
+data/
+output/
+logs/
+*.xlsx
+*.csv
+*.log
+
+# OS Files
+.DS_Store
+Thumbs.db

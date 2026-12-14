@@ -1,0 +1,5 @@
+playwright>=1.49.0
+openpyxl>=3.1.5
+python-dotenv>=1.0.1
+requests>=2.32.0
+tzdata>=2024.1

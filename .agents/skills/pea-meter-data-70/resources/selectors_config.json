@@ -1,0 +1,85 @@
+{
+  "_comment": "ปรับ CSS/Playwright selectors ให้ตรงกับหน้าเมนูค้นหาของ https://mrm.pea.co.th ได้ทันทีโดยไม่ต้องแก้โค้ด (รัน python mrm_bot.py --inspect เพื่อช่วยดู selector จริงบนหน้าเว็บ)",
+  "login_url_keywords": [
+    "login",
+    "signin",
+    "sign-in",
+    "sso",
+    "auth",
+    "oauth",
+    "adfs"
+  ],
+  "login_element_selectors": [
+    "input[type='password']:visible",
+    "form[action*='login' i]:visible",
+    "button:has-text('เข้าสู่ระบบ'):visible",
+    "button:has-text('Sign in'):visible",
+    "button:has-text('Login'):visible"
+  ],
+  "captcha_selectors": [
+    "iframe[src*='recaptcha' i]:visible",
+    "iframe[src*='hcaptcha' i]:visible",
+    "iframe[src*='turnstile' i]:visible",
+    ".g-recaptcha:visible",
+    "[id*='captcha' i]:visible",
+    "[class*='captcha' i]:visible"
+  ],
+  "search_input_selectors": [
+    "input[name*='ca' i]:visible",
+    "input[id*='ca' i]:visible",
+    "input[placeholder*='CA' i]:visible",
+    "input[placeholder*='หมายเลขผู้ใช้ไฟ']:visible",
+    "input[placeholder*='สัญญา']:visible",
+    "input[aria-label*='CA' i]:visible",
+    "input[type='search']:visible",
+    "input[type='text']:visible"
+  ],
+  "search_button_selectors": [
+    "button:has-text('ค้นหา'):visible",
+    "button:has-text('Search'):visible",
+    "input[type='submit'][value*='ค้นหา']:visible",
+    "button[type='submit']:visible",
+    "a:has-text('ค้นหา'):visible"
+  ],
+  "loading_selectors": [
+    ".loading:visible",
+    ".spinner:visible",
+    ".ant-spin-spinning:visible",
+    ".v-progress-circular:visible",
+    ".MuiCircularProgress-root:visible",
+    "[role='progressbar']:visible",
+    ".blockUI:visible"
+  ],
+  "result_container_selectors": [
+    "table tbody tr",
+    ".ant-table-tbody tr",
+    ".v-data-table tbody tr",
+    ".MuiTableBody-root tr",
+    ".result-panel",
+    ".search-result",
+    "[class*='result' i]"
+  ],
+  "no_result_texts": [
+    "ไม่พบข้อมูล",
+    "ไม่พบรายการ",
+    "ไม่มีข้อมูล",
+    "No data",
+    "No matching records",
+    "0 รายการ"
+  ],
+  "header_field_aliases": {
+    "CA": ["ca", "หมายเลขผู้ใช้ไฟ", "รหัสผู้ใช้ไฟ", "บัญชีแสดงสัญญา", "contract account"],
+    "PEAMeter": ["pea", "pea มิเตอร์", "pea meter", "รหัสมิเตอร์", "เลขมิเตอร์", "หมายเลขมิเตอร์", "meter no"],
+    "SixDigit": ["6 หลัก", "6หลัก", "sixdigit", "เลข 6 หลัก", "หมายเลข 6 หลัก", "serial"],
+    "Installation": ["installation", "หมายเลขติดตั้ง", "รหัสติดตั้ง"],
+    "CustomerName": ["ชื่อผู้ใช้ไฟ", "ชื่อ-สกุล", "ชื่อลูกค้า", "customer", "name"],
+    "Address": ["ที่อยู่", "สถานที่ใช้ไฟ", "address"],
+    "Product": ["product", "ยี่ห้อ", "รุ่น", "ชนิดมิเตอร์", "ยี่ห้อมิเตอร์"],
+    "AmpSize": ["ขนาดแอมป์", "แอมป์", "amp", "ขนาดมิเตอร์"],
+    "Phase": ["เฟส", "phase"],
+    "Wire": ["สาย", "wire"],
+    "Volt": ["แรงดัน", "โวลต์", "volt"],
+    "Status": ["สถานะ", "status", "สถานะมิเตอร์", "ผลการตรวจสอบ"],
+    "Remark": ["หมายเหตุ", "remark", "รายละเอียด", "detail", "note"]
+  }
+}

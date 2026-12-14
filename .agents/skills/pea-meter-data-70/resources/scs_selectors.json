@@ -1,0 +1,98 @@
+{
+  "_comment": "ปรับ CSS/Playwright selectors ให้ตรงกับหน้าเว็บ https://scs.pea.co.th (รัน python scripts/scs_bot.py --inspect เพื่อสแกนจากหน้าจริง) — ห้ามใส่ selector ปุ่มยืนยันปิดงานจริงเพื่อกดอัตโนมัติ",
+  "login_url_keywords": [
+    "login",
+    "signin",
+    "sign-in",
+    "sso",
+    "auth",
+    "oauth",
+    "adfs"
+  ],
+  "login_element_selectors": [
+    "input[type='password']:visible",
+    "form[action*='login' i]:visible",
+    "button:has-text('เข้าสู่ระบบ'):visible",
+    "button:has-text('Login'):visible"
+  ],
+  "captcha_selectors": [
+    "iframe[src*='recaptcha' i]:visible",
+    "iframe[src*='hcaptcha' i]:visible",
+    "iframe[src*='turnstile' i]:visible",
+    ".g-recaptcha:visible",
+    "[id*='captcha' i]:visible",
+    "[class*='captcha' i]:visible"
+  ],
+  "loading_selectors": [
+    ".loading:visible",
+    ".spinner:visible",
+    ".ant-spin-spinning:visible",
+    ".v-progress-circular:visible",
+    ".MuiCircularProgress-root:visible",
+    "[role='progressbar']:visible",
+    ".blockUI:visible"
+  ],
+  "search_input_selectors": [
+    "input[name*='ticket' i]:visible",
+    "input[id*='ticket' i]:visible",
+    "input[placeholder*='ใบสั่งงาน']:visible",
+    "input[placeholder*='คำร้อง']:visible",
+    "input[placeholder*='Ticket' i]:visible",
+    "input[placeholder*='CA' i]:visible",
+    "input[type='search']:visible",
+    "input[type='text']:visible"
+  ],
+  "search_button_selectors": [
+    "button:has-text('ค้นหา'):visible",
+    "button:has-text('Search'):visible",
+    "input[type='submit'][value*='ค้นหา']:visible",
+    "button[type='submit']:visible"
+  ],
+  "open_ticket_action_selectors": [
+    "table tbody tr:first-child a:visible",
+    "table tbody tr:first-child button:has-text('รายละเอียด'):visible",
+    "table tbody tr:first-child button:has-text('จัดการ'):visible",
+    "table tbody tr:first-child button:has-text('เปิด'):visible",
+    "table tbody tr:first-child button:visible"
+  ],
+  "status_select_selectors": [
+    "select[name*='status' i]:visible",
+    "select[id*='status' i]:visible",
+    "select:visible"
+  ],
+  "remark_input_selectors": [
+    "textarea[name*='remark' i]:visible",
+    "textarea[id*='remark' i]:visible",
+    "textarea[name*='detail' i]:visible",
+    "textarea[name*='note' i]:visible",
+    "textarea[placeholder*='หมายเหตุ']:visible",
+    "textarea[placeholder*='รายละเอียด']:visible",
+    "textarea:visible"
+  ],
+  "next_page_selectors": [
+    "button[aria-label*='Next' i]:visible:not([disabled])",
+    "button:has-text('ถัดไป'):visible:not([disabled])",
+    "li.ant-pagination-next:not(.ant-pagination-disabled) button:visible",
+    "a.paginate_button.next:not(.disabled):visible",
+    ".pagination .next:not(.disabled) a:visible"
+  ],
+  "no_result_texts": [
+    "ไม่พบข้อมูล",
+    "ไม่พบรายการ",
+    "ไม่มีข้อมูล",
+    "No data",
+    "No matching records"
+  ],
+  "header_field_aliases": {
+    "TicketID": ["เลขที่ใบสั่งงาน", "เลขที่คำร้อง", "ใบสั่งงาน", "รหัสงาน", "ticket", "request no", "job no"],
+    "CA": ["ca", "หมายเลขผู้ใช้ไฟ", "รหัสผู้ใช้ไฟ", "บัญชีแสดงสัญญา"],
+    "PEAMeter": ["pea", "pea มิเตอร์", "pea meter", "รหัสมิเตอร์", "เลขมิเตอร์", "หมายเลขมิเตอร์"],
+    "SixDigit": ["6 หลัก", "6หลัก", "sixdigit", "เลข 6 หลัก"],
+    "CustomerName": ["ชื่อผู้ใช้ไฟ", "ชื่อ-สกุล", "ชื่อลูกค้า", "customer"],
+    "Address": ["ที่อยู่", "สถานที่ใช้ไฟ", "address"],
+    "JobType": ["ประเภทงาน", "เรื่อง", "หัวข้อ", "ประเภทคำร้อง", "type", "subject"],
+    "Status": ["สถานะ", "status"],
+    "CreatedAt": ["วันที่แจ้ง", "วันที่สร้าง", "วันเวลา", "created", "date"],
+    "Remark": ["หมายเหตุ", "รายละเอียด", "remark", "detail"]
+  }
+}
