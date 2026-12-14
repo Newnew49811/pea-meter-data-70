@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 
 ANOMALY_CODE_LABELS: dict[str, str] = {
+    "05": "รหัส 05: มิเตอร์ห้อยเอียง",
     "06": "รหัส 06: หน่วยการใช้ไฟฟ้าลดลงผิดปกติ / ศูนย์หน่วย",
     "07": "รหัส 07: หน่วยการใช้ไฟฟ้าเพิ่มขึ้นผิดปกติ / ก้าวกระโดด",
     "09": "รหัส 09: มิเตอร์ผิดปกติ / หน้าปัดหรือการจดหน่วยผิดปกติ",
@@ -140,7 +141,7 @@ def _rule_based_analyze(item: MeterAnalysisInput) -> MeterAnalysisResult:
             f"({delta_pct:+.1f}%) ผิดปกติต่อเนื่อง {months} เดือน"
         )
 
-    # 2) วิเคราะห์รหัสผิดปกติ 06 / 07 / 09 และจำนวนเดือน (1, 2, 3 เดือน)
+    # 2) วิเคราะห์รหัสผิดปกติ 05 / 06 / 07 / 09 และจำนวนเดือน (1, 2, 3 เดือน)
     code_desc = ANOMALY_CODE_LABELS.get(code, f"รหัส {code}")
     defect_keywords = ["ชำรุด", "จอเสีย", "จอดับ", "ไม่หมุน", "ไหม้", "แตก", "ค้าง", "error", "blank", "damaged"]
     normal_keywords = ["บ้านปิด", "ไม่มีคนอยู่", "ย้ายออก", "หยุดกิจการ", "ฤดูกาล", "เพิ่มเครื่องปรับอากาศ", "เพิ่มโหลด", "ปกติ"]
@@ -155,7 +156,10 @@ def _rule_based_analyze(item: MeterAnalysisInput) -> MeterAnalysisResult:
         score_field += 40
         risk_flags.append("สาเหตุรายงานมีข้อจำกัดต้องตรวจหน้างาน")
 
-    if code == "09":
+    if code == "05":
+        score_field += 35
+        risk_flags.append("รหัส 05 มิเตอร์ห้อยเอียง ควรตรวจสอบฐานยึดและไม้แป้นหน้างาน")
+    elif code == "09":
         score_defective += 25 if months >= 2 else 15
         score_field += 20
     elif code == "06":
@@ -239,10 +243,10 @@ def analyze_meter_case(item: MeterAnalysisInput, use_gemini: bool = True) -> Met
     prompt = (
         "คุณคือ AI Agent ผู้เชี่ยวชาญงานตรวจสอบมิเตอร์ไฟฟ้า กฟภ. (PEA) "
         "กรุณาวิเคราะห์เคสนี้จากสถิติการใช้ไฟย้อนหลัง 3 เดือน, รูปถ่ายหน้ามิเตอร์ (ถ้ามี), "
-        "และรหัสความผิดปกติ 06/07/09 แล้วตอบเป็น JSON เท่านั้นตามสคีมา:\n"
+        "และรหัสความผิดปกติ 05/06/07/09 แล้วตอบเป็น JSON เท่านั้นตามสคีมา:\n"
         '{"recommendation":"NORMAL|DEFECTIVE|FIELD_INSPECT","confidence":0-100,'
         '"summary":"สรุปสั้นภาษาไทย","usageInsight":"วิเคราะห์สถิติ 3 เดือน",'
-        '"photoInsight":"วิเคราะห์รูปหน้ามิเตอร์","reasonInsight":"วิเคราะห์สาเหตุรหัส 06/07/09",'
+        '"photoInsight":"วิเคราะห์รูปหน้ามิเตอร์","reasonInsight":"วิเคราะห์สาเหตุรหัส 05/06/07/09",'
         '"riskFlags":["ข้อสังเกต1"]}\n\n'
         f"ข้อมูลเคส:\n"
         f"- CA: {item.ca}, PEA มิเตอร์: {item.pea_meter}, ผู้ใช้ไฟ: {item.customer_name}\n"

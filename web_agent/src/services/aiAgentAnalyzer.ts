@@ -7,6 +7,7 @@ import type {
 } from "../types/agent";
 
 export const ANOMALY_CODE_DESC: Record<AnomalyCode, string> = {
+  "05": "รหัส 05: มิเตอร์ห้อยเอียง",
   "06": "รหัส 06: หน่วยการใช้ไฟลดลงผิดปกติ / ศูนย์หน่วย",
   "07": "รหัส 07: หน่วยการใช้ไฟเพิ่มขึ้นผิดปกติ / ก้าวกระโดด",
   "09": "รหัส 09: มิเตอร์ผิดปกติ / หน้าปัดหรือการจดหน่วยผิดปกติ",
@@ -51,7 +52,7 @@ export interface AnalyzeCaseInput {
 
 /**
  * วิเคราะห์สาเหตุความผิดปกติเบื้องต้นด้วย Rule-Based Multi-Factor Engine ภาษาไทย
- * ใช้ร่วมกันทั้ง 3 ปัจจัย: สถิติย้อนหลัง 3 เดือน + รูปถ่ายหน้ามิเตอร์ + สาเหตุรหัส 06/07/09 (1-3 เดือน)
+ * ใช้ร่วมกันทั้ง 3 ปัจจัย: สถิติย้อนหลัง 3 เดือน + รูปถ่ายหน้ามิเตอร์ + สาเหตุรหัส 05/06/07/09 (1-3 เดือน)
  */
 export function analyzeCaseRuleBased(input: AnalyzeCaseInput): AiAnalysisDetails {
   const { avg3m, deltaPct } = computeAvgAndDelta(
@@ -112,7 +113,10 @@ export function analyzeCaseRuleBased(input: AnalyzeCaseInput): AiAnalysisDetails
     riskFlags.push("พบข้อจำกัดการเข้าถึง/ภาพไม่ชัด ต้องตรวจหน้างาน");
   }
 
-  if (code === "09") {
+  if (code === "05") {
+    scoreField += 35;
+    riskFlags.push("รหัส 05 มิเตอร์ห้อยเอียง ควรตรวจสอบฐานยึดและไม้แป้นหน้างาน");
+  } else if (code === "09") {
     scoreDefective += months >= 2 ? 25 : 15;
     scoreField += 20;
   } else if (code === "06") {
@@ -225,7 +229,7 @@ export async function analyzeCaseWithOptionalGemini(
 
   const prompt = [
     "คุณคือ AI Agent ผู้เชี่ยวชาญวิเคราะห์มิเตอร์ไฟฟ้าผิดปกติ กฟภ. (PEA)",
-    "กรุณาวิเคราะห์จากสถิติการใช้ไฟย้อนหลัง 3 เดือน, รูปถ่ายหน้ามิเตอร์ (ถ้ามี), และสาเหตุรหัส 06/07/09 แล้วตอบเป็น JSON เท่านั้น:",
+    "กรุณาวิเคราะห์จากสถิติการใช้ไฟย้อนหลัง 3 เดือน, รูปถ่ายหน้ามิเตอร์ (ถ้ามี), และสาเหตุรหัส 05/06/07/09 แล้วตอบเป็น JSON เท่านั้น:",
     '{"recommendation":"NORMAL|DEFECTIVE|FIELD_INSPECT","confidence":0-100,"summary":"...","usageInsight":"...","photoInsight":"...","reasonInsight":"...","riskFlags":["..."]}',
     `CA: ${meterCase.ca} | PEA: ${meterCase.peaMeter} | ผู้ใช้ไฟ: ${meterCase.customerName}`,
     `รหัสผิดปกติ: ${meterCase.anomalyCode} ต่อเนื่อง ${meterCase.anomalyMonths} เดือน | สาเหตุ: ${meterCase.reportedReason}`,

@@ -390,6 +390,10 @@ function doPost(e) {
       return jsonResponse_(upsertAgentCases_(Array.isArray(body.records) ? body.records : []));
     }
 
+    if (body.action === 'import_ucube_reports') {
+      return jsonResponse_(importUcubeReports_(Array.isArray(body.records) ? body.records : []));
+    }
+
     if (body.action === 'submitDecision') {
       return jsonResponse_(submitCaseDecision_(body));
     }

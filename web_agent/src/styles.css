@@ -444,6 +444,7 @@ textarea {
 }
 
 .code-06 { background: #d97706; }
+.code-05 { background: #d4a017; }
 .code-07 { background: #2563eb; }
 .code-09 { background: #dc2626; }
 
@@ -680,6 +681,18 @@ textarea {
 .decision-panel {
   border-top: 1px solid var(--border);
   padding-top: 10px;
+}
+
+.sla-badge {
+  display: inline-flex;
+  align-items: center;
+  margin: 4px 0 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fff7cc;
+  color: #854d0e;
+  font-size: 0.82rem;
+  font-weight: 800;
 }
 
 .decision-note-input {

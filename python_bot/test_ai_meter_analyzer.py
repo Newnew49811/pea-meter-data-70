@@ -12,6 +12,21 @@ from mrm_im01_agent import import_cases_from_file
 
 
 class TestAiMeterAnalyzer(unittest.TestCase):
+    def test_code_05_hanging_meter_recommends_field_inspection(self) -> None:
+        res = analyze_meter_case(
+            MeterAnalysisInput(
+                ca="020014580005",
+                pea_meter="0064882105",
+                anomaly_code="05",
+                anomaly_months=1,
+                reported_reason="มิเตอร์ห้อยเอียง ต้องตรวจไม้แป้น",
+                meter_photo_url="https://example.invalid/meter.jpg",
+            ),
+            use_gemini=False,
+        )
+        self.assertEqual(res.recommendation, "FIELD_INSPECT")
+        self.assertIn("ไม้แป้น", " ".join(res.risk_flags))
+
     def test_zero_usage_3_months_code_06_recommends_defective(self) -> None:
         res = analyze_meter_case(
             MeterAnalysisInput(

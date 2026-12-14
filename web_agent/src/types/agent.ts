@@ -1,5 +1,5 @@
-export type AnomalyCode = "06" | "07" | "09";
-export type AnomalyMonths = 1 | 2 | 3;
+export type AnomalyCode = "05" | "06" | "07" | "09";
+export type AnomalyMonths = number;
 export type AiRecommendation = "NORMAL" | "DEFECTIVE" | "FIELD_INSPECT";
 export type UserDecision = "PENDING" | "NORMAL" | "DEFECTIVE" | "FIELD_INSPECT";
 export type ScsQueueStatus = "NONE" | "QUEUED" | "PREPARED" | "CLOSED";
@@ -36,6 +36,10 @@ export interface MeterAgentCase {
   // 3. สาเหตุความผิดปกติ (06, 07, 09 | 1, 2, 3 เดือน)
   anomalyCode: AnomalyCode;
   anomalyMonths: AnomalyMonths;
+  anomalyGroup?: "MONTHLY_7D" | "ABNORMAL_OVER_1M" | string;
+  receivedAt?: string;
+  slaDueDate?: string;
+  baseboardWorkType?: "ปรับปรุง M2" | "ปรับปรุง M4" | "";
   reportedReason: string;
   // 4. สถิติการใช้ไฟย้อนหลัง 3 เดือน + ปัจจุบัน
   usageM3: number;
@@ -79,7 +83,7 @@ export interface MeterAgentCase {
 export interface AgentCommand {
   commandId: string;
   createdAt: string;
-  commandType: "PULL_MRM_IM01" | "RUN_SCS_PREPARE" | "SYNC_APPSHEET" | string;
+  commandType: "PULL_MRM_IM01" | "PULL_UCUBE_REPORTS" | "RUN_SCS_PREPARE" | "SYNC_APPSHEET" | string;
   payload: Record<string, unknown>;
   requestedBy: string;
   status: "QUEUED" | "RUNNING" | "DONE" | "ERROR" | string;
@@ -108,6 +112,7 @@ export interface FieldInspectionSubmission {
   fieldPhotoUrl: string;
   inspectedBy: string;
   updatedVia: "WebBrowser" | "AppSheet";
+  baseboardWorkType?: "ปรับปรุง M2" | "ปรับปรุง M4" | "";
   latitude?: number | null;
   longitude?: number | null;
 }

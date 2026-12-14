@@ -68,7 +68,11 @@ const AGENT_CASES_HEADERS = [
   'FieldPhotoUrl',      // 42 (AP)
   'FieldInspectedBy',   // 43 (AQ)
   'FieldInspectedAt',   // 44 (AR)
-  'FinalSource'         // 45 (AS) INITIAL_ANALYSIS / WEB_FIELD / APPSHEET_FIELD
+  'FinalSource',        // 45 (AS) INITIAL_ANALYSIS / WEB_FIELD / APPSHEET_FIELD
+  'AnomalyGroup',       // 46 (AT) MONTHLY_7D / ABNORMAL_OVER_1M
+  'ReceivedAt',         // 47 (AU)
+  'SlaDueDate',         // 48 (AV)
+  'BaseboardWorkType'   // 49 (AW) ปรับปรุง M2 / ปรับปรุง M4
 ];
 
 const FIELD_MAP_PINS_HEADERS = [
@@ -97,7 +101,11 @@ const FIELD_MAP_PINS_HEADERS = [
   'InspectedBy',        // 23 (W)
   'InspectedAt',        // 24 (X)
   'UpdatedVia',         // 25 (Y) WebBrowser / AppSheet
-  'SyncedToMaster'      // 26 (Z) YES / NO
+  'SyncedToMaster',     // 26 (Z) YES / NO
+  'BaseboardWorkType',  // 27 (AA)
+  'AnomalyGroup',       // 28 (AB)
+  'ReceivedAt',         // 29 (AC)
+  'SlaDueDate'          // 30 (AD)
 ];
 
 const AGENT_COMMANDS_HEADERS = [
@@ -235,7 +243,11 @@ function rowToCaseObject_(row) {
     fieldPhotoUrl: String(row[41] || ''),
     fieldInspectedBy: String(row[42] || ''),
     fieldInspectedAt: String(row[43] || ''),
-    finalSource: String(row[44] || '')
+    finalSource: String(row[44] || ''),
+    anomalyGroup: String(row[45] || ''),
+    receivedAt: String(row[46] || ''),
+    slaDueDate: String(row[47] || ''),
+    baseboardWorkType: String(row[48] || '')
   };
 }
 
@@ -305,12 +317,14 @@ function upsertAgentCases_(records) {
 
     const existingMap = {};
     if (sh.getLastRow() >= 2) {
-      const idVals = sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues();
+      const idVals = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues();
       for (let i = 0; i < idVals.length; i++) {
         const cid = normalizeCode_(idVals[i][0]);
         const ca = normalizeCode_(idVals[i][3]);
+        const pea = normalizeCode_(idVals[i][4]);
         if (cid) existingMap['ID:' + cid] = i + 2;
         if (ca) existingMap['CA:' + ca] = i + 2;
+        if (pea) existingMap['PEA:' + pea] = i + 2;
       }
     }
 
@@ -336,12 +350,14 @@ function upsertAgentCases_(records) {
       const lng = rec.longitude !== undefined && rec.longitude !== null && rec.longitude !== '' ? Number(rec.longitude) : '';
       const latLong = formatLatLong_(lat, lng);
 
-      const existingRow = existingMap['ID:' + caseId] || existingMap['CA:' + ca];
+      const peaMeter = normalizeCode_(rec.peaMeter);
+      const existingRow = existingMap['ID:' + caseId] || (peaMeter ? existingMap['PEA:' + peaMeter] : null) || existingMap['CA:' + ca];
       if (existingRow) {
         // อัปเดตเฉพาะข้อมูลจาก MRM + AI วิเคราะห์เบื้องต้น โดยไม่ทับการตัดสินใจหรือผลตรวจหน้างานที่มีอยู่แล้ว
         const curRow = sh.getRange(existingRow, 1, 1, AGENT_CASES_HEADERS.length).getValues()[0];
         curRow[2] = ts;
-        curRow[4] = normalizeCode_(rec.peaMeter) || normalizeCode_(curRow[4]);
+        curRow[3] = ca || normalizeCode_(curRow[3]);
+        curRow[4] = peaMeter || normalizeCode_(curRow[4]);
         curRow[5] = normalizeCode_(rec.sixDigit) || normalizeCode_(curRow[5]);
         curRow[6] = normalizeCode_(rec.installation) || normalizeCode_(curRow[6]);
         curRow[7] = String(rec.customerName || curRow[7] || '');
@@ -366,6 +382,10 @@ function upsertAgentCases_(records) {
         if (rec.aiConfidence !== undefined) curRow[26] = Number(rec.aiConfidence);
         if (rec.aiSummary) curRow[27] = String(rec.aiSummary);
         if (rec.aiDetails) curRow[28] = typeof rec.aiDetails === 'string' ? rec.aiDetails : JSON.stringify(rec.aiDetails);
+        if (rec.anomalyGroup) curRow[45] = String(rec.anomalyGroup);
+        if (rec.receivedAt) curRow[46] = String(rec.receivedAt);
+        if (rec.slaDueDate) curRow[47] = String(rec.slaDueDate);
+        if (rec.baseboardWorkType) curRow[48] = String(rec.baseboardWorkType);
 
         sh.getRange(existingRow, 4, 1, 4).setNumberFormat('@');
         sh.getRange(existingRow, 14, 1, 1).setNumberFormat('@');
@@ -377,7 +397,7 @@ function upsertAgentCases_(records) {
           ts,
           ts,
           ca,
-          normalizeCode_(rec.peaMeter),
+          peaMeter,
           normalizeCode_(rec.sixDigit),
           normalizeCode_(rec.installation),
           String(rec.customerName || ''),
@@ -417,7 +437,11 @@ function upsertAgentCases_(records) {
           '',
           '',
           '',
-          'MRM_IMPORT'
+          String(rec.finalSource || 'MRM_IMPORT'),
+          String(rec.anomalyGroup || ''),
+          String(rec.receivedAt || ''),
+          String(rec.slaDueDate || ''),
+          String(rec.baseboardWorkType || '')
         ];
         const nextRow = sh.getLastRow() + 1;
         sh.getRange(nextRow, 4, 1, 4).setNumberFormat('@');
@@ -426,6 +450,7 @@ function upsertAgentCases_(records) {
         sh.getRange(nextRow, 1, 1, AGENT_CASES_HEADERS.length).setValues([newRow]);
         existingMap['ID:' + caseId] = nextRow;
         existingMap['CA:' + ca] = nextRow;
+        if (peaMeter) existingMap['PEA:' + peaMeter] = nextRow;
         inserted++;
       }
     });
@@ -436,6 +461,166 @@ function upsertAgentCases_(records) {
     logEvent_('ERROR', fnName, err.message, err.stack || '');
     return { ok: false, error: err.message };
   }
+}
+
+function importUcubeReports_(records) {
+  const fnName = 'importUcubeReports_';
+  try {
+    const ts = nowBangkok_();
+    const seen = {};
+    const accepted = [];
+    (records || []).forEach(function (record) {
+      const peaMeter = normalizeCode_(record.peaMeter);
+      if (!peaMeter || seen[peaMeter]) return;
+      const anomalyCode = normalizeCode_(record.anomalyCode || '').padStart(2, '0');
+      const anomalyMonths = Math.max(1, Number(record.anomalyMonths || 1));
+      const anomalyGroup = String(record.anomalyGroup || (
+        anomalyMonths > 1 && ['05', '06', '07', '09'].indexOf(anomalyCode) !== -1
+          ? 'ABNORMAL_OVER_1M'
+          : 'MONTHLY_7D'
+      )).toUpperCase();
+      if (anomalyGroup === 'ABNORMAL_OVER_1M' &&
+          (anomalyMonths <= 1 || ['05', '06', '07', '09'].indexOf(anomalyCode) === -1)) return;
+      seen[peaMeter] = true;
+      const receivedAt = String(record.receivedAt || ts).slice(0, 10);
+      const slaDueDate = String(record.slaDueDate || Utilities.formatDate(
+        new Date(new Date(receivedAt + 'T00:00:00+07:00').getTime() + 7 * 86400000),
+        CONFIG.TIMEZONE,
+        'yyyy-MM-dd'
+      ));
+      accepted.push(Object.assign({}, record, {
+        caseId: String(record.caseId || 'UCUBE-' + (anomalyCode || '00') + '-' + peaMeter),
+        peaMeter: peaMeter,
+        anomalyCode: anomalyCode || '05',
+        anomalyMonths: anomalyMonths,
+        reportedReason: String(record.reportedReason || record.anomalyReason || record.remark || ''),
+        usageCurrent: parseFloat(String(record.usageCurrent !== undefined ? record.usageCurrent : record.unitUsage || 0).replace(/,/g, '')) || 0,
+        anomalyGroup: anomalyGroup,
+        receivedAt: receivedAt,
+        slaDueDate: slaDueDate,
+        finalSource: 'UCUBE_IMPORT'
+      }));
+    });
+    const masterResult = writeUcubeRecordsToMeterSheet_(accepted);
+    const agentResult = upsertAgentCases_(accepted);
+    if (!agentResult.ok) throw new Error(agentResult.error || 'AgentCases import failed');
+
+    if (masterResult.inserted > 0) {
+      const lines = accepted.slice(0, 20).map(function (r) {
+        return '• PEA ' + r.peaMeter + ' / รหัส ' + r.anomalyCode + ' — ' + getSlaBadgeText_(r.slaDueDate);
+      });
+      sendTelegramMessage_([
+        '📥 รับรายงาน U-CUBE (' + masterResult.inserted + ' รายการใหม่)',
+        'MONTHLY_7D / ABNORMAL_OVER_1M • กำหนดตรวจภายใน 7 วัน',
+        lines.join('\n'),
+        accepted.length > 20 ? 'และอีก ' + (accepted.length - 20) + ' รายการ' : ''
+      ].filter(Boolean).join('\n'));
+    }
+    return {
+      ok: true,
+      inserted: masterResult.inserted,
+      duplicates: masterResult.duplicates,
+      updated: agentResult.updated,
+      agentInserted: agentResult.inserted,
+      serverTime: ts
+    };
+  } catch (err) {
+    logEvent_('ERROR', fnName, err.message, err.stack || '');
+    return { ok: false, error: err.message };
+  }
+}
+
+function writeUcubeRecordsToMeterSheet_(records) {
+  const ss = getSpreadsheet_();
+  const sheetName = 'ข้อมูลมิเตอร์ งานปี 70 (ใหม่)';
+  let sheet = ss.getSheetByName(sheetName);
+  if (!sheet) sheet = ss.insertSheet(sheetName);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow([
+      'CA', 'หมายเลข PEA', 'สถานะ', 'รหัส 6 หลัก', 'Installation', 'ชื่อผู้ใช้ไฟ',
+      'รูปหน้ามิเตอร์', 'รูปที่ 2', 'รูปที่ 3', 'ที่อยู่', 'วันที่รับเรื่อง',
+      'sla_due_date', 'รหัสผิดปกติ', 'กลุ่มรายงาน', 'รอบบิล', 'หน่วยใช้ไฟ',
+      'สาเหตุผิดปกติ', 'รูปมิเตอร์ URL'
+    ]);
+  }
+  const fields = {
+    ca: ['CA', ['หมายเลขผู้ใช้ไฟ', 'รหัสผู้ใช้ไฟ']],
+    peaMeter: ['หมายเลข PEA', ['PEAMeter', 'PEA มิเตอร์', 'รหัสมิเตอร์', 'เลขมิเตอร์']],
+    sixDigit: ['รหัส 6 หลัก', ['SixDigit', 'เลข 6 หลัก']],
+    installation: ['Installation', ['หมายเลขติดตั้ง']],
+    customerName: ['ชื่อผู้ใช้ไฟ', ['CustomerName', 'ชื่อลูกค้า']],
+    address: ['ที่อยู่', ['Address', 'สถานที่ใช้ไฟ']],
+    receivedAt: ['วันที่รับเรื่อง', ['ReceivedAt', 'วันที่รับรายงาน']],
+    slaDueDate: ['sla_due_date', ['SlaDueDate', 'กำหนดตรวจเสร็จ', 'วันครบกำหนด SLA']],
+    anomalyCode: ['รหัสผิดปกติ', ['AnomalyCode']],
+    anomalyGroup: ['กลุ่มรายงาน', ['AnomalyGroup', 'ReportGroup']],
+    billingMonth: ['รอบบิล', ['BillingMonth', 'เดือน']],
+    unitUsage: ['หน่วยใช้ไฟ', ['UnitUsage', 'kWh']],
+    anomalyReason: ['สาเหตุผิดปกติ', ['AnomalyReason', 'สาเหตุ', 'หมายเหตุ']],
+    meterPhotoUrl: ['รูปมิเตอร์ URL', ['MeterPhotoUrl', 'ImageUrl']]
+  };
+  const headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getDisplayValues()[0];
+  const normalize = function (value) {
+    return String(value || '').toLowerCase().replace(/[\s_-]+/g, '');
+  };
+  const columns = {};
+  Object.keys(fields).forEach(function (key) {
+    const entry = fields[key];
+    for (let i = 0; i < headers.length; i++) {
+      const current = normalize(headers[i]);
+      if ([entry[0]].concat(entry[1]).some(function (alias) {
+        return current === normalize(alias) || current.indexOf(normalize(alias)) !== -1;
+      })) {
+        columns[key] = i + 1;
+        break;
+      }
+    }
+    if (!columns[key]) {
+      columns[key] = sheet.getLastColumn() + 1;
+      sheet.getRange(1, columns[key]).setValue(entry[0]);
+      headers.push(entry[0]);
+    }
+  });
+  const peaCol = columns.peaMeter;
+  const existing = {};
+  if (sheet.getLastRow() > 1) {
+    sheet.getRange(2, peaCol, sheet.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) {
+      if (r[0]) existing[normalizeCode_(r[0])] = true;
+    });
+  }
+  let inserted = 0;
+  let duplicates = 0;
+  records.forEach(function (record) {
+    const peaMeter = normalizeCode_(record.peaMeter);
+    if (!peaMeter || existing[peaMeter]) {
+      duplicates++;
+      return;
+    }
+    const rowNum = sheet.getLastRow() + 1;
+    Object.keys(columns).forEach(function (key) {
+      const col = columns[key];
+      if (SCS_BRIDGE_CONFIG.PROTECTED_IMAGE_COLS.indexOf(col) !== -1) return;
+      const value = record[key] === undefined || record[key] === null ? '' : record[key];
+      if (['ca', 'peaMeter', 'sixDigit', 'installation'].indexOf(key) !== -1) {
+        sheet.getRange(rowNum, col).setNumberFormat('@');
+      }
+      sheet.getRange(rowNum, col).setValue(value);
+    });
+    existing[peaMeter] = true;
+    inserted++;
+  });
+  return { inserted: inserted, duplicates: duplicates };
+}
+
+function getSlaBadgeText_(dueDate) {
+  const parts = String(dueDate || '').slice(0, 10).split('-').map(Number);
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return 'กำหนดตรวจภายใน 7 วัน';
+  const today = nowBangkok_('yyyy-MM-dd').split('-').map(Number);
+  const days = Math.ceil((Date.UTC(parts[0], parts[1] - 1, parts[2]) -
+    Date.UTC(today[0], today[1] - 1, today[2])) / 86400000);
+  if (days < 0) return 'เกินกำหนด ' + Math.abs(days) + ' วัน';
+  if (days < 2) return 'เร่งด่วน < 2 วัน';
+  return 'เหลือ ' + days + ' วัน';
 }
 
 /**
@@ -452,6 +637,7 @@ function submitCaseDecision_(payload) {
     const decision = String(payload.decision || '').trim().toUpperCase();
     const decisionBy = String(payload.decisionBy || 'ผู้ปฏิบัติงานผ่านมือถือ').trim();
     const decisionNote = String(payload.decisionNote || '').trim();
+    const baseboardWorkType = String(payload.baseboardWorkType || '').trim();
 
     if (['NORMAL', 'DEFECTIVE', 'FIELD_INSPECT'].indexOf(decision) === -1) {
       return { ok: false, error: 'ค่าการตัดสินใจไม่ถูกต้อง (ต้องเป็น NORMAL, DEFECTIVE หรือ FIELD_INSPECT)' };
@@ -473,6 +659,11 @@ function submitCaseDecision_(payload) {
     row[31] = ts;           // DecisionAt
     row[32] = decisionNote; // DecisionNote
     row[44] = 'INITIAL_ANALYSIS';
+    if (decision === 'FIELD_INSPECT') {
+      row[48] = ['ปรับปรุง M2', 'ปรับปรุง M4'].indexOf(baseboardWorkType) !== -1
+        ? baseboardWorkType
+        : 'ปรับปรุง M2';
+    }
 
     let replacementDocNo = c.replacementDocNo;
     let replacementPdfUrl = c.replacementPdfUrl;
@@ -547,6 +738,7 @@ function submitCaseDecision_(payload) {
     } else if (decision === 'FIELD_INSPECT') {
       // ออกไปตรวจสอบหน้างาน -> ปักหมุดลงแท็บ FieldMapPins ("หมุดเทพๆ MAP" + AppSheet)
       row[37] = 'PINNED';
+      c.baseboardWorkType = row[48];
       upsertFieldMapPin_(c, decisionNote, ts);
       pinCreated = true;
 
@@ -580,6 +772,7 @@ function submitCaseDecision_(payload) {
       replacementPdfUrl: replacementPdfUrl,
       scsQueueStatus: scsQueueStatus,
       pinCreated: pinCreated,
+      baseboardWorkType: c.baseboardWorkType || '',
       updatedAt: ts
     };
   } catch (err) {
@@ -605,6 +798,7 @@ function submitFieldInspectionResult_(payload) {
     const sealIntact = payload.sealIntact === false ? 'ชำรุด' : 'ปกติ';
     const fieldNote = String(payload.fieldNote || '').trim();
     const fieldPhotoUrl = String(payload.fieldPhotoUrl || '').trim();
+    const baseboardWorkType = String(payload.baseboardWorkType || '').trim();
     const inspectedBy = String(payload.inspectedBy || 'ช่างภาคสนาม').trim();
     const updatedVia = String(payload.updatedVia || 'WebBrowser').trim();
     const ts = nowBangkok_();
@@ -621,6 +815,9 @@ function submitFieldInspectionResult_(payload) {
 
     const row = sh.getRange(rowIdx, 1, 1, AGENT_CASES_HEADERS.length).getValues()[0];
     const c = rowToCaseObject_(row);
+    const selectedBaseboardWorkType = ['ปรับปรุง M2', 'ปรับปรุง M4'].indexOf(baseboardWorkType) !== -1
+      ? baseboardWorkType
+      : (c.baseboardWorkType || '');
 
     const isDefective = fieldResult.indexOf('ชำรุด') !== -1 || fieldResult.indexOf('ละเมิด') !== -1;
     let replacementDocNo = c.replacementDocNo;
@@ -631,6 +828,9 @@ function submitFieldInspectionResult_(payload) {
       row[22] = Number(payload.latitude);
       row[23] = Number(payload.longitude);
       row[24] = formatLatLong_(payload.latitude, payload.longitude);
+      c.latitude = Number(payload.latitude);
+      c.longitude = Number(payload.longitude);
+      c.latLong = row[24];
     }
     row[37] = 'INSPECTED';
     row[38] = fieldResult;
@@ -640,6 +840,15 @@ function submitFieldInspectionResult_(payload) {
     row[42] = inspectedBy;
     row[43] = ts;
     row[44] = updatedVia === 'AppSheet' ? 'APPSHEET_FIELD' : 'WEB_FIELD';
+    if (selectedBaseboardWorkType) row[48] = selectedBaseboardWorkType;
+    c.baseboardWorkType = selectedBaseboardWorkType;
+    const scsRemark = [
+      fieldResult,
+      'หน่วยจริง: ' + (actualReading === '' ? '-' : actualReading),
+      'ซีล: ' + sealIntact,
+      selectedBaseboardWorkType ? 'งานไม้แป้น: ' + selectedBaseboardWorkType : '',
+      fieldNote
+    ].filter(Boolean).join(' | ');
 
     // ส่งต่อเส้นทางหลังตรวจหน้างานเสร็จ
     if (isDefective) {
@@ -670,11 +879,11 @@ function submitFieldInspectionResult_(payload) {
       row[33] = replacementDocNo;
       row[34] = replacementPdfUrl;
       row[35] = 'QUEUED';
-      enqueuePendingTaskForScs_(c, 'ตรวจหน้างาน-ชำรุด (รอปิดงาน SCS)', fieldResult + ': ' + fieldNote, ts);
+      enqueuePendingTaskForScs_(c, 'ตรวจหน้างาน-ชำรุด (รอปิดงาน SCS)', scsRemark, ts);
       safeUpdateMasterMeterSheet_(c.ca, 'ออกใบขออนุมัติแล้ว (' + ts + ')', replacementPdfUrl);
     } else {
       row[35] = 'QUEUED';
-      enqueuePendingTaskForScs_(c, 'ตรวจหน้างาน-ปกติ (รอปิดงาน SCS)', fieldResult + ': ' + fieldNote, ts);
+      enqueuePendingTaskForScs_(c, 'ตรวจหน้างาน-ปกติ (รอปิดงาน SCS)', scsRemark, ts);
     }
 
     sh.getRange(rowIdx, 1, 1, AGENT_CASES_HEADERS.length).setValues([row]);
@@ -689,7 +898,8 @@ function submitFieldInspectionResult_(payload) {
       fieldPhotoUrl: fieldPhotoUrl,
       inspectedBy: inspectedBy,
       inspectedAt: ts,
-      updatedVia: updatedVia
+      updatedVia: updatedVia,
+      baseboardWorkType: selectedBaseboardWorkType
     });
 
     // อัปเดตชีต InspectionResults และ PendingTasks
@@ -701,8 +911,17 @@ function submitFieldInspectionResult_(payload) {
       installation: c.installation,
       customerName: c.customerName,
       status: 'ตรวจหน้างานแล้ว: ' + fieldResult,
-      remark: 'หน่วยจริง: ' + (actualReading || '-') + ' | ซีล: ' + sealIntact + ' | ' + fieldNote
+      remark: scsRemark
     }], updatedVia === 'AppSheet' ? 'appsheet_field_inspection' : 'web_field_inspection');
+    updateMasterMeterFieldResult_(c, {
+      fieldResult: fieldResult,
+      actualReading: actualReading,
+      fieldNote: fieldNote,
+      inspectedBy: inspectedBy,
+      inspectedAt: ts,
+      baseboardWorkType: selectedBaseboardWorkType,
+      latLong: c.latLong
+    });
     syncPendingTasksWithInspectionResults();
 
     logEvent_('INFO', fnName, 'บันทึกผลตรวจหน้างานสำเร็จ CA: ' + c.ca + ' (' + fieldResult + ')', {
@@ -754,6 +973,7 @@ function syncAppSheetFieldResultsToMaster() {
         sealIntact: String(r[19] || '') !== 'ชำรุด',
         fieldNote: String(r[20] || ''),
         fieldPhotoUrl: String(r[21] || ''),
+        baseboardWorkType: String(r[26] || ''),
         inspectedBy: String(r[22] || 'AppSheet Field Tech'),
         updatedVia: 'AppSheet'
       });
@@ -904,13 +1124,18 @@ function upsertFieldMapPin_(c, note, ts) {
     '',
     '',
     'WebBrowser',
-    'NO'
+    'NO',
+    c.baseboardWorkType || '',
+    c.anomalyGroup || '',
+    c.receivedAt || '',
+    c.slaDueDate || ''
   ];
 
   if (foundRow > 0) {
     pinSh.getRange(foundRow, 3, 1, 3).setNumberFormat('@');
     pinSh.getRange(foundRow, 8, 1, 1).setNumberFormat('@');
     pinSh.getRange(foundRow, 1, 1, 17).setValues([pinRow.slice(0, 17)]);
+    pinSh.getRange(foundRow, 27, 1, 4).setValues([pinRow.slice(26, 30)]);
   } else {
     const nextRow = pinSh.getLastRow() + 1;
     pinSh.getRange(nextRow, 3, 1, 3).setNumberFormat('@');
@@ -938,6 +1163,7 @@ function updateFieldMapPinResult_(caseId, ca, data) {
         data.updatedVia,
         'YES'
       ]]);
+      pinSh.getRange(rowNum, 27).setValue(data.baseboardWorkType || '');
       return;
     }
   }
@@ -995,4 +1221,56 @@ function safeUpdateMasterMeterSheet_(ca, colCValue, pdfUrl) {
       return;
     }
   }
+}
+
+function updateMasterMeterFieldResult_(c, result) {
+  const ss = getSpreadsheet_();
+  const sheet = ss.getSheetByName('ข้อมูลมิเตอร์ งานปี 70 (ใหม่)') || ss.getSheetByName('ข้อมูลมิเตอร์');
+  if (!sheet || sheet.getLastRow() < 2) return false;
+  const headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getDisplayValues()[0];
+  const normalize = function (value) {
+    return String(value || '').toLowerCase().replace(/[\s_-]+/g, '');
+  };
+  const findCol = function (aliases) {
+    for (let i = 0; i < headers.length; i++) {
+      const current = normalize(headers[i]);
+      if (aliases.some(function (alias) {
+        return current === normalize(alias) || current.indexOf(normalize(alias)) !== -1;
+      })) return i + 1;
+    }
+    return 0;
+  };
+  const peaCol = findCol(['หมายเลข PEA', 'PEAMeter', 'PEA มิเตอร์', 'รหัสมิเตอร์', 'เลขมิเตอร์']);
+  if (!peaCol) throw new Error('ไม่พบคอลัมน์หมายเลข PEA ในชีตหลักสำหรับอัปเดตผลตรวจ');
+  const fields = [
+    { key: 'fieldResult', header: 'ผลตรวจหน้างาน' },
+    { key: 'actualReading', header: 'เลขหน่วยตรวจจริง' },
+    { key: 'fieldNote', header: 'หมายเหตุผลตรวจ' },
+    { key: 'inspectedBy', header: 'ผู้ตรวจหน้างาน' },
+    { key: 'inspectedAt', header: 'วันที่ตรวจหน้างาน' },
+    { key: 'baseboardWorkType', header: 'งานไม้แป้น' },
+    { key: 'latLong', header: 'พิกัดตรวจหน้างาน' }
+  ];
+  const columns = {};
+  fields.forEach(function (field) {
+    let col = findCol([field.header, field.key]);
+    if (!col) {
+      col = sheet.getLastColumn() + 1;
+      sheet.getRange(1, col).setValue(field.header);
+      headers.push(field.header);
+    }
+    columns[field.key] = col;
+  });
+  const peaValues = sheet.getRange(2, peaCol, sheet.getLastRow() - 1, 1).getDisplayValues();
+  for (let i = 0; i < peaValues.length; i++) {
+    if (normalizeCode_(peaValues[i][0]) !== normalizeCode_(c.peaMeter)) continue;
+    fields.forEach(function (field) {
+      const col = columns[field.key];
+      if (SCS_BRIDGE_CONFIG.PROTECTED_IMAGE_COLS.indexOf(col) !== -1) return;
+      sheet.getRange(i + 2, col).setValue(result[field.key] === undefined ? '' : result[field.key]);
+    });
+    return true;
+  }
+  logEvent_('WARN', 'updateMasterMeterFieldResult_', 'ไม่พบหมายเลข PEA ในชีตหลัก: ' + c.peaMeter, '');
+  return false;
 }

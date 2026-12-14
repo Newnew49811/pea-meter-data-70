@@ -44,7 +44,7 @@ function normalizeTextCode(val: unknown): string {
 function parseAnomalyCode(val: unknown): AnomalyCode | null {
   const digits = String(val ?? "").replace(/\D+/g, "");
   const code = digits.slice(-2).padStart(2, "0");
-  if (code === "06" || code === "07" || code === "09") return code;
+  if (code === "05" || code === "06" || code === "07" || code === "09") return code;
   return null;
 }
 
@@ -230,7 +230,7 @@ export function exportSuperPinsKml(cases: MeterAgentCase[]): void {
   const kml = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
-    <name>หมุดเทพๆ — ตรวจสอบมิเตอร์ผิดปกติ กฟภ. (06/07/09)</name>
+    <name>หมุดเทพๆ — ตรวจสอบมิเตอร์ผิดปกติ กฟภ. (05/06/07/09)</name>
 ${placemarks}
   </Document>
 </kml>`;

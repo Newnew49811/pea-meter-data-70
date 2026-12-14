@@ -35,6 +35,9 @@ export function FieldInspectionModal({
   );
   const [sealIntact, setSealIntact] = useState(meterCase.fieldSealIntact ?? true);
   const [fieldNote, setFieldNote] = useState(meterCase.fieldNote || "");
+  const [baseboardWorkType, setBaseboardWorkType] = useState<"ปรับปรุง M2" | "ปรับปรุง M4">(
+    meterCase.baseboardWorkType === "ปรับปรุง M4" ? "ปรับปรุง M4" : "ปรับปรุง M2"
+  );
   const [inspectedBy, setInspectedBy] = useState(
     meterCase.fieldInspectedBy || operatorName
   );
@@ -81,6 +84,7 @@ export function FieldInspectionModal({
       fieldPhotoUrl: photoPreview,
       inspectedBy: inspectedBy.trim() || operatorName,
       updatedVia: "WebBrowser",
+      baseboardWorkType,
       latitude: lat,
       longitude: lng,
     });
@@ -125,6 +129,17 @@ export function FieldInspectionModal({
           </div>
 
           <div className="form-grid-2">
+            <div className="form-group">
+              <label htmlFor="baseboardWorkType">งานปรับปรุงไม้แป้น</label>
+              <select
+                id="baseboardWorkType"
+                value={baseboardWorkType}
+                onChange={(e) => setBaseboardWorkType(e.target.value as "ปรับปรุง M2" | "ปรับปรุง M4")}
+              >
+                <option value="ปรับปรุง M2">ปรับปรุง M2</option>
+                <option value="ปรับปรุง M4">ปรับปรุง M4</option>
+              </select>
+            </div>
             <div className="form-group">
               <label htmlFor="actualReading">เลขหน่วยที่อ่านได้จริง (kWh)</label>
               <input

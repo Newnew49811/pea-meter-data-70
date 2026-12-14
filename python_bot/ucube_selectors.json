@@ -55,6 +55,10 @@
     "Address": ["ที่อยู่", "สถานที่ใช้ไฟ", "address"],
     "BillingMonth": ["รอบบิล", "เดือน", "งวด", "period", "bill"],
     "UnitUsage": ["หน่วย", "kwh", "หน่วยใช้ไฟ", "หน่วยผิดปกติ", "usage", "reading"],
-    "AnomalyReason": ["ผิดปกติ", "สาเหตุ", "รหัสผิดปกติ", "เงื่อนไข", "สถานะ", "status", "anomaly", "remark", "หมายเหตุ"]
+    "AnomalyReason": ["สาเหตุ", "เงื่อนไข", "anomalyreason", "remark", "หมายเหตุ"],
+    "AnomalyCode": ["รหัสผิดปกติ", "anomalycode", "im01code", "reasoncode"],
+    "AnomalyMonths": ["จำนวนเดือน", "เดือนผิดปกติ", "anomalymonths", "months"],
+    "ReportGroup": ["กลุ่มรายงาน", "reportgroup", "anomalygroup"],
+    "MeterPhotoUrl": ["รูปมิเตอร์ URL", "meterphotourl", "imageurl"]
   }
 }

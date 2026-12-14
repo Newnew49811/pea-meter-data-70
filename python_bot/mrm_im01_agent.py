@@ -11,7 +11,7 @@ PEA MRM IM01 (รหัส 06, 07, 09 | 1, 2, 3 เดือน) & Full Detail E
      - สถิติการใช้ไฟย้อนหลัง 3 เดือน (M-3, M-2, M-1, ปัจจุบัน)
      - ข้อมูลมิเตอร์ (PEA มิเตอร์, 6 หลัก, ยี่ห้อ/รุ่น, แอมป์, เฟส/สาย/โวลต์)
      - รูปถ่ายหน้ามิเตอร์ (บันทึกไฟล์/URL)
-     - สาเหตุที่รายงานมิเตอร์ผิดปกติเข้ามา (06/07/09 + 1-3 เดือน)
+     - สาเหตุที่รายงานมิเตอร์ผิดปกติเข้ามา (05/06/07/09 + 1-3 เดือน)
      - ข้อมูลพิกัด lat/long
   3. ส่งต่อให้ AI Meter Analyzer วิเคราะห์เบื้องต้น แล้วซิงก์เข้า Google Sheets (แท็บ AgentCases)
      เพื่อให้ผู้ใช้เปิดตรวจและกดตัดสินใจ (ปกติ / ชำรุด / ออกไปตรวจสอบหน้างาน) จากเว็บเบราว์เซอร์มือถือ
@@ -46,7 +46,7 @@ try:
 except ZoneInfoNotFoundError:
     BANGKOK_TZ = timezone(timedelta(hours=7))
 
-VALID_CODES = {"06", "07", "09"}
+VALID_CODES = {"05", "06", "07", "09"}
 VALID_MONTHS = {1, 2, 3}
 
 
@@ -191,7 +191,7 @@ def import_cases_from_file(
     codes: set[str] | None = None,
     months_filter: set[int] | None = None,
 ) -> list[MrmIm01Case]:
-    """นำเข้าไฟล์รายงาน IM01 (Excel .xlsx หรือ CSV) และกรองรหัส 06/07/09 (1-3 เดือน)"""
+    """นำเข้าไฟล์รายงาน IM01 (Excel .xlsx หรือ CSV) และกรองรหัส 05/06/07/09 (1-3 เดือน)"""
     allowed_codes = codes or VALID_CODES
     allowed_months = months_filter or VALID_MONTHS
     raw_rows: list[dict[str, Any]] = []
@@ -263,7 +263,7 @@ def scrape_mrm_im01_with_playwright(
 ) -> list[MrmIm01Case]:
     """
     เปิด Chromium (headless=False + persistent browser_session) ไปที่ https://mrm.pea.co.th
-    ให้ผู้ใช้ Login ด้วยตนเอง แล้วดึงตารางรายงาน IM01 รหัส 06/07/09 (1-3 เดือน) พร้อมรายละเอียดต่อ CA
+    ให้ผู้ใช้ Login ด้วยตนเอง แล้วดึงตารางรายงาน IM01 รหัส 05/06/07/09 (1-3 เดือน) พร้อมรายละเอียดต่อ CA
     """
     from playwright.sync_api import sync_playwright
 
@@ -479,10 +479,10 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     logger = logging.getLogger("mrm_im01_agent")
 
-    parser = argparse.ArgumentParser(description="PEA MRM IM01 (06/07/09, 1-3 เดือน) & AI Analyzer Agent")
+    parser = argparse.ArgumentParser(description="PEA MRM IM01 (05/06/07/09, 1-3 เดือน) & AI Analyzer Agent")
     parser.add_argument("--mode", choices=["scrape", "import-file"], default="scrape")
     parser.add_argument("--source", type=str, default="", help="ไฟล์ Excel/CSV ต้นทางเมื่อใช้ --mode import-file")
-    parser.add_argument("--codes", type=str, default="06,07,09", help="รหัสความผิดปกติ เช่น 06,07,09")
+    parser.add_argument("--codes", type=str, default="05,06,07,09", help="รหัสความผิดปกติ เช่น 05,06,07,09")
     parser.add_argument("--months", type=str, default="1,2,3", help="จำนวนเดือนผิดปกติ เช่น 1,2,3")
     args = parser.parse_args()
 

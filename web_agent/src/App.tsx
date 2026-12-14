@@ -31,6 +31,7 @@ import { DEMO_MRM_CASES } from "./data/demoCases";
 import {
   ANOMALY_CODE_DESC,
   REC_LABELS_TH,
+  analyzeCaseRuleBased,
   analyzeCaseWithOptionalGemini,
 } from "./services/aiAgentAnalyzer";
 import {
@@ -54,6 +55,7 @@ import { UsageSparkChart } from "./components/UsageSparkChart";
 import { SuperPinMap } from "./components/SuperPinMap";
 import { ReplacementSlipModal } from "./components/ReplacementSlipModal";
 import { FieldInspectionModal } from "./components/FieldInspectionModal";
+import { getSlaBadge } from "./services/sla";
 
 type ActiveTab = "agent" | "review" | "map" | "ops" | "settings";
 
@@ -68,7 +70,7 @@ export default function App() {
   const [commands, setCommands] = useState<AgentCommand[]>(() => loadLocalCommands());
 
   // MRM Agent extraction parameters (06, 07, 09 | 1, 2, 3 เดือน)
-  const [selectedCodes, setSelectedCodes] = useState<AnomalyCode[]>(["06", "07", "09"]);
+  const [selectedCodes, setSelectedCodes] = useState<AnomalyCode[]>(["05", "06", "07", "09"]);
   const [selectedMonths, setSelectedMonths] = useState<AnomalyMonths[]>([1, 2, 3]);
 
   // Filters in Review tab
@@ -79,6 +81,7 @@ export default function App() {
 
   // Per-case decision note drafts
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [baseboardDrafts, setBaseboardDrafts] = useState<Record<string, "ปรับปรุง M2" | "ปรับปรุง M4">>({});
 
   // Modals & UI feedback
   const [zoomPhotoCase, setZoomPhotoCase] = useState<MeterAgentCase | null>(null);
@@ -165,7 +168,36 @@ export default function App() {
     try {
       const res = await gasFetchCasesAndCommands(settings);
       if (res.cases.length > 0) {
-        setCases(res.cases);
+        const needsAnalysis: MeterAgentCase[] = [];
+        const hydrated = res.cases.map((c) => {
+          if (c.aiSummary && c.aiDetails?.usageInsight) return c;
+          const details = analyzeCaseRuleBased({
+            ca: c.ca,
+            peaMeter: c.peaMeter,
+            customerName: c.customerName,
+            anomalyCode: c.anomalyCode,
+            anomalyMonths: c.anomalyMonths,
+            reportedReason: c.reportedReason,
+            usageM3: c.usageM3,
+            usageM2: c.usageM2,
+            usageM1: c.usageM1,
+            usageCurrent: c.usageCurrent,
+            meterPhotoUrl: c.meterPhotoUrl,
+          });
+          const updated = {
+            ...c,
+            aiRecommendation: details.recommendation,
+            aiConfidence: details.confidence,
+            aiSummary: details.summary,
+            aiDetails: details,
+          };
+          needsAnalysis.push(updated);
+          return updated;
+        });
+        setCases(hydrated);
+        if (needsAnalysis.length > 0) {
+          await gasUpsertCases(settings, needsAnalysis);
+        }
       }
       setCommands(res.commands || []);
       showToast(`ซิงก์ข้อมูลจาก Google Sheets สำเร็จ (${res.cases.length} เคส)`, "success");
@@ -193,7 +225,7 @@ export default function App() {
     }
   };
 
-  // Trigger Office PC MRM IM01 Agent (06/07/09, 1-3 months)
+  // Trigger Office PC MRM IM01 Agent (05/06/07/09, 1-3 months)
   const handleTriggerMrmAgent = async () => {
     const payload = { codes: selectedCodes, months: selectedMonths };
     const localCmd: AgentCommand = {
@@ -247,6 +279,38 @@ export default function App() {
         "success"
       );
       setActiveTab("review");
+    }
+  };
+
+  const handleTriggerUcubeAgent = async () => {
+    if (!connected) {
+      showToast("ตั้งค่า GAS URL เพื่อส่งคำสั่งดึงรายงาน U-CUBE ทั้ง 2 กลุ่มไปยังเครื่องสำนักงาน", "info");
+      return;
+    }
+    setSyncing(true);
+    try {
+      const res = await gasEnqueueAgentCommand(
+        settings,
+        "PULL_UCUBE_REPORTS",
+        { reportGroups: ["MONTHLY_7D", "ABNORMAL_OVER_1M"], anomalyCodes: ["05", "06", "07", "09"] },
+        settings.operatorName
+      );
+      setCommands((prev) => [{
+        commandId: res.commandId,
+        createdAt: res.createdAt,
+        commandType: "PULL_UCUBE_REPORTS",
+        payload: { reportGroups: ["MONTHLY_7D", "ABNORMAL_OVER_1M"] },
+        requestedBy: settings.operatorName,
+        status: res.status as AgentCommand["status"],
+        workerId: "รอเครื่องสำนักงานรับงาน",
+        updatedAt: res.createdAt,
+        resultMessage: "ส่งคำสั่งดึงรายงานประจำเดือนและรายการผิดปกติเกิน 1 เดือนแล้ว",
+      }, ...prev]);
+      showToast("ส่งคำสั่งดึงรายงาน U-CUBE ทั้ง 2 กลุ่มให้เครื่องสำนักงานแล้ว", "success");
+    } catch (err) {
+      showToast(`ส่งคำสั่ง U-CUBE ไม่สำเร็จ: ${(err as Error).message}`, "error");
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -350,6 +414,7 @@ export default function App() {
           decision,
           decisionBy: settings.operatorName,
           decisionNote: note,
+          baseboardWorkType: baseboardDrafts[c.caseId] || c.baseboardWorkType || "",
         });
         if (res.replacementDocNo) replacementDocNo = res.replacementDocNo;
         if (res.replacementPdfUrl) replacementPdfUrl = res.replacementPdfUrl;
@@ -364,6 +429,9 @@ export default function App() {
       decisionBy: settings.operatorName,
       decisionAt: ts,
       decisionNote: note,
+      baseboardWorkType: decision === "FIELD_INSPECT"
+        ? baseboardDrafts[c.caseId] || c.baseboardWorkType || "ปรับปรุง M2"
+        : c.baseboardWorkType,
       replacementDocNo,
       replacementPdfUrl,
       scsQueueStatus,
@@ -433,6 +501,7 @@ export default function App() {
           fieldReading: payload.actualReading,
           fieldSealIntact: payload.sealIntact,
           fieldNote: payload.fieldNote,
+          baseboardWorkType: payload.baseboardWorkType || item.baseboardWorkType,
           fieldPhotoUrl: payload.fieldPhotoUrl || item.fieldPhotoUrl,
           fieldInspectedBy: payload.inspectedBy,
           fieldInspectedAt: ts,
@@ -562,7 +631,7 @@ export default function App() {
           </div>
           <div>
             <div className="brand-title">PEA Agent Browser</div>
-            <div className="brand-sub">MRM 06/07/09 • AI วิเคราะห์ • หมุดเทพๆ • SCS</div>
+            <div className="brand-sub">U-CUBE SLA 7 วัน • MRM 05/06/07/09 • AI วิเคราะห์ • หมุดเทพๆ • SCS</div>
           </div>
         </div>
         <div className="topbar-right">
@@ -613,7 +682,7 @@ export default function App() {
                     <Bot size={20} /> ศูนย์สั่งงาน MRM Agent (mrm.pea.co.th)
                   </h2>
                   <p className="section-sub">
-                    ดึงรายงานมิเตอร์ผิดปกติรหัส 06, 07, 09 (1–3 เดือน) พร้อมข้อมูล 6 หมวดและวิเคราะห์ด้วย AI Agent
+                    ดึงรายงานมิเตอร์ผิดปกติรหัส 05, 06, 07, 09 (1–3 เดือน) พร้อมข้อมูลและรูปหน้ามิเตอร์เพื่อวิเคราะห์เบื้องต้น
                   </p>
                 </div>
               </div>
@@ -621,7 +690,7 @@ export default function App() {
               <div className="agent-filter-box">
                 <div className="filter-label">1. เลือกรหัสความผิดปกติ (IM01):</div>
                 <div className="chip-row">
-                  {(["06", "07", "09"] as AnomalyCode[]).map((code) => (
+                  {(["05", "06", "07", "09"] as AnomalyCode[]).map((code) => (
                     <button
                       key={code}
                       type="button"
@@ -662,7 +731,7 @@ export default function App() {
                   <span>✓ สถิติย้อนหลัง 3 เดือน</span>
                   <span>✓ ข้อมูลมิเตอร์</span>
                   <span>✓ รูปถ่ายหน้ามิเตอร์</span>
-                  <span>✓ สาเหตุผิดปกติ 06/07/09</span>
+                  <span>✓ สาเหตุผิดปกติ 05/06/07/09</span>
                   <span>✓ พิกัด Lat / Long</span>
                 </div>
               </div>
@@ -682,6 +751,15 @@ export default function App() {
                   <button
                     type="button"
                     className="btn btn-secondary"
+                    onClick={handleTriggerUcubeAgent}
+                    disabled={syncing || !connected}
+                  >
+                    <RefreshCw size={18} />
+                    สั่ง U-CUBE ดึงรายงาน 2 กลุ่ม
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={syncing}
                   >
@@ -693,7 +771,7 @@ export default function App() {
                     className="btn btn-outline"
                     onClick={() => {
                       setCases(DEMO_MRM_CASES);
-                      showToast("โหลดชุดข้อมูลตัวอย่าง 06/07/09 (1-3 เดือน) ครบ 5 เคสแล้ว", "success");
+                      showToast("โหลดชุดข้อมูลตัวอย่าง 05/06/07/09 (1-3 เดือน) ครบ 5 เคสแล้ว", "success");
                       setActiveTab("review");
                     }}
                   >
@@ -724,7 +802,7 @@ export default function App() {
               <div className="agent-grid">
                 <div className="agent-tile">
                   <strong>1. MRM Extraction Agent</strong>
-                  <span>ดึง IM01 รหัส 06/07/09 + รายละเอียด 6 หมวด</span>
+                  <span>ดึง IM01 รหัส 05/06/07/09 + รายละเอียด 6 หมวด</span>
                   <em className="tag-ok">{connected ? "เชื่อมต่อ Bridge" : "พร้อมใช้ (Demo/File)"}</em>
                 </div>
                 <div className="agent-tile">
@@ -797,7 +875,7 @@ export default function App() {
               </div>
 
               <div className="chip-row">
-                {(["ALL", "06", "07", "09"] as const).map((code) => (
+                {(["ALL", "05", "06", "07", "09"] as const).map((code) => (
                   <button
                     key={code}
                     type="button"
@@ -866,6 +944,14 @@ export default function App() {
                       </div>
                       <span className="pin-meta">สาย {c.routeCode || "-"}</span>
                     </div>
+                    {getSlaBadge(c.slaDueDate) && (
+                      <div className="sla-badge">
+                        SLA 7 วัน • {getSlaBadge(c.slaDueDate)}
+                      </div>
+                    )}
+                    {c.anomalyGroup && (
+                      <div className="pin-meta">กลุ่มรายงาน U-CUBE: {c.anomalyGroup}</div>
+                    )}
 
                     {/* 1. Customer Info + 3. Meter Info */}
                     <div className="case-identity">
@@ -950,6 +1036,23 @@ export default function App() {
 
                     {/* Decision Note + Human-in-the-Loop 3-Way Decision Gate */}
                     <div className="decision-panel">
+                      {(c.anomalyCode === "05" || c.userDecision === "FIELD_INSPECT") && (
+                        <label className="form-group">
+                          งานปรับปรุงไม้แป้น
+                          <select
+                            value={baseboardDrafts[c.caseId] || c.baseboardWorkType || "ปรับปรุง M2"}
+                            onChange={(e) =>
+                              setBaseboardDrafts((prev) => ({
+                                ...prev,
+                                [c.caseId]: e.target.value as "ปรับปรุง M2" | "ปรับปรุง M4",
+                              }))
+                            }
+                          >
+                            <option value="ปรับปรุง M2">ปรับปรุง M2</option>
+                            <option value="ปรับปรุง M4">ปรับปรุง M4</option>
+                          </select>
+                        </label>
+                      )}
                       <input
                         type="text"
                         className="decision-note-input"

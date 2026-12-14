@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { MeterAgentCase } from "../types/agent";
 import { exportSuperPinsKml } from "../services/im01Importer";
+import { getSlaBadge } from "../services/sla";
 
 interface SuperPinMapProps {
   cases: MeterAgentCase[];
@@ -27,6 +28,7 @@ function getPinColor(c: MeterAgentCase): string {
     return c.fieldResult.includes("ชำรุด") ? "#74045F" : "#15803d";
   }
   if (c.anomalyCode === "09") return "#dc2626";
+  if (c.anomalyCode === "05") return "#d4a017";
   if (c.anomalyCode === "06") return "#d97706";
   return "#2563eb";
 }
@@ -237,6 +239,7 @@ export function SuperPinMap({
         <div ref={mapContainerRef} className="leaflet-canvas" />
         <div className="map-legend">
           <span><i style={{ background: "#d97706" }} /> รหัส 06</span>
+          <span><i style={{ background: "#d4a017" }} /> รหัส 05</span>
           <span><i style={{ background: "#2563eb" }} /> รหัส 07</span>
           <span><i style={{ background: "#dc2626" }} /> รหัส 09</span>
           <span><i style={{ background: "#15803d" }} /> ตรวจแล้ว(ปกติ)</span>
@@ -268,6 +271,12 @@ export function SuperPinMap({
               <div className="pin-meta">
                 พิกัด: <code>{selectedCase.latLong || "ไม่มีพิกัด"}</code>
               </div>
+              {getSlaBadge(selectedCase.slaDueDate) && (
+                <div className="sla-badge">{getSlaBadge(selectedCase.slaDueDate)}</div>
+              )}
+              {selectedCase.baseboardWorkType && (
+                <div className="pin-meta">งานไม้แป้น: <strong>{selectedCase.baseboardWorkType}</strong></div>
+              )}
             </div>
             {selectedCase.meterPhotoUrl && (
               <img

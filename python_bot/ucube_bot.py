@@ -53,6 +53,22 @@ def format_bangkok(dt: datetime | None = None) -> str:
     return (dt or now_bangkok()).strftime("%Y-%m-%d %H:%M:%S")
 
 
+def sla_badge(days_left: int) -> str:
+    if days_left < 0:
+        return f"เกินกำหนด {abs(days_left)} วัน"
+    if days_left < 2:
+        return "เร่งด่วน < 2 วัน"
+    return f"เหลือ {days_left} วัน"
+
+
+def sla_days_left(due_date: str) -> int:
+    try:
+        due = datetime.strptime(due_date[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return 7
+    return (due - now_bangkok().date()).days
+
+
 def normalize_code(val: Any) -> str:
     if val is None:
         return ""
@@ -118,6 +134,10 @@ class UcubeRecord:
     billing_month: str = ""
     unit_usage: str = ""
     anomaly_reason: str = ""
+    anomaly_code: str = ""
+    anomaly_months: int = 1
+    report_group: str = ""
+    meter_photo_url: str = ""
     raw_row: str = ""
 
 
@@ -151,6 +171,23 @@ def map_header_to_field(header_text: str, aliases: dict[str, list[str]]) -> str 
             if kw.lower() in cleaned:
                 return field_name
     return None
+
+
+def classify_report_group(anomaly_code: str, anomaly_months: int, selected_group: str = "") -> str:
+    if selected_group in {"MONTHLY_7D", "ABNORMAL_OVER_1M"}:
+        return selected_group
+    if anomaly_months > 1 and anomaly_code in {"05", "06", "07", "09"}:
+        return "ABNORMAL_OVER_1M"
+    return "MONTHLY_7D"
+
+
+def parse_anomaly_metadata(reason: str, code: str = "", months: int = 1) -> tuple[str, int]:
+    text = str(reason or "")
+    code_match = re.search(r"(?<!\d)(05|06|07|09)(?!\d)", str(code) or text)
+    month_match = re.search(r"(\d+)\s*(?:เดือน|month)", text, re.IGNORECASE)
+    normalized_code = code_match.group(1) if code_match else ""
+    parsed_months = int(month_match.group(1)) if month_match else int(months or 1)
+    return normalized_code, max(1, parsed_months)
 
 
 def is_login_or_captcha(page: Page, selectors_cfg: dict[str, Any]) -> str | None:
@@ -193,7 +230,9 @@ def wait_loading_hidden(page: Page, selectors_cfg: dict[str, Any], timeout_ms: i
             continue
 
 
-def extract_table_rows(page: Page, selectors_cfg: dict[str, Any]) -> list[UcubeRecord]:
+def extract_table_rows(
+    page: Page, selectors_cfg: dict[str, Any], report_group: str = "MONTHLY_7D"
+) -> list[UcubeRecord]:
     aliases = selectors_cfg.get("header_field_aliases", {})
     no_result_texts = selectors_cfg.get("no_result_texts", [])
     tables_data = page.evaluate(
@@ -230,6 +269,10 @@ def extract_table_rows(page: Page, selectors_cfg: dict[str, Any]) -> list[UcubeR
         "BillingMonth": "billing_month",
         "UnitUsage": "unit_usage",
         "AnomalyReason": "anomaly_reason",
+        "AnomalyCode": "anomaly_code",
+        "AnomalyMonths": "anomaly_months",
+        "ReportGroup": "report_group",
+        "MeterPhotoUrl": "meter_photo_url",
     }
 
     records: list[UcubeRecord] = []
@@ -246,13 +289,20 @@ def extract_table_rows(page: Page, selectors_cfg: dict[str, Any]) -> list[UcubeR
             mapped = map_header_to_field(header, aliases)
             if mapped and mapped in attr_map:
                 attr = attr_map[mapped]
-                if not getattr(rec, attr):
-                    setattr(rec, attr, normalize_code(cell_val) if attr in ("ca", "pea_meter", "six_digit", "installation") else cell_val)
+                if not getattr(rec, attr) or attr == "anomaly_months" and rec.anomaly_months == 1:
+                    value = normalize_code(cell_val) if attr in ("ca", "pea_meter", "six_digit", "installation", "anomaly_code") else cell_val
+                    setattr(rec, attr, int(re.search(r"\d+", value).group(0)) if attr == "anomaly_months" and re.search(r"\d+", value) else value)
+        rec.anomaly_code, rec.anomaly_months = parse_anomaly_metadata(
+            rec.anomaly_reason, rec.anomaly_code, rec.anomaly_months
+        )
+        rec.report_group = classify_report_group(rec.anomaly_code, rec.anomaly_months, rec.report_group or report_group)
         records.append(rec)
     return records
 
 
-def import_ucube_file(source_path: Path, selectors_cfg: dict[str, Any]) -> list[UcubeRecord]:
+def import_ucube_file(
+    source_path: Path, selectors_cfg: dict[str, Any], default_group: str = "MONTHLY_7D"
+) -> list[UcubeRecord]:
     if not source_path.exists():
         raise FileNotFoundError(f"ไม่พบไฟล์ต้นทาง: {source_path}")
 
@@ -267,6 +317,10 @@ def import_ucube_file(source_path: Path, selectors_cfg: dict[str, Any]) -> list[
         "BillingMonth": "billing_month",
         "UnitUsage": "unit_usage",
         "AnomalyReason": "anomaly_reason",
+        "AnomalyCode": "anomaly_code",
+        "AnomalyMonths": "anomaly_months",
+        "ReportGroup": "report_group",
+        "MeterPhotoUrl": "meter_photo_url",
     }
 
     raw_rows: list[list[Any]] = []
@@ -296,8 +350,13 @@ def import_ucube_file(source_path: Path, selectors_cfg: dict[str, Any]) -> list[
             mapped = map_header_to_field(header, aliases)
             if mapped and mapped in attr_map:
                 attr = attr_map[mapped]
-                if not getattr(rec, attr):
-                    setattr(rec, attr, normalize_code(val) if attr in ("ca", "pea_meter", "six_digit", "installation") else str(val).strip())
+                if not getattr(rec, attr) or attr == "anomaly_months" and rec.anomaly_months == 1:
+                    value = normalize_code(val) if attr in ("ca", "pea_meter", "six_digit", "installation", "anomaly_code") else str(val).strip()
+                    setattr(rec, attr, int(re.search(r"\d+", value).group(0)) if attr == "anomaly_months" and re.search(r"\d+", value) else value)
+        rec.anomaly_code, rec.anomaly_months = parse_anomaly_metadata(
+            rec.anomaly_reason, rec.anomaly_code, rec.anomaly_months
+        )
+        rec.report_group = classify_report_group(rec.anomaly_code, rec.anomaly_months, rec.report_group or default_group)
         records.append(rec)
     return records
 
@@ -314,7 +373,8 @@ def write_ucube_outputs(
 
     headers = [
         "Timestamp", "CA", "PEAMeter", "SixDigit", "Installation",
-        "CustomerName", "Address", "BillingMonth", "UnitUsage", "AnomalyReason", "RawRow",
+        "CustomerName", "Address", "BillingMonth", "UnitUsage", "AnomalyReason",
+        "AnomalyCode", "AnomalyMonths", "ReportGroup", "MeterPhotoUrl", "SlaDueDate", "RawRow",
     ]
     ws.append(headers)
     fill = PatternFill(start_color="74045F", end_color="74045F", fill_type="solid")
@@ -329,7 +389,9 @@ def write_ucube_outputs(
         ws.append([
             rec.timestamp, rec.ca, rec.pea_meter, rec.six_digit, rec.installation,
             rec.customer_name, rec.address, rec.billing_month, rec.unit_usage,
-            rec.anomaly_reason, rec.raw_row,
+            rec.anomaly_reason, rec.anomaly_code, rec.anomaly_months,
+            rec.report_group, rec.meter_photo_url,
+            (now_bangkok().date() + timedelta(days=7)).isoformat(), rec.raw_row,
         ])
         r_idx = ws.max_row
         for col_idx in (2, 3, 4, 5):
@@ -377,7 +439,7 @@ def sync_to_gas(config: UcubeConfig, records: list[UcubeRecord], logger: logging
         return "ข้าม (ยังไม่ได้ตั้งค่า GAS URL/Token)"
 
     payload = {
-        "action": "syncInspectionResults",
+        "action": "import_ucube_reports",
         "token": config.gas_sync_token,
         "source": "ucube_bot_playwright",
         "timestamp": format_bangkok(),
@@ -391,6 +453,17 @@ def sync_to_gas(config: UcubeConfig, records: list[UcubeRecord], logger: logging
                 "customerName": r.customer_name,
                 "status": "ตรวจพบผิดปกติ (UCUBE)",
                 "remark": " | ".join(filter(None, [r.billing_month, r.unit_usage, r.anomaly_reason])),
+                "anomalyCode": r.anomaly_code or parse_anomaly_metadata(r.anomaly_reason)[0] or "05",
+                "anomalyMonths": r.anomaly_months,
+                "anomalyGroup": r.report_group or classify_report_group(r.anomaly_code, r.anomaly_months),
+                "receivedAt": now_bangkok().date().isoformat(),
+                "slaDueDate": (now_bangkok().date() + timedelta(days=7)).isoformat(),
+                "billingMonth": r.billing_month,
+                "unitUsage": r.unit_usage,
+                "anomalyReason": r.anomaly_reason,
+                "reportedReason": r.anomaly_reason,
+                "meterPhotoUrl": r.meter_photo_url,
+                "usageCurrent": r.unit_usage,
             }
             for r in records if r.ca or r.pea_meter
         ],
@@ -400,7 +473,7 @@ def sync_to_gas(config: UcubeConfig, records: list[UcubeRecord], logger: logging
         resp.raise_for_status()
         data = resp.json()
         if data.get("ok"):
-            return f"สำเร็จ (บันทึก {data.get('inserted', 0)} แถว, อัปเดตงานค้าง {data.get('updatedPending', 0)} รายการ)"
+            return f"สำเร็จ (เพิ่ม {data.get('inserted', 0)} แถว, ซ้ำ {data.get('duplicates', 0)} หมายเลข PEA)"
         return f"ไม่สำเร็จ ({data.get('error', 'Unknown')})"
     except Exception as exc:
         logger.error("ซิงก์ GAS ไม่สำเร็จ: %s", exc)
@@ -454,6 +527,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="PEA UCUBE Anomaly Bot (Python + Playwright)")
     parser.add_argument("--mode", choices=["scrape", "import-file"], default="scrape")
     parser.add_argument("--source", type=Path, help="ไฟล์ Excel/CSV จาก UCUBE (ใช้ร่วมกับ --mode import-file)")
+    parser.add_argument(
+        "--report-group",
+        choices=["MONTHLY_7D", "ABNORMAL_OVER_1M", "BOTH"],
+        default="MONTHLY_7D",
+        help="นำเข้ารายงานประจำเดือน, ผิดปกติเกิน 1 เดือน หรือทั้งสองกลุ่ม",
+    )
     parser.add_argument("--inspect", action="store_true", help="สแกน Selector ตารางและปุ่มบนหน้า UCUBE ปัจจุบัน")
     args = parser.parse_args()
 
@@ -468,7 +547,8 @@ def main() -> int:
         if not args.source:
             logger.error("กรุณาระบุ --source <path/to/ucube_export.xlsx|csv>")
             return 1
-        records = import_ucube_file(args.source, selectors_cfg)
+        default_group = args.report_group if args.report_group != "BOTH" else ""
+        records = import_ucube_file(args.source, selectors_cfg, default_group)
         logger.info("นำเข้าไฟล์ UCUBE สำเร็จจำนวน %d รายการ", len(records))
     else:
         config.browser_session_dir.mkdir(parents=True, exist_ok=True)
@@ -493,7 +573,7 @@ def main() -> int:
                 print("\n" + "=" * 72)
                 print("ขั้นตอนก่อนเริ่มดึงข้อมูล UCUBE:")
                 print(f"  1) Login เข้า {config.ucube_url} ด้วยตนเองในหน้าต่าง Chromium")
-                print("  2) เปิดหน้า 'รายการมิเตอร์ผิดปกติ / หน่วยผิดปกติประจำเดือน' และเลือกตัวกรองให้ตารางแสดงผล")
+                print("  2) เปิดหน้ารายงาน U-CUBE ที่ต้องการ และเลือกตัวกรองให้ตารางแสดงผล")
                 print("  3) กลับมาที่ Terminal แล้วกด Enter เพื่อเริ่มทำงาน")
                 print("=" * 72)
                 input(">>> กด Enter เมื่อพร้อม: ")
@@ -504,38 +584,53 @@ def main() -> int:
                     input("\n>>> กด Enter เพื่อปิดหน้าต่างเบราว์เซอร์: ")
                     return 0
 
+                groups = ["MONTHLY_7D", "ABNORMAL_OVER_1M"] if args.report_group == "BOTH" else [args.report_group]
                 seen_raw: set[str] = set()
-                for page_num in range(1, config.max_pages + 1):
-                    guard = is_login_or_captcha(active_page, selectors_cfg)
-                    while guard:
-                        pause_for_user(guard, logger)
+                for group_idx, report_group in enumerate(groups):
+                    if group_idx:
+                        print(f"\nเปลี่ยนตัวกรอง U-CUBE เป็นรายงาน {report_group} แล้วกลับมากด Enter")
+                        input(">>> กด Enter เมื่อแสดงตารางกลุ่มนี้แล้ว: ")
+                    for page_num in range(1, config.max_pages + 1):
                         guard = is_login_or_captcha(active_page, selectors_cfg)
+                        while guard:
+                            pause_for_user(guard, logger)
+                            guard = is_login_or_captcha(active_page, selectors_cfg)
 
-                    wait_loading_hidden(active_page, selectors_cfg, config.action_timeout_ms)
-                    page_records = extract_table_rows(active_page, selectors_cfg)
-                    added = 0
-                    for rec in page_records:
-                        if rec.raw_row and rec.raw_row not in seen_raw:
-                            seen_raw.add(rec.raw_row)
-                            records.append(rec)
-                            added += 1
-                    logger.info("UCUBE หน้า %d: อ่านได้ %d แถว (เพิ่มใหม่ %d แถว)", page_num, len(page_records), added)
+                        wait_loading_hidden(active_page, selectors_cfg, config.action_timeout_ms)
+                        page_records = extract_table_rows(active_page, selectors_cfg, report_group)
+                        added = 0
+                        for rec in page_records:
+                            rec.report_group = report_group
+                            rec.anomaly_code, rec.anomaly_months = parse_anomaly_metadata(
+                                rec.anomaly_reason, rec.anomaly_code, rec.anomaly_months
+                            )
+                            if report_group == "ABNORMAL_OVER_1M" and (
+                                rec.anomaly_code not in {"05", "06", "07", "09"} or rec.anomaly_months <= 1
+                            ):
+                                continue
+                            key = report_group + "|" + rec.raw_row
+                            if rec.raw_row and key not in seen_raw:
+                                seen_raw.add(key)
+                                records.append(rec)
+                                added += 1
+                        logger.info(
+                            "%s หน้า %d: อ่านได้ %d แถว (เพิ่มใหม่ %d แถว)",
+                            report_group, page_num, len(page_records), added,
+                        )
 
-                    # ค้นหาปุ่มหน้าถัดไป
-                    next_btn = None
-                    for sel in selectors_cfg.get("next_page_selectors", []):
-                        try:
-                            loc = active_page.locator(sel).first
-                            if loc.is_visible(timeout=400) and loc.is_enabled(timeout=400):
-                                next_btn = loc
-                                break
-                        except Exception:
-                            continue
-
-                    if next_btn is None or added == 0:
-                        break
-                    next_btn.click(timeout=config.action_timeout_ms)
-                    time.sleep(config.search_delay_seconds)
+                        next_btn = None
+                        for sel in selectors_cfg.get("next_page_selectors", []):
+                            try:
+                                loc = active_page.locator(sel).first
+                                if loc.is_visible(timeout=400) and loc.is_enabled(timeout=400):
+                                    next_btn = loc
+                                    break
+                            except Exception:
+                                continue
+                        if next_btn is None or added == 0:
+                            break
+                        next_btn.click(timeout=config.action_timeout_ms)
+                        time.sleep(config.search_delay_seconds)
             finally:
                 context.close()
 
@@ -543,12 +638,19 @@ def main() -> int:
     handoff_count = write_ucube_outputs(records, output_path, config.mrm_input_excel)
     gas_status = sync_to_gas(config, records, logger)
 
+    sla_lines = [
+        f"• PEA {r.pea_meter or '-'} / รหัส {r.anomaly_code or '-'}: "
+        f"{sla_badge(sla_days_left((now_bangkok().date() + timedelta(days=7)).isoformat()))}"
+        for r in records[:15]
+    ]
     summary = "\n".join([
         "📊 สรุปผลการทำงาน UCUBE Bot (กฟภ.)",
         "--------------------------------",
         f"🕒 เริ่มทำงาน: {format_bangkok(started_at)} (Asia/Bangkok)",
         f"🏁 เสร็จสิ้น: {format_bangkok()} (Asia/Bangkok)",
         f"📋 รายการผิดปกติที่ดึงได้: {len(records)} รายการ",
+        f"📥 MONTHLY_7D {sum(r.report_group == 'MONTHLY_7D' for r in records)} | ABNORMAL_OVER_1M {sum(r.report_group == 'ABNORMAL_OVER_1M' for r in records)}",
+        "⏳ SLA 7 วัน: " + ("; ".join(sla_lines) if sla_lines else "ไม่มีรายการ"),
         f"➡️ ส่งต่อเข้า MRM ({config.mrm_input_excel}): {handoff_count} หมายเลข CA",
         f"☁️ ซิงก์ Google Sheets: {gas_status}",
         f"📁 ไฟล์ผลลัพธ์: {output_path.name}",

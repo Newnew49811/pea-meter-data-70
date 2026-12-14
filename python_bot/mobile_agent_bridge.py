@@ -6,7 +6,8 @@ Mobile Agent Bridge Daemon (Office PC)
 การทำงาน:
   1. ตรวจสอบคิวคำสั่งงานจาก Google Sheets (แท็บ AgentCommands ผ่าน GAS pollAgentCommands) ทุก 10 วินาที
   2. เมื่อผู้ใช้กดสั่งงานจากมือถือ เช่น:
-     - PULL_MRM_IM01    -> เปิด MRM IM01 Agent (headless=False, ผู้ใช้ Login เอง) ดึง 06/07/09 (1-3 เดือน) + วิเคราะห์ AI + ซิงก์กลับมือถือ
+     - PULL_UCUBE_REPORTS -> เปิด UCUBE Agent ดึง MONTHLY_7D และ ABNORMAL_OVER_1M แล้วซิงก์ Google Sheets
+     - PULL_MRM_IM01    -> เปิด MRM IM01 Agent (headless=False, ผู้ใช้ Login เอง) ดึง 05/06/07/09 (1-3 เดือน) + วิเคราะห์ AI + ซิงก์กลับมือถือ
      - RUN_SCS_PREPARE  -> ดึงคิวจาก GAS แล้วเปิด scs_bot.py เตรียมปิดใบสั่งงาน (บังคับหยุดรอผู้ใช้กดยืนยันปิดงานจริงทุกใบ!)
      - SYNC_APPSHEET    -> สั่งซิงก์ผลตรวจหน้างานจาก AppSheet เข้าชีตหลัก
   3. อัปเดตสถานะงานกลับไปยังเว็บเบราว์เซอร์บนมือถือแบบเรียลไทม์
@@ -59,11 +60,23 @@ def handle_command(
 
     try:
         if cmd_type == "PULL_MRM_IM01":
-            codes = ",".join(payload.get("codes") or ["06", "07", "09"])
+            codes = ",".join(payload.get("codes") or ["05", "06", "07", "09"])
             months = ",".join(str(m) for m in (payload.get("months") or [1, 2, 3]))
             args = [sys.executable, str(BASE_DIR / "mrm_im01_agent.py"), "--mode", "scrape", "--codes", codes, "--months", months]
             subprocess.run(args, check=True)
             msg = f"ดึงข้อมูล MRM IM01 (รหัส {codes}, เดือน {months}) วิเคราะห์ด้วย AI และซิงก์เข้าชีตแล้ว"
+
+        elif cmd_type == "PULL_UCUBE_REPORTS":
+            args = [
+                sys.executable,
+                str(BASE_DIR / "ucube_bot.py"),
+                "--mode",
+                "scrape",
+                "--report-group",
+                "BOTH",
+            ]
+            subprocess.run(args, check=True)
+            msg = "ดึงรายงาน U-CUBE MONTHLY_7D และ ABNORMAL_OVER_1M พร้อมกำหนด SLA 7 วันแล้ว"
 
         elif cmd_type == "RUN_SCS_PREPARE":
             # กติกาเหล็ก: เรียก scs_bot.py ซึ่งบังคับหยุดรอผู้ใช้ตรวจและกดยืนยันปิดงานจริงทุกใบ

@@ -127,6 +127,7 @@ export async function gasSubmitDecision(
     decision: Exclude<UserDecision, "PENDING">;
     decisionBy: string;
     decisionNote: string;
+    baseboardWorkType?: "ปรับปรุง M2" | "ปรับปรุง M4" | "";
   }
 ): Promise<{
   ok: boolean;
