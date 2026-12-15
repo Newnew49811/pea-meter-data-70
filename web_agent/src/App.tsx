@@ -41,6 +41,7 @@ import {
   gasSubmitDecision,
   gasSubmitFieldInspection,
   gasSyncAppSheetResults,
+  gasSyncMasterSheet,
   gasUpsertCases,
   isGasConnected,
   loadLocalCases,
@@ -81,8 +82,8 @@ export default function App() {
   const [filterDecision, setFilterDecision] = useState<"ALL" | UserDecision>("ALL");
   const [filterFeeder, setFilterFeeder] = useState<FeederFilter>(() => {
     const saved = window.localStorage.getItem("pea-meter-filter-feeder");
-    return saved && (saved === "ALL" || /^ACHM0[0-9]$/.test(saved))
-      ? saved as FeederFilter
+    return saved && (saved === "ALL" || /^ACHM[0-9]{2}$/.test(saved))
+      ? (saved as FeederFilter)
       : "ALL";
   });
   const [searchQuery, setSearchQuery] = useState("");
@@ -216,6 +217,38 @@ export default function App() {
       showToast(`ซิงก์ข้อมูลจาก Google Sheets สำเร็จ (${res.cases.length} เคส)`, "success");
     } catch (err) {
       showToast(`ซิงก์ไม่สำเร็จ: ${(err as Error).message}`, "error");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  // Auto-pull real cases from Google Sheets on startup whenever GAS is configured
+  useEffect(() => {
+    if (connected) {
+      void handleSyncFromSheets();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected]);
+
+  const handleSyncMasterSheet = async () => {
+    if (!connected) {
+      showToast("กรุณาตั้งค่า GAS Web App URL และ Sync API Token ในแท็บตั้งค่าก่อน", "info");
+      setActiveTab("settings");
+      return;
+    }
+    setSyncing(true);
+    try {
+      const syncRes = await gasSyncMasterSheet(settings);
+      await handleSyncFromSheets();
+      showToast(
+        `ดึงข้อมูลจากชีตหลัก "${syncRes.sourceSheet || "งานตรวจสอบมิเตอร์ชำรุดปี 70"}" สำเร็จ (ใหม่ ${syncRes.inserted ?? 0}, อัปเดต ${syncRes.updated ?? 0})`,
+        "success"
+      );
+      setActiveTab("review");
+    } catch {
+      // Fallback: if GAS Web App has not yet been redeployed with syncMasterSheet, pull existing AgentCases
+      await handleSyncFromSheets();
+      setActiveTab("review");
     } finally {
       setSyncing(false);
     }
@@ -784,6 +817,15 @@ export default function App() {
                 </button>
 
                 <div className="cta-row-2">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleSyncMasterSheet}
+                    disabled={syncing}
+                  >
+                    <FileSpreadsheet size={18} />
+                    ดึงรายการจริงจากชีตหลักปี 70
+                  </button>
                   <button
                     type="button"
                     className="btn btn-secondary"

@@ -1,4 +1,4 @@
-export type FeederCode = `ACHM0${number}`;
+export type FeederCode = `ACHM${string}`;
 export type FeederFilter = "ALL" | FeederCode;
 
 export const FEEDER_CODES: FeederCode[] = Array.from(
@@ -8,7 +8,8 @@ export const FEEDER_CODES: FeederCode[] = Array.from(
 
 export function parseFeederCode(value: unknown): FeederCode | "" {
   const text = String(value ?? "").trim().toUpperCase();
-  const match = text.match(/^(ACHM0[0-9])/) ?? text.match(/\((ACHM0[0-9])\)$/);
+  const match =
+    text.match(/^(ACHM[0-9]{2})/) ?? text.match(/\((ACHM[0-9]{2})\)$/);
   return match ? (match[1] as FeederCode) : "";
 }
 
@@ -27,7 +28,7 @@ export function getAvailableFeederCodes(
 
 export function feederLabel(value: unknown): string {
   const code = parseFeederCode(value);
-  return code ? `หัวสาย ${Number(code.slice(-1))} (${code})` : "";
+  return code ? `หัวสาย ${Number(code.slice(4))} (${code})` : "";
 }
 
 export function matchesFeeder(

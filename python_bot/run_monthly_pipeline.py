@@ -195,10 +195,11 @@ def interactive_menu() -> int:
         print("  [5] ขั้นที่ 4 — SCS  : ดึงคิวจาก Sheets & เตรียมปิดใบสั่งงาน (หยุดรอยืนยันทุกใบ)")
         print("  [6] สแกน Selector (--inspect) สำหรับ UCUBE / MRM / SCS")
         print("  [7] ตรวจสุขภาพระบบ (Health Check)")
+        print("  [8] เปิดสะพานเชื่อมคำสั่งจากมือถือ (Mobile Agent Bridge — รับคำสั่งเรียลไทม์)")
         print("  [0] ออกจากโปรแกรม")
         print("=" * 72)
 
-        choice = input(">>> เลือกเมนู [0-7]: ").strip()
+        choice = input(">>> เลือกเมนู [0-8]: ").strip()
         if choice == "0":
             return 0
         elif choice == "1":
@@ -227,19 +228,21 @@ def interactive_menu() -> int:
                 print("⚠️ กรุณาพิมพ์ ucube, mrm หรือ scs")
         elif choice == "7":
             run_health_check()
+        elif choice == "8":
+            run_python_script("mobile_agent_bridge.py")
         else:
-            print("⚠️ กรุณาเลือกหมายเลข 0–7")
+            print("⚠️ กรุณาเลือกหมายเลข 0–8")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="PEA Year 70 Master Monthly Automation Orchestrator")
     parser.add_argument("--health-check", action="store_true", help="ตรวจความพร้อมของระบบทั้งหมด")
     parser.add_argument("--pull-scs-queue", action="store_true", help="ดึงคิวเตรียมปิดงาน SCS จาก Google Sheets")
-    parser.add_argument("--feeder", help="กรองเฉพาะหัวสาย ACHM00–ACHM09")
+    parser.add_argument("--feeder", help="กรองเฉพาะหัวสาย ACHM00–ACHM99")
     parser.add_argument("--trigger-pdf-batch", action="store_true", help="สั่งออกใบขออนุมัติ PDF แบบกันซ้ำบน GAS")
     parser.add_argument(
         "--stage",
-        choices=["ucube", "mrm", "scs-export", "scs-close", "ucube-to-mrm"],
+        choices=["ucube", "mrm", "scs-export", "scs-close", "ucube-to-mrm", "mobile-bridge"],
         help="สั่งรันเฉพาะขั้นตอนที่ระบุ",
     )
     args = parser.parse_args()
@@ -250,8 +253,8 @@ def main() -> int:
         return run_health_check()
     if args.pull_scs_queue:
         feeder = args.feeder.strip().upper() if args.feeder else ""
-        if feeder and not re.fullmatch(r"ACHM0[0-9]", feeder):
-            parser.error("--feeder ต้องเป็นรหัส ACHM00 ถึง ACHM09")
+        if feeder and not re.fullmatch(r"ACHM[0-9]{2}", feeder):
+            parser.error("--feeder ต้องเป็นรหัส ACHM00 ถึง ACHM99")
         return pull_scs_queue_from_sheets(BASE_DIR / "data" / "scs_close_queue.xlsx", feeder)
     if args.trigger_pdf_batch:
         return trigger_pdf_batch()
@@ -266,6 +269,8 @@ def main() -> int:
     if args.stage == "ucube-to-mrm":
         rc = run_python_script("ucube_bot.py", ["--mode", "scrape"])
         return run_python_script("mrm_bot.py") if rc == 0 else rc
+    if args.stage == "mobile-bridge":
+        return run_python_script("mobile_agent_bridge.py")
 
     return interactive_menu()
 

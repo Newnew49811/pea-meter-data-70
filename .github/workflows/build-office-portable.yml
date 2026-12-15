@@ -18,7 +18,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $workspace = $env:GITHUB_WORKSPACE
-          $bundle = Join-Path $workspace 'PEA_SCS_Agent'
+          $bundle = Join-Path $workspace 'PEA_Office_Agent'
           $pythonDir = Join-Path $bundle 'python_portable'
           New-Item -ItemType Directory -Force -Path $pythonDir | Out-Null
 
@@ -31,20 +31,33 @@ jobs:
           if ($pthContent -notmatch '(?m)^#import site\s*$') {
             throw 'Expected commented import site line was not found in python311._pth.'
           }
-          $pthContent = $pthContent -replace '(?m)^#import site\s*$', "Lib\site-packages`r`nimport site"
+          $pthContent = $pthContent -replace '(?m)^#import site\s*$', ".`r`nLib\site-packages`r`nimport site"
           Set-Content -Path $pthPath -Value $pthContent -Encoding ascii
 
-          $agentSource = Join-Path $workspace 'scs_auto_agent.py'
-          if (-not (Test-Path $agentSource)) {
-            $agentSource = Join-Path $workspace 'python_bot/scs_bot.py'
+          $filesToCopy = @(
+            'mobile_agent_bridge.py',
+            'run_monthly_pipeline.py',
+            'ucube_bot.py',
+            'mrm_bot.py',
+            'mrm_im01_agent.py',
+            'ai_meter_analyzer.py',
+            'scs_bot.py',
+            'create_sample_excel.py',
+            'requirements.txt',
+            '.env.example',
+            'ucube_selectors.json',
+            'selectors_config.json',
+            'scs_selectors.json',
+            'run_mobile_bridge.bat',
+            'install_mobile_bridge_task.ps1'
+          )
+          foreach ($file in $filesToCopy) {
+            $src = Join-Path $workspace "python_bot/$file"
+            if (Test-Path $src) {
+              Copy-Item $src (Join-Path $bundle $file) -Force
+            }
           }
-          if (-not (Test-Path $agentSource)) {
-            throw 'Neither scs_auto_agent.py nor python_bot/scs_bot.py exists.'
-          }
-          Copy-Item $agentSource (Join-Path $bundle 'scs_auto_agent.py')
-          Copy-Item (Join-Path $workspace 'python_bot/requirements.txt') (Join-Path $bundle 'requirements.txt')
-          Copy-Item (Join-Path $workspace 'python_bot/.env.example') (Join-Path $bundle '.env.example')
-          Copy-Item (Join-Path $workspace 'python_bot/scs_selectors.json') (Join-Path $bundle 'scs_selectors.json')
+          Copy-Item (Join-Path $workspace 'python_bot/scs_bot.py') (Join-Path $bundle 'scs_auto_agent.py') -Force
 
           $python = Join-Path $pythonDir 'python.exe'
           $getPip = Join-Path $env:RUNNER_TEMP 'get-pip.py'
@@ -61,6 +74,27 @@ jobs:
           $smokeTest = 'import playwright, requests, dotenv, openpyxl; from zoneinfo import ZoneInfo; ZoneInfo("Asia/Bangkok"); from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True); b.close(); p.stop()'
           & $python -c $smokeTest
           if ($LASTEXITCODE -ne 0) { throw 'Portable Python or Chromium smoke test failed.' }
+
+          @'
+          @echo off
+          chcp 65001 >nul
+          setlocal
+          cd /d "%~dp0"
+          set "PLAYWRIGHT_BROWSERS_PATH=%~dp0browser-binaries"
+          call "%~dp0run_mobile_bridge.bat" %*
+          exit /b %errorlevel%
+          '@ | Set-Content -Path (Join-Path $bundle 'start_mobile_bridge.bat') -Encoding utf8
+
+          @'
+          @echo off
+          chcp 65001 >nul
+          setlocal
+          cd /d "%~dp0"
+          set "PLAYWRIGHT_BROWSERS_PATH=%~dp0browser-binaries"
+          "%~dp0python_portable\python.exe" "%~dp0run_monthly_pipeline.py" %*
+          pause
+          exit /b %errorlevel%
+          '@ | Set-Content -Path (Join-Path $bundle 'start_office_menu.bat') -Encoding utf8
 
           @'
           @echo off

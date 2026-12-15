@@ -400,6 +400,10 @@ function doPost(e) {
       return jsonResponse_(listAgentCases_(body.filters || {}));
     }
 
+    if (body.action === 'syncMasterSheet') {
+      return jsonResponse_(syncMasterSheetToAgentCases_());
+    }
+
     if (body.action === 'upsertAgentCases') {
       return jsonResponse_(upsertAgentCases_(Array.isArray(body.records) ? body.records : []));
     }
