@@ -208,13 +208,13 @@ function formatLatLong_(lat, lng) {
 
 function parseFeederCode_(value) {
   const text = String(value || '').trim().toUpperCase();
-  const match = text.match(/^ACHM0[0-9]/) || text.match(/\(ACHM0[0-9]\)$/);
+  const match = text.match(/^ACHM[0-9]{2}/) || text.match(/\(ACHM[0-9]{2}\)$/);
   return match ? match[0].replace(/[()]/g, '') : '';
 }
 
 function feederLabel_(value) {
   const code = parseFeederCode_(value);
-  return code ? 'หัวสาย ' + code.slice(-1) + ' (' + code + ')' : '';
+  return code ? 'หัวสาย ' + Number(code.slice(4)) + ' (' + code + ')' : '';
 }
 
 function feederFromRecord_(record) {
@@ -286,10 +286,137 @@ function rowToCaseObject_(row) {
 }
 
 /**
+ * ซิงก์รายการมิเตอร์จากชีตหลัก ("งานตรวจสอบมิเตอร์ชำรุดปี 70" / "ข้อมูลมิเตอร์ งานปี 70 (ใหม่)" / "ข้อมูลมิเตอร์")
+ * เข้าสู่แท็บ AgentCases แบบอ่านอย่างเดียวจากชีตหลัก (ไม่แตะต้องและไม่เขียนทับคอลัมน์รูปภาพ G, H, I เด็ดขาด)
+ */
+function syncMasterSheetToAgentCases_() {
+  const fnName = 'syncMasterSheetToAgentCases_';
+  try {
+    const ss = getSpreadsheet_();
+    const masterSheet =
+      ss.getSheetByName('งานตรวจสอบมิเตอร์ชำรุดปี 70') ||
+      ss.getSheetByName('ข้อมูลมิเตอร์ งานปี 70 (ใหม่)') ||
+      ss.getSheetByName('ข้อมูลมิเตอร์');
+    if (!masterSheet || masterSheet.getLastRow() < 2) {
+      return { ok: true, inserted: 0, updated: 0, sourceSheet: '' };
+    }
+
+    const lastRow = masterSheet.getLastRow();
+    const lastCol = Math.max(1, masterSheet.getLastColumn());
+    const allVals = masterSheet.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+    const headers = allVals[0];
+    const norm = function (v) {
+      return String(v || '').toLowerCase().replace(/[\s_.-]+/g, '');
+    };
+    const findIdx = function (aliases) {
+      for (let c = 0; c < headers.length; c++) {
+        const cur = norm(headers[c]);
+        if (!cur) continue;
+        for (let a = 0; a < aliases.length; a++) {
+          const target = norm(aliases[a]);
+          if (cur === target || cur.indexOf(target) !== -1) return c;
+        }
+      }
+      return -1;
+    };
+
+    const idxNo = findIdx(['no', 'ลำดับ']);
+    const idxMru = findIdx(['mru', 'สายจดหน่วย', 'สาย']);
+    const idxPea = findIdx(['peaมิเตอร์', 'หมายเลขpea', 'peameter', 'pea']);
+    const idxSix = findIdx(['หมายเลข6หลัก', 'รหัส6หลัก', 'sixdigit']);
+    const idxCa = findIdx(['ca', 'หมายเลขผู้ใช้ไฟ', 'เลขที่สัญญา']);
+    const idxInst = findIdx(['การติดตั้ง', 'installation']);
+    const idxName = findIdx(['ชื่อ', 'ชื่อสกุลผู้ใช้ไฟ', 'customername', 'ข้อมูลผู้ใช้ไฟ']);
+    const idxAddr = findIdx(['ที่อยู่', 'address']);
+    const idxReason = findIdx(['สาเหตุที่รายงานผิดปกติ', 'สาเหตุที่ชำรุด', 'สถานะปัญหา', 'reason']);
+    const idxUnit = findIdx(['หน่วยจดครั้งหลัง', 'หน่วย', 'usagecurrent']);
+    const idxLat = findIdx(['lat', 'latitude']);
+    const idxLng = findIdx(['long', 'lng', 'longitude']);
+    const idxResult = findIdx(['ผลการตรวจสอบ', 'ผลตรวจหน้างาน']);
+
+    const today = nowBangkok_('yyyy-MM-dd');
+    const slaDue = Utilities.formatDate(
+      new Date(new Date().getTime() + 7 * 86400000),
+      CONFIG.TIMEZONE,
+      'yyyy-MM-dd'
+    );
+
+    const records = [];
+    for (let r = 1; r < allVals.length; r++) {
+      const row = allVals[r];
+      const ca = idxCa >= 0 ? normalizeCode_(row[idxCa]) : '';
+      const pea = idxPea >= 0 ? normalizeCode_(row[idxPea]) : '';
+      if (!ca && !pea) continue;
+
+      const noStr = idxNo >= 0 ? normalizeCode_(row[idxNo]) : String(r);
+      const mru = idxMru >= 0 ? normalizeCode_(row[idxMru]) : '';
+      const six = idxSix >= 0 ? normalizeCode_(row[idxSix]) : '';
+      const inst = idxInst >= 0 ? normalizeCode_(row[idxInst]) : '';
+      const customerName = idxName >= 0 ? String(row[idxName] || '').trim() : '';
+      const address = idxAddr >= 0 ? String(row[idxAddr] || '').trim() : '';
+      const rawReason = idxReason >= 0 ? String(row[idxReason] || '').trim() : '';
+      const rawUnit = idxUnit >= 0 ? String(row[idxUnit] || '').replace(/,/g, '').trim() : '';
+      const rawLat = idxLat >= 0 ? String(row[idxLat] || '').trim() : '';
+      const rawLng = idxLng >= 0 ? String(row[idxLng] || '').trim() : '';
+      const rawResult = idxResult >= 0 ? String(row[idxResult] || '').trim() : '';
+
+      const codeMatch = rawReason.match(/\b(05|06|07|09)\b/);
+      const anomalyCode = codeMatch ? codeMatch[1] : '09';
+      const reportedReason = rawReason || ('รายการตรวจสอบมิเตอร์ชำรุดปี 70 ลำดับที่ ' + noStr + (mru ? ' (สาย ' + mru + ')' : ''));
+      const usageCur = rawUnit && isFinite(Number(rawUnit)) ? Number(rawUnit) : 0;
+
+      records.push({
+        caseId: 'MASTER-' + anomalyCode + '-' + (ca || pea),
+        ca: ca || pea,
+        peaMeter: pea,
+        sixDigit: six,
+        installation: inst,
+        customerName: customerName,
+        address: address,
+        routeCode: mru,
+        feeder: parseFeederCode_(mru),
+        anomalyCode: anomalyCode,
+        anomalyMonths: 1,
+        reportedReason: reportedReason,
+        usageCurrent: usageCur,
+        latitude: rawLat !== '' && isFinite(Number(rawLat)) ? Number(rawLat) : '',
+        longitude: rawLng !== '' && isFinite(Number(rawLng)) ? Number(rawLng) : '',
+        aiRecommendation: 'FIELD_INSPECT',
+        aiConfidence: 78,
+        aiSummary: 'เคสจากชีตหลักปี 70 สาย ' + (mru || '-') + ' (' + (pea || ca) + ') — แนะนำตรวจสอบหน้างานหรือดึงสถิติ MRM เพิ่มเติม',
+        fieldResult: rawResult,
+        finalSource: 'MASTER_SHEET_SYNC',
+        anomalyGroup: 'MONTHLY_7D',
+        receivedAt: today,
+        slaDueDate: slaDue
+      });
+    }
+
+    const res = upsertAgentCases_(records);
+    logEvent_('INFO', fnName, 'ซิงก์ข้อมูลจากชีตหลัก ' + masterSheet.getName() + ' เข้า AgentCases สำเร็จ', JSON.stringify(res));
+    return {
+      ok: true,
+      sourceSheet: masterSheet.getName(),
+      totalMasterRows: records.length,
+      inserted: res.inserted || 0,
+      updated: res.updated || 0,
+      serverTime: nowBangkok_()
+    };
+  } catch (err) {
+    logEvent_('ERROR', fnName, err.message, err.stack || '');
+    return { ok: false, error: err.message };
+  }
+}
+
+/**
  * ดึงรายการเคสทั้งหมดพร้อมคิวคำสั่งงานล่าสุดสำหรับ Mobile Web Browser Agent
  */
 function listAgentCases_(filters) {
-  const sh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.CASES_SHEET_NAME, AGENT_CASES_HEADERS);
+  let sh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.CASES_SHEET_NAME, AGENT_CASES_HEADERS);
+  if (sh.getLastRow() < 2) {
+    syncMasterSheetToAgentCases_();
+    sh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.CASES_SHEET_NAME, AGENT_CASES_HEADERS);
+  }
   const cases = [];
   if (sh.getLastRow() >= 2) {
     const rows = sh.getRange(2, 1, sh.getLastRow() - 1, AGENT_CASES_HEADERS.length).getValues();
@@ -1281,7 +1408,10 @@ function safeUpdateMasterMeterSheet_(ca, colCValue, pdfUrl) {
 
 function updateMasterMeterFieldResult_(c, result) {
   const ss = getSpreadsheet_();
-  const sheet = ss.getSheetByName('ข้อมูลมิเตอร์ งานปี 70 (ใหม่)') || ss.getSheetByName('ข้อมูลมิเตอร์');
+  const sheet =
+    ss.getSheetByName('งานตรวจสอบมิเตอร์ชำรุดปี 70') ||
+    ss.getSheetByName('ข้อมูลมิเตอร์ งานปี 70 (ใหม่)') ||
+    ss.getSheetByName('ข้อมูลมิเตอร์');
   if (!sheet || sheet.getLastRow() < 2) return false;
   const headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getDisplayValues()[0];
   const normalize = function (value) {

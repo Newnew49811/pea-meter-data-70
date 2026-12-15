@@ -64,7 +64,7 @@ def normalize_code(val: Any) -> str:
 
 def parse_feeder_code(value: Any) -> str:
     text = str(value or "").strip()
-    match = re.match(r"ACHM0[0-9]", text, re.IGNORECASE) or re.search(r"\(ACHM0[0-9]\)$", text, re.IGNORECASE)
+    match = re.match(r"ACHM[0-9]{2}", text, re.IGNORECASE) or re.search(r"\(ACHM[0-9]{2}\)$", text, re.IGNORECASE)
     return match.group(0).strip("()").upper() if match else ""
 
 

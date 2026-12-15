@@ -79,7 +79,7 @@ def normalize_code(val: Any) -> str:
 
 def parse_feeder_code(value: Any) -> str:
     text = str(value or "").strip()
-    match = re.match(r"ACHM0[0-9]", text, re.IGNORECASE) or re.search(r"\(ACHM0[0-9]\)$", text, re.IGNORECASE)
+    match = re.match(r"ACHM[0-9]{2}", text, re.IGNORECASE) or re.search(r"\(ACHM[0-9]{2}\)$", text, re.IGNORECASE)
     return match.group(0).strip("()").upper() if match else ""
 
 
@@ -551,9 +551,14 @@ def main() -> int:
         default="MONTHLY_7D",
         help="นำเข้ารายงานประจำเดือน, ผิดปกติเกิน 1 เดือน หรือทั้งสองกลุ่ม",
     )
-    parser.add_argument("--feeder", choices=[f"ACHM0{i}" for i in range(10)], help="กรองเฉพาะหัวสาย ACHM00–ACHM09")
+    parser.add_argument("--feeder", help="กรองเฉพาะหัวสาย ACHM00–ACHM99")
     parser.add_argument("--inspect", action="store_true", help="สแกน Selector ตารางและปุ่มบนหน้า UCUBE ปัจจุบัน")
     args = parser.parse_args()
+    if args.feeder:
+        parsed_feeder = parse_feeder_code(args.feeder)
+        if not parsed_feeder:
+            parser.error("--feeder ต้องเป็นรหัส ACHM00 ถึง ACHM99")
+        args.feeder = parsed_feeder
 
     config = UcubeConfig.from_env()
     logger = setup_logger(config.log_dir)

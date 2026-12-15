@@ -172,3 +172,15 @@ export async function gasSyncAppSheetResults(
 ): Promise<{ ok: boolean; synced: number }> {
   return callGasApi(settings, { action: "syncAppSheetResults" });
 }
+
+export async function gasSyncMasterSheet(
+  settings: AgentSettings
+): Promise<{
+  ok: boolean;
+  sourceSheet?: string;
+  totalMasterRows?: number;
+  inserted?: number;
+  updated?: number;
+}> {
+  return callGasApi(settings, { action: "syncMasterSheet" });
+}
