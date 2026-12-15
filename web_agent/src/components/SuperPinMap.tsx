@@ -207,7 +207,7 @@ export function SuperPinMap({
         </div>
 
         <div className="chip-row">
-          <FeederFilterSelect value={feederFilter} onChange={setFeederFilter} />
+          <FeederFilterSelect value={feederFilter} onChange={setFeederFilter} cases={cases} />
           <button
             type="button"
             className={`chip ${pinFilter === "ALL" ? "chip-active" : ""}`}

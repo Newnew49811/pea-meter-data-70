@@ -79,8 +79,17 @@ export default function App() {
   const [filterCode, setFilterCode] = useState<"ALL" | AnomalyCode>("ALL");
   const [filterMonth, setFilterMonth] = useState<"ALL" | AnomalyMonths>("ALL");
   const [filterDecision, setFilterDecision] = useState<"ALL" | UserDecision>("ALL");
-  const [filterFeeder, setFilterFeeder] = useState<FeederFilter>("ALL");
+  const [filterFeeder, setFilterFeeder] = useState<FeederFilter>(() => {
+    const saved = window.localStorage.getItem("pea-meter-filter-feeder");
+    return saved && (saved === "ALL" || /^ACHM0[0-9]$/.test(saved))
+      ? saved as FeederFilter
+      : "ALL";
+  });
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    window.localStorage.setItem("pea-meter-filter-feeder", filterFeeder);
+  }, [filterFeeder]);
 
   // Per-case decision note drafts
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
@@ -714,7 +723,7 @@ export default function App() {
               </div>
 
               <div className="agent-filter-box">
-                <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} />
+                <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} cases={cases} />
                 <div className="filter-label">1. เลือกรหัสความผิดปกติ (IM01):</div>
                 <div className="chip-row">
                   {(["05", "06", "07", "09"] as AnomalyCode[]).map((code) => (
@@ -902,7 +911,7 @@ export default function App() {
               </div>
 
               <div className="chip-row">
-                <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} />
+                <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} cases={cases} />
                 {(["ALL", "05", "06", "07", "09"] as const).map((code) => (
                   <button
                     key={code}
@@ -1183,7 +1192,7 @@ export default function App() {
           <div className="stack-gap">
             {/* SCS Agent Queue */}
             <section className="section-card">
-              <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} />
+              <FeederFilterSelect value={filterFeeder} onChange={setFilterFeeder} cases={cases} />
               <div className="section-head-row">
                 <div>
                   <h2 className="section-title">

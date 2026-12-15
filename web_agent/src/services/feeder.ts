@@ -12,6 +12,19 @@ export function parseFeederCode(value: unknown): FeederCode | "" {
   return match ? (match[1] as FeederCode) : "";
 }
 
+export function getAvailableFeederCodes(
+  cases: Array<{ feeder?: unknown; routeCode?: unknown }>
+): FeederCode[] {
+  const available = new Set<FeederCode>();
+  for (const meterCase of cases) {
+    const feeder = parseFeederCode(meterCase.feeder);
+    const routeCode = parseFeederCode(meterCase.routeCode);
+    if (feeder) available.add(feeder);
+    if (routeCode) available.add(routeCode);
+  }
+  return [...available].sort();
+}
+
 export function feederLabel(value: unknown): string {
   const code = parseFeederCode(value);
   return code ? `หัวสาย ${Number(code.slice(-1))} (${code})` : "";
