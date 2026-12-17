@@ -632,6 +632,7 @@ def main() -> int:
     parser.add_argument("--feeder", help="กรองคิวเฉพาะ ACHM00–ACHM09")
     parser.add_argument("--fetch-queue", action="store_true", help="ดึงคิวจาก Google Sheets ก่อนเริ่ม")
     parser.add_argument("--queue-limit", type=int, default=200, help="จำนวนสูงสุดของคิวที่ดึงจาก Google Sheets")
+    parser.add_argument("--dry-run", action="store_true", help="ทดสอบดึง/อ่านคิวและแสดงสรุปรายการโดยไม่เปิดเบราว์เซอร์หรือเข้าเว็บ SCS")
     args = parser.parse_args()
     feeder = parse_feeder_code(args.feeder)
     if args.feeder and not feeder:
@@ -658,6 +659,17 @@ def main() -> int:
             logger.error("ไม่พบรายการในไฟล์คิวปิดใบสั่งงาน: %s", args.input)
             return 1
         logger.info("อ่านคิวเตรียมปิดใบสั่งงานจำนวน %d รายการ", len(queue))
+        if args.dry_run:
+            print(f"\n[DRY-RUN] พบคิวเตรียมปิดใบสั่งงาน {len(queue)} รายการ (ไฟล์คิว: {args.input})")
+            for idx, item in enumerate(queue[:20], start=1):
+                print(
+                    f"  {idx}. TicketID={item.ticket_id or '-'} | CA={item.ca or '-'} | "
+                    f"PEA={item.pea_meter or '-'} | Feeder={item.feeder or '-'} | "
+                    f"สถานะ={item.close_status or '-'}"
+                )
+            if len(queue) > 20:
+                print(f"  ... และอีก {len(queue) - 20} รายการ")
+            return 0
 
     config.browser_session_dir.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
