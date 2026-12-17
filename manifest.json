@@ -1,0 +1,19 @@
+{
+  "name": "PEA Meter Data 70 — Mobile Agent",
+  "short_name": "PEA Meter 70",
+  "description": "ระบบตรวจสอบมิเตอร์ กฟภ. ปี 70 (MRM 5.1 • UCUBE • หมุดเทพๆ • SCS)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#4a083e",
+  "theme_color": "#74045F",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

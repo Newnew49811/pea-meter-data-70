@@ -4,7 +4,10 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "web_agent/**"
+      - "index.html"
+      - "manifest.json"
+      - "sw.js"
+      - "icon.svg"
       - ".github/workflows/deploy-web-agent.yml"
   workflow_dispatch:
 
@@ -23,24 +26,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: "web_agent/package-lock.json"
-      - name: Install dependencies
-        working-directory: web_agent
-        run: npm ci
-      - name: Build Mobile Web Agent
-        working-directory: web_agent
-        env:
-          GITHUB_PAGES: "true"
-        run: npm run build
+      - name: Package PEA Meter 70 PWA v2.2
+        run: |
+          mkdir -p _site
+          cp index.html manifest.json sw.js icon.svg _site/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web_agent/dist
+          path: _site
 
   deploy:
     environment:
