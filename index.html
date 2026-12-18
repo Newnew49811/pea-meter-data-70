@@ -11,13 +11,14 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234a083e'/%3E%3Cstop offset='100%25' stop-color='%239e1984'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Cpath d='M72 20L34 72h26l-6 36 40-54H68l4-34z' fill='%23fbbf24'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" id="pwa-apple-icon" href="" />
   <link rel="manifest" id="pwa-manifest-link" href="./manifest.json" />
-  <title>PEA Meter Data 70 — Mobile Agent App (v3.5 Live Sync)</title>
+  <title>PEA Meter Data 70 — SCS Excel-First App (v4.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
-    tailwind.config = {
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
@@ -52,6 +53,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --pea-primary: #74045F;
@@ -63,8 +65,6 @@
     }
     .glass-card {
       background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
     }
     .dark .glass-card {
       background: rgba(15, 23, 42, 0.84);
@@ -149,7 +149,7 @@
   <!-- App Shell -->
   <div class="flex min-h-screen">
     <!-- Desktop Sidebar -->
-    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 border-r border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl z-30">
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 border-r border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 z-30">
       <div class="p-5 border-b border-slate-200/80 dark:border-slate-800">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl pea-hero-gradient flex items-center justify-center text-white shadow-lg shadow-pea-700/30 shrink-0">
@@ -158,9 +158,9 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="font-bold text-base tracking-tight truncate">PEA Meter 70</h1>
-              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">v3.5</span>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">v4.0</span>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Mobile Agent • MRM • หมุดเทพๆ • SCS</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">SCS ช่อง 1 • AI • Ucube • Field Map</p>
           </div>
         </div>
       </div>
@@ -200,9 +200,9 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <h2 id="topbar-title" class="font-bold text-base sm:text-lg tracking-tight truncate">ศูนย์สั่งการ Agent</h2>
-                <span class="lg:hidden px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">v3.5</span>
+                <span class="lg:hidden px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">v4.0</span>
               </div>
-              <p id="topbar-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">MRM รหัส 06/07/09 • UCUBE 7 วัน • หมุดเทพๆ • คิว SCS</p>
+              <p id="topbar-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">เริ่มจาก SCS ช่องที่ 1 (Excel)</p>
             </div>
           </div>
 
@@ -214,6 +214,9 @@
             <button type="button" id="btn-quick-add-mobile" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-pea-700 text-white hover:bg-pea-800 active:scale-95 transition shadow-sm shadow-pea-700/20">
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span class="hidden sm:inline">เพิ่มเคสใหม่</span>
+            </button>
+            <button type="button" id="btn-open-settings" title="ตั้งค่าระบบ" aria-label="ตั้งค่าระบบ" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              <i data-lucide="settings" class="w-4 h-4"></i>
             </button>
             <button type="button" id="btn-theme-mobile" class="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="สลับโหมดมืด/สว่าง">
               <i data-lucide="moon" class="w-4 h-4"></i>
@@ -228,7 +231,7 @@
   </div>
 
   <!-- Mobile Bottom Navigation Bar -->
-  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-card border-t border-slate-200/80 dark:border-slate-800 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.06)]"></nav>
+  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.06)]"></nav>
 
   <!-- Modal Host -->
   <div id="modal-root"></div>
@@ -240,21 +243,37 @@
     // =========================================================================
     // 1. CORE DATA & RULE-BASED AI ANALYZER (PORTED & ENHANCED FROM PEA REPO)
     // =========================================================================
-    const STORAGE_KEY_CASES = 'pea_dev_v3_cases';
-    const STORAGE_KEY_COMMANDS = 'pea_dev_v3_commands';
-    const APP_VERSION = '3.5';
-    const STORAGE_KEY_SETTINGS = 'pea_dev_v3_settings';
-    const STORAGE_KEY_THEME = 'pea_dev_v3_theme';
-    const STORAGE_KEY_SYNC_META = 'pea_dev_v3_sync_meta';
+    const STORAGE_KEY_CASES = 'pea_meter_v4_cases';
+    const STORAGE_KEY_COMMANDS = 'pea_meter_v4_commands';
+    const APP_VERSION = '4.0';
+    const STORAGE_KEY_SETTINGS = 'pea_meter_v4_settings';
+    const STORAGE_KEY_THEME = 'pea_meter_v4_theme';
+    const STORAGE_KEY_SYNC_META = 'pea_meter_v4_sync_meta';
+    const AI_SKILLS = [
+      'pea-meter-data-70',
+      'pea-esisx-meter-inspection',
+      'pea-e1008-qd-meter-manual',
+      'pea-meter-field-verification',
+      'pea-mrm-im01-report'
+    ];
+    const SCS_REASON_OPTIONS = [
+      'ALL', 'หน่วยเป็น 0 ต่อเนื่อง', 'หน่วยลดผิดปกติ >50%', 'หน้าจอ LCD ดับ/Alarm',
+      'เลขคาบ/จานหมุนติดขัด', 'ภาพไม่ชัด/เข้าพื้นที่ไม่ได้', 'ตรวจสอบตามรอบ'
+    ];
+    const SCS_CODE_DEFAULTS = {
+      NORMAL: { zwd: 'ZWD00001', zwc: 'ZWC00000', zw5: 'ZW500000' },
+      DEFECTIVE: { zwd: 'ZWD00003', zwc: 'ZWC00001', zw5: 'ZW500001' }
+    };
 
     const DEFAULT_SETTINGS = {
-      gasWebhookUrl: 'https://script.google.com/macros/s/AKfycbzdaEX-zjq7UvbPOgtjJLTYSDoFHMa5UDtATuTqQP7heAxCa87U6Eu2AmI0B4x2RHKkGQ/exec',
+      gasWebhookUrl: '',
       gasSyncToken: '',
       appSheetUrl: 'https://docs.google.com/spreadsheets/d/17ZPOJ_BkbQ6tr5D2ihx-wMbweNQ7IIoDGkpK29ahRmM/edit?gid=0#gid=0',
       operatorName: 'นายอานนท์ ธนดี (พชง.ผมต.กฟจ.เชียงใหม่)',
       operatorPosition: 'พนักงานช่าง (ตรวจสอบมิเตอร์) กฟจ.เชียงใหม่',
       geminiApiKey: '',
       geminiModel: 'gemini-2.5-flash',
+      aiSkills: Object.fromEntries(AI_SKILLS.map(skill => [skill, true])),
       autoSyncOnLoad: true
     };
 
@@ -412,7 +431,7 @@
       }
 
       const usageInsight = `เฉลี่ย 3 เดือน ${avg3m.toLocaleString()} kWh → ปัจจุบัน ${Number(input.usageCurrent || 0).toLocaleString()} kWh (${deltaPct > 0 ? '+' : ''}${deltaPct}%)`;
-      const photoInsight = photo || 'ตรวจสอบจากรูปถ่ายหน้ามิเตอร์ในระบบ MRM';
+      const photoInsight = photo || 'ยังไม่มีรูปจริงแนบมา — ต้องพิจารณาจากข้อมูลใบงานและตรวจภาพเพิ่มเติม';
       const reasonInsight = reason || `รหัสผิดปกติ ${input.anomalyCode} ต่อเนื่อง ${input.anomalyMonths} เดือน`;
 
       const summary = recommendation === 'DEFECTIVE'
@@ -430,39 +449,24 @@
         photoInsight,
         reasonInsight,
         riskFlags,
-        engine: 'PEA-AI-RuleEngine v2.0'
+        engine: 'PEA-AI-RuleEngine v4.0',
+        skills: AI_SKILLS
       };
     }
 
-    function makeMeterSvgDataUrl(opts) {
-      const crackPath = opts.cracked
-        ? '<path d="M52 28 L96 86 L78 122 M96 86 L160 66" stroke="#ef4444" stroke-width="2.5" fill="none" stroke-dasharray="4 2"/>'
-        : '';
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
-        <defs>
-          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#4a083e"/>
-            <stop offset="100%" stop-color="#74045F"/>
-          </linearGradient>
-        </defs>
-        <rect width="400" height="240" rx="18" fill="${opts.bg}"/>
-        <rect x="24" y="18" width="352" height="204" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
-        <rect x="38" y="30" width="324" height="32" rx="8" fill="url(#g)"/>
-        <text x="200" y="51" font-family="sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">PEA SMART METER • ${opts.peaNo}</text>
-        <rect x="54" y="76" width="292" height="68" rx="10" fill="${opts.lcdBg}" stroke="#334155" stroke-width="2.5"/>
-        <text x="200" y="120" font-family="monospace" font-size="30" font-weight="bold" fill="${opts.lcdColor}" text-anchor="middle">${opts.reading}</text>
-        ${crackPath}
-        <text x="200" y="168" font-family="sans-serif" font-size="12.5" font-weight="bold" fill="#1e293b" text-anchor="middle">${opts.statusText}</text>
-        <text x="200" y="194" font-family="sans-serif" font-size="11" fill="#64748b" text-anchor="middle">ภาพหน้ามิเตอร์จากระบบ MRM การไฟฟ้าส่วนภูมิภาค</text>
-      </svg>`;
-      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    }
+    function makeMeterSvgDataUrl() { return ''; }
 
     function buildCase(base) {
       const { avg3m } = computeAvgAndDelta(base.usageM3, base.usageM2, base.usageM1, base.usageCurrent);
       const aiDetails = analyzeCaseRuleBased(base);
       return {
         ...base,
+        peaMeter: normalizePeaMeter(base.peaMeter),
+        ca: String(base.ca ?? '').trim(),
+        sixDigit: String(base.sixDigit ?? '').trim(),
+        meterPhotoUrls: Array.isArray(base.meterPhotoUrls)
+          ? base.meterPhotoUrls.filter(Boolean)
+          : (base.meterPhotoUrl ? [base.meterPhotoUrl] : []),
         avg3m,
         latLong: base.latitude !== null && base.longitude !== null
           ? `${Number(base.latitude).toFixed(6)},${Number(base.longitude).toFixed(6)}`
@@ -757,35 +761,16 @@
     }
 
     function createInitialCommands() {
-      return [
-        {
-          commandId: 'CMD-20261215-01',
-          createdAt: '2026-12-15 08:30:00',
-          commandType: 'PULL_MRM_IM01',
-          requestedBy: 'เจ้าหน้าที่ตรวจสอบมิเตอร์ กฟภ.',
-          status: 'DONE',
-          workerId: 'MRM-IM01-BOT',
-          resultMessage: 'ดึงรายการรหัส 06, 07, 09 สำเร็จ 5 รายการ (คัดซ้ำกับชีตปี 70 แล้ว)'
-        },
-        {
-          commandId: 'CMD-20261215-02',
-          createdAt: '2026-12-15 09:15:00',
-          commandType: 'SYNC_APPSHEET',
-          requestedBy: 'เจ้าหน้าที่ตรวจสอบมิเตอร์ กฟภ.',
-          status: 'DONE',
-          workerId: 'GAS-BRIDGE',
-          resultMessage: 'ซิงก์หมุดเทพๆ 2 จุด เข้า AppSheet เรียบร้อย'
-        }
-      ];
+      return [];
     }
 
     // =========================================================================
     // 2. APPLICATION STATE
     // =========================================================================
     const state = {
-      activeTab: 'backlog',
-      cases: safeGetStorage(STORAGE_KEY_CASES, null) || createInitialDemoCases(),
-      commands: safeGetStorage(STORAGE_KEY_COMMANDS, null) || createInitialCommands(),
+      activeTab: 'agent',
+      cases: safeGetStorage(STORAGE_KEY_CASES, null) || [],
+      commands: safeGetStorage(STORAGE_KEY_COMMANDS, null) || [],
       settings: (() => {
         const saved = safeGetStorage(STORAGE_KEY_SETTINGS, {}) || {};
         return {
@@ -806,6 +791,10 @@
         feeder: 'ALL',
         decision: 'ALL'
       },
+      reasonFilter: 'ALL',
+      ucubeCodeFilter: 'ALL',
+      mapFeederFilters: [],
+      imageCache: {},
       mapShowAll: false,
       mapSelectedCaseId: null,
       opsSubTab: 'slips',
@@ -833,6 +822,25 @@
       safeSetStorage(STORAGE_KEY_COMMANDS, state.commands);
       safeSetStorage(STORAGE_KEY_SETTINGS, state.settings);
       safeSetStorage(STORAGE_KEY_THEME, state.darkMode);
+    }
+
+    function normalizePeaMeter(value) {
+      return String(value ?? '').trim().replace(/^00+/, '');
+    }
+
+    function isScsClosed(c) {
+      return c.scsQueueStatus === 'CLOSED' || String(c.scsStatus || '').includes('[SCS:');
+    }
+
+    function isHiddenFromUcube(c) {
+      return isScsClosed(c);
+    }
+
+    function caseStatusLabel(c) {
+      if (isScsClosed(c)) return 'ปิดงานแล้ว';
+      if (c.scsQueueStatus === 'QUEUED' || c.userDecision === 'NORMAL' || c.userDecision === 'DEFECTIVE') return 'รอปิดงาน';
+      if (c.userDecision === 'FIELD_INSPECT' || c.fieldStatus === 'PINNED') return 'ปักหมุด';
+      return 'รอตรวจสอบ';
     }
 
     function applyTheme() {
@@ -940,25 +948,115 @@
       `;
     }
 
+    function renderUrgencyAlerts() {
+      const nl1 = state.cases.filter(c => c.ucubeType === 'NL1' && !isScsClosed(c));
+      const nl2 = state.cases.filter(c => c.ucubeType === 'NL2' && !isScsClosed(c) && ['06', '07', '09'].includes(c.anomalyCode) && Number(c.anomalyMonths) > 1);
+      const urgentNl1 = nl1.filter(c => Number(c.daysOutstanding || 0) >= 5);
+      return `
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" data-nav-tab="ucube" class="p-4 rounded-2xl text-left border ${urgentNl1.length ? 'border-rose-300 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'}">
+            <div class="flex items-center justify-between"><strong class="text-sm">NL1 • SLA 7 วัน</strong><span class="text-xs font-bold text-rose-600">${urgentNl1.length} ใกล้ครบ/เกินกำหนด</span></div>
+            <p class="text-xs mt-1 text-slate-600 dark:text-slate-300">คงค้าง ${nl1.length} รายการ — ตรวจสอบรายการเร่งด่วน</p>
+          </button>
+          <button type="button" data-nav-tab="ucube" class="p-4 rounded-2xl text-left border ${nl2.length ? 'border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'}">
+            <div class="flex items-center justify-between"><strong class="text-sm">NL2 • ผิดปกติเกิน 1 เดือน</strong><span class="text-xs font-bold text-amber-700">${nl2.length} รายการ</span></div>
+            <p class="text-xs mt-1 text-slate-600 dark:text-slate-300">เฉพาะรหัส 06 / 07 / 09 และไม่นับรายการปิด SCS แล้ว</p>
+          </button>
+        </section>`;
+    }
+
+    function renderAllJobsTab() {
+      const q = String(state.allSearch || '').toLowerCase();
+      const rows = state.cases.filter(c => !q || `${c.peaMeter} ${c.sixDigit} ${c.ca} ${c.customerName}`.toLowerCase().includes(q));
+      return `<div class="space-y-4 fade-in">
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+            <div><h3 class="font-bold">นำเข้าไฟล์ SCS ช่องที่ 1</h3><p class="text-xs text-slate-500">รับ .xlsx / .xls / .csv • คัดรายการซ้ำด้วยเลข PEA มิเตอร์</p></div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-open-scs-new" type="button" class="px-3 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold">เปิดใบงานใหม่ใน SCS</button>
+              <button id="btn-export-cases-json" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">ส่งออก JSON</button>
+              <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-pea-700 text-white text-xs font-bold cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i> เลือกไฟล์ SCS
+                <input id="input-import-file" type="file" accept=".xlsx,.xls,.csv" class="hidden"></label>
+            </div>
+          </div>
+          <input id="all-search-input" type="search" value="${escapeHtml(state.allSearch || '')}" placeholder="ค้นหา PEA มิเตอร์, รหัส 6 หลัก, CA หรือชื่อผู้ใช้ไฟ" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+          <div class="text-xs text-slate-500">แสดง ${rows.length} จาก ${state.cases.length} ใบงาน • แหล่งข้อมูล: SCS Excel / Google Sheets</div>
+        </section>
+        ${rows.length ? `<div class="space-y-2">${rows.map(c => `<article class="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div><div class="font-bold">${escapeHtml(c.customerName || 'ไม่ระบุชื่อ')}</div>
+            <div class="text-xs text-slate-500 mt-1">PEA ${escapeHtml(c.peaMeter)} • 6 หลัก ${escapeHtml(c.sixDigit)} • CA ${escapeHtml(c.ca)}</div>
+            <div class="text-xs text-slate-500 mt-1">${escapeHtml(c.reportedReason || 'ไม่ระบุสาเหตุ')}</div></div>
+          <div class="flex items-center gap-2"><span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">${escapeHtml(caseStatusLabel(c))}</span>
+          ${c.userDecision === 'PENDING' ? `<button type="button" data-open-review="${escapeHtml(c.caseId)}" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-bold">ตรวจสอบ</button>` : ''}</div>
+        </article>`).join('')}</div>` : `<div class="p-10 text-center rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700"><p class="font-semibold">ยังไม่มีใบงานจาก SCS ช่องที่ 1</p><p class="text-xs text-slate-500 mt-2">นำเข้าไฟล์ Excel หรือ CSV ที่ดาวน์โหลดจาก SCS</p></div>`}
+      </div>`;
+    }
+
+    function renderCloseTab() {
+      const active = state.cases.filter(c => ['NORMAL', 'DEFECTIVE'].includes(c.userDecision) && !isScsClosed(c));
+      const closed = state.cases.filter(isScsClosed);
+      const options = (values, selected) => values.map(v => `<option value="${v}" ${v === selected ? 'selected' : ''}>${v}</option>`).join('');
+      return `<div class="space-y-5 fade-in">
+        <div class="grid grid-cols-2 gap-3"><div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900"><div class="text-xs">รอส่ง/ยืนยันปิดงาน</div><strong class="text-2xl">${active.length}</strong></div><div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900"><div class="text-xs">ปิดงานแล้ว</div><strong class="text-2xl">${closed.length}</strong></div></div>
+        <section><h3 class="font-bold mb-3">รอส่งปิดงาน SCS</h3>${active.length ? `<div class="space-y-3">${active.map(c => {
+          const codes = SCS_CODE_DEFAULTS[c.userDecision] || SCS_CODE_DEFAULTS.NORMAL;
+          const form = c.scsCloseForm || {};
+          return `<article class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div class="flex flex-wrap justify-between gap-2 mb-3"><div><strong>${escapeHtml(c.customerName)}</strong><div class="text-xs text-slate-500">PEA ${escapeHtml(c.peaMeter)} • CA ${escapeHtml(c.ca)}</div></div>${decisionBadgeHtml(c.userDecision)}</div>
+            <form data-close-form="${escapeHtml(c.caseId)}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <label class="text-xs">หน่วยอ่านล่าสุด (kWh)<input name="reading" type="number" step="0.01" value="${escapeHtml(form.reading ?? c.usageCurrent ?? '')}" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2"></label>
+              <label class="text-xs">ประเภทมิเตอร์<select name="meterType" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2">${options(['M010','M030','M060'], form.meterType || 'M010')}</select></label>
+              <label class="text-xs">กลุ่มตรวจสอบ<select name="zwd" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2">${options(['ZWD00001','ZWD00002','ZWD00003','ZWD00004','ZWD00005'], form.zwd || codes.zwd)}</select></label>
+              <label class="text-xs">รหัสความเสียหาย<select name="zwc" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2">${options(['ZWC00000','ZWC00001','ZWC00002','ZWC00003'], form.zwc || codes.zwc)}</select></label>
+              <label class="text-xs">รหัสสาเหตุ<select name="zw5" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2">${options(['ZW500000','ZW500001','ZW500002'], form.zw5 || codes.zw5)}</select></label>
+              <label class="text-xs">สถานะปรับปรุงค่าไฟ<select name="adjustment" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2">${options(['01','03','04','05','99'], form.adjustment || '01')}</select></label>
+              <label class="text-xs sm:col-span-2">หมายเหตุ<input name="note" value="${escapeHtml(form.note || '')}" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2"></label>
+              <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="approvalPdf" ${c.userDecision === 'DEFECTIVE' ? 'checked' : ''}> ออกใบขออนุมัติสับเปลี่ยน PDF</label>
+              <button type="submit" class="sm:col-span-2 lg:col-span-4 px-4 py-2.5 rounded-xl bg-pea-700 text-white text-xs font-bold">บันทึกและส่งคิว SCS_AUTO_CLOSE</button>
+            </form>
+          </article>`;
+        }).join('')}</div>` : '<p class="p-6 rounded-2xl bg-white dark:bg-slate-900 text-sm text-slate-500">ไม่มีงานที่รอปิด</p>'}</section>
+        <section><h3 class="font-bold mb-3">ปิดงานใน SCS แล้ว</h3><div class="space-y-2">${closed.map(c => `<div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm"><strong>${escapeHtml(c.peaMeter)}</strong> • ${escapeHtml(c.customerName)} <span class="text-xs text-emerald-700">${escapeHtml(c.scsStatus || 'ปิดงานแล้ว')}</span></div>`).join('') || '<p class="text-xs text-slate-500">ยังไม่มีรายการปิดงาน</p>'}</div></section>
+      </div>`;
+    }
+
+    function renderUcubeTab() {
+      const entries = state.cases.filter(c => c.ucubeType === 'NL1' || c.ucubeType === 'NL2');
+      const removed = entries.filter(isHiddenFromUcube).length;
+      const visible = entries.filter(c => !isHiddenFromUcube(c) && (c.ucubeType !== 'NL2' || (['06','07','09'].includes(c.anomalyCode) && Number(c.anomalyMonths) > 1)) && (state.ucubeCodeFilter === 'ALL' || c.anomalyCode === state.ucubeCodeFilter));
+      const nl1 = visible.filter(c => c.ucubeType === 'NL1');
+      const nl2 = visible.filter(c => c.ucubeType === 'NL2');
+      const card = c => {
+        const days = Number(c.daysOutstanding || 0);
+        const cls = days >= 7 ? 'bg-rose-600 text-white' : days >= 5 ? 'bg-amber-400 text-slate-950' : 'bg-emerald-100 text-emerald-800';
+        return `<article class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"><div class="flex justify-between gap-2"><strong>${escapeHtml(c.peaMeter)}</strong><span class="px-2 py-1 rounded-lg text-[11px] font-bold ${cls}">${c.ucubeType === 'NL1' ? `${days} วันค้าง` : `รหัส ${escapeHtml(c.anomalyCode)} • ${Number(c.anomalyMonths)} เดือน`}</span></div><div class="text-xs text-slate-500 mt-1">${escapeHtml(c.customerName)} • CA ${escapeHtml(c.ca)}</div></article>`;
+      };
+      return `<div class="space-y-5 fade-in"><section class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-bold">รายงาน Ucube NL1 / NL2</h3><p class="text-xs text-slate-500">กรอง PEA ที่ปิด SCS แล้วออกทันที • ถูกกรองออก ${removed} รายการ</p></div><div class="flex gap-2">${['ALL','06','07','09'].map(code => `<button type="button" data-ucube-code="${code}" class="px-3 py-2 rounded-lg text-xs font-bold ${state.ucubeCodeFilter === code ? 'bg-pea-700 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${code === 'ALL' ? 'ทั้งหมด' : code}</button>`).join('')}</div></section>
+        <section><h4 class="font-bold mb-2">NL1 • ใบงานคงค้าง SLA 7 วัน (${nl1.length})</h4><div class="space-y-2">${nl1.map(card).join('') || '<p class="text-xs text-slate-500 p-4 bg-white dark:bg-slate-900 rounded-xl">ไม่มีรายการ NL1 ที่ซิงก์เข้ามา</p>'}</div></section>
+        <section><h4 class="font-bold mb-2">NL2 • ผิดปกติเกิน 1 เดือน (${nl2.length})</h4><div class="space-y-2">${nl2.map(card).join('') || '<p class="text-xs text-slate-500 p-4 bg-white dark:bg-slate-900 rounded-xl">ไม่มีรายการ NL2 ที่ซิงก์เข้ามา</p>'}</div></section>
+      </div>`;
+    }
+
     // =========================================================================
     // 4. NAVIGATION RENDERING
     // =========================================================================
     const NAV_ITEMS = [
-      { id: 'agent', label: 'เมนูหลัก', fullLabel: 'เมนูหลักและศูนย์สั่งการ', subtitle: 'ภาพรวมงานปี 70 • SCS → UCUBE & MRM → คัดกรอง AI', icon: 'cpu' },
-      { id: 'backlog', label: 'MRM', fullLabel: 'MRM 5.1 และ IM01', subtitle: '1–3 เดือน • รหัส 05/06/07/09 • รายงาน 5.1', icon: 'database' },
-      { id: 'review', label: 'Ucube', fullLabel: 'Ucube NL1 และ NL2', subtitle: 'จับคู่เคส NL1/NL2 • รหัส 05/06/07/09 • เชื่อม MRM 5.1', icon: 'scan-search' },
-      { id: 'map', label: 'หมุดเทพๆ', fullLabel: 'แผนที่หมุดเทพๆ (Field Map)', subtitle: 'นำทางจุดปักหมุดหน้างานและบันทึกผลตรวจทันที', icon: 'map-pin' },
-      { id: 'ops', label: 'SCS & AI', fullLabel: 'SCS และคัดกรอง AI', subtitle: 'กรอก/ปิดใบ ZWD/ZWC/ZW5/Bill Adjustment • คัดกรองตาม 5 สกิล กฟภ.', icon: 'clipboard-check' },
-      { id: 'settings', label: 'ตั้งค่า', fullLabel: 'ตั้งค่าเชื่อมต่อ & แอป', subtitle: 'GAS Webhook • Gemini AI • AppSheet • โหมดแอปมือถือ', icon: 'settings' }
+      { id: 'agent', label: 'เมนูหลัก', fullLabel: 'เมนูหลัก', subtitle: 'SCS ช่อง 1 Excel → AI ตรวจสอบ → ปิดงาน → Ucube', icon: 'layout-dashboard' },
+      { id: 'all', label: 'ใบงานทั้งหมด', fullLabel: 'ใบงานทั้งหมด (SCS Excel)', subtitle: 'นำเข้า Excel/CSV จาก SCS ช่อง 1 และค้นหาเลขมิเตอร์', icon: 'files' },
+      { id: 'review', label: 'งานรอตรวจ', fullLabel: 'งานรอตรวจสอบ', subtitle: 'กรองหัวสาย/สาเหตุ • AI ประเมินขั้นต้น • ผู้ปฏิบัติงานตัดสินใจ', icon: 'scan-search' },
+      { id: 'close', label: 'ปิดงาน', fullLabel: 'ปิดงาน SCS', subtitle: 'ตรวจรายละเอียดก่อนส่งคิวปิดใบงานและออก PDF', icon: 'clipboard-check' },
+      { id: 'ucube', label: 'Ucube', fullLabel: 'Ucube NL1 และ NL2', subtitle: 'SLA NL1 7 วัน • NL2 รหัส 06/07/09 เกิน 1 เดือน', icon: 'list-filter' },
+      { id: 'map', label: 'หมุดเทพๆ', fullLabel: 'หมุดเทพๆ', subtitle: 'กรองหัวสายหลายรายการ • นำทางและบันทึกผลตรวจภาคสนาม', icon: 'map-pin' }
     ];
 
     function renderNavigation() {
       const stats = getStats();
       const badgeCount = {
+        all: stats.total,
         review: stats.pending,
-        backlog: stats.backlogTotal,
-        map: stats.fieldPinned,
-        ops: stats.scsQueued
+        close: stats.scsQueued,
+        ucube: state.cases.filter(c => c.ucubeType && !isScsClosed(c)).length,
+        map: stats.fieldPinned
       };
 
       const desktopNav = document.getElementById('desktop-nav');
@@ -1026,17 +1124,9 @@
 
       const agents = [
         {
-          id: 'PULL_MRM_IM01',
-          name: 'MRM IM01 Agent',
-          role: 'ดึงรหัส 06, 07, 09 + คัดซ้ำชีตปี 70',
-          badge: 'MRM 5.1',
-          color: 'from-pea-700 to-fuchsia-600',
-          icon: 'database'
-        },
-        {
           id: 'PULL_UCUBE_REPORTS',
           name: 'UCUBE 7-Day Agent',
-          role: 'ตรวจสอบเคสครบกำหนด 7 วัน (รหัส 05/M2/M4)',
+          role: 'อัปเดตรายงาน NL1 / NL2 จากคอมพิวเตอร์สำนักงาน',
           badge: 'SLA 7 วัน',
           color: 'from-indigo-600 to-blue-500',
           icon: 'clock'
@@ -1044,7 +1134,7 @@
         {
           id: 'RUN_SCS_PREPARE',
           name: 'SCS Auto Agent',
-          role: 'เตรียมคิวเปิด/ปิดใบสั่งงานใน scs.pea.co.th',
+          role: 'เตรียมข้อมูลให้ผู้ปฏิบัติงานตรวจและยืนยันใน SCS',
           badge: `คิว ${stats.scsQueued}`,
           color: 'from-emerald-600 to-teal-500',
           icon: 'send'
@@ -1052,7 +1142,7 @@
         {
           id: 'SYNC_APPSHEET',
           name: 'Sheets & AppSheet Sync',
-          role: 'ซิงก์หมุดเทพๆ & แจ้งเตือน Telegram',
+          role: 'ซิงก์ Google Sheets และผลตรวจภาคสนาม',
           badge: 'Bi-Sync',
           color: 'from-amber-500 to-orange-500',
           icon: 'refresh-cw'
@@ -1063,22 +1153,20 @@
         <div class="space-y-5 fade-in">
           <!-- Hero App Card -->
           <section class="pea-hero-gradient rounded-3xl p-5 sm:p-6 text-white shadow-xl shadow-pea-900/20 relative overflow-hidden">
-            <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
-            <div class="absolute right-20 -bottom-14 w-36 h-36 rounded-full bg-amber-400/20 blur-2xl pointer-events-none"></div>
             <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div class="space-y-1.5">
-                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-md">
+                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold">
                   <span class="w-2 h-2 rounded-full bg-amber-300 pulse-dot"></span>
-                  เวอร์ชั่นพัฒนา • PEA Meter Data 70 App
+                  PEA Meter Data 70 App • v${APP_VERSION} • A011
                 </div>
                 <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight">ศูนย์ปฏิบัติการตรวจสอบมิเตอร์อัจฉริยะ</h3>
                 <p class="text-xs sm:text-sm text-pea-100/90 max-w-xl">
-                  รวมงาน MRM รหัส 06/07/09, คัดกรอง AI 3 มิติ, ปักหมุดเทพๆ ลงแผนที่, ออกใบสับเปลี่ยน และส่งคิว SCS ครบในแอปเดียว
+                  แหล่งข้อมูลเริ่มต้นจาก SCS ช่องที่ 1 (Excel/CSV) • ไม่ใช้ MRM เป็นข้อมูลนำเข้า
                 </p>
               </div>
-              <div class="flex items-center gap-4 bg-white/12 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 shrink-0">
+              <div class="flex items-center gap-4 bg-white/12 rounded-2xl p-3.5 border border-white/15 shrink-0">
                 <div>
-                  <div class="text-[11px] text-pea-100">คัดกรองแล้ว</div>
+                  <div class="text-[11px] text-pea-100">ดำเนินการแล้ว</div>
                   <div class="text-2xl font-extrabold">${completionPct}%</div>
                   <div class="text-[11px] text-amber-200">${stats.total - stats.pending} / ${stats.total} เคส</div>
                 </div>
@@ -1087,26 +1175,35 @@
                 </button>
               </div>
             </div>
+            <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] sm:text-xs font-bold">
+              ${[['1', 'ใบงานทั้งหมด (SCS Excel)', 'all'], ['2', 'งานรอตรวจสอบ (AI)', 'review'], ['3', 'ปิดงาน (SCS)', 'close'], ['4', 'อัปเดต Ucube', 'ucube']].map(([n, label, tab]) => `
+                <button type="button" data-nav-tab="${tab}" class="p-3 rounded-xl text-left bg-white/10 border border-white/20 hover:bg-white/20">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-300 text-slate-950 mr-1">${n}</span>${label}
+                </button>
+              `).join('')}
+            </div>
           </section>
+
+          ${renderUrgencyAlerts()}
 
           <!-- KPI Strip -->
           <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <button type="button" data-quick-filter="PENDING" class="text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-pea-400 transition shadow-sm">
+            <button type="button" data-nav-tab="all" class="text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-pea-400 transition shadow-sm">
               <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
-                <span>รอตัดสินใจ</span>
+                <span>ใบงานทั้งหมด</span>
                 <i data-lucide="hourglass" class="w-4 h-4 text-pea-600"></i>
               </div>
               <div class="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">${stats.pending}</div>
-              <div class="text-[11px] text-pea-600 dark:text-pea-300 font-medium mt-0.5">กดเพื่อคัดกรอง</div>
+              <div class="text-[11px] text-pea-600 dark:text-pea-300 font-medium mt-0.5">จากไฟล์ SCS ช่อง 1</div>
             </button>
 
-            <button type="button" data-quick-filter="DEFECTIVE" class="text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-rose-400 transition shadow-sm">
+            <button type="button" data-nav-tab="review" class="text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-rose-400 transition shadow-sm">
               <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
-                <span>ชำรุด / ใบสับเปลี่ยน</span>
+                <span>งานรอตรวจสอบ</span>
                 <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
               </div>
               <div class="mt-2 text-2xl font-extrabold text-rose-600 dark:text-rose-400">${stats.defective}</div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">พร้อมพิมพ์ใบขออนุมัติ</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">กรองหัวสาย/สาเหตุ + AI</div>
             </button>
 
             <button type="button" data-nav-tab="map" class="text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-amber-400 transition shadow-sm">
@@ -1118,13 +1215,13 @@
               <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">เปิดแผนที่นำทาง</div>
             </button>
 
-            <button type="button" data-nav-tab="ops" class="text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400 transition shadow-sm">
+            <button type="button" data-nav-tab="close" class="text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400 transition shadow-sm">
               <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
-                <span>คิวงาน SCS</span>
+                <span>ปิดงานแล้ว / รอปิด</span>
                 <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
               </div>
               <div class="mt-2 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">${stats.scsQueued} <span class="text-sm font-semibold text-slate-400">/ ปิด ${stats.scsClosed}</span></div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">จัดการคิวเปิด-ปิดงาน</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">ส่งคิวให้ Office Bot</div>
             </button>
           </section>
 
@@ -1134,8 +1231,8 @@
             <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
               <div class="flex items-center justify-between">
                 <div>
-                  <h3 class="font-bold text-base">สั่งงาน Agent 4 บทบาท</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">แตะเพื่อส่งคำสั่งเข้าคิวทำงานอัตโนมัติทันที</p>
+                  <h3 class="font-bold text-base">งานสำนักงานและนำเข้า SCS</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">นำเข้าไฟล์ Excel/CSV ที่ดาวน์โหลดจาก SCS แล้วคัดกรองในแอป</p>
                 </div>
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">Swarm Ready</span>
               </div>
@@ -1155,15 +1252,15 @@
                 `).join('')}
               </div>
 
-              <!-- Import IM01 File Bar -->
+              <!-- SCS Excel-First import -->
               <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs text-slate-600 dark:text-slate-400">
-                  <strong class="text-slate-800 dark:text-slate-200">นำเข้าไฟล์ IM01 (CSV / JSON):</strong> คัดซ้ำด้วยเลขมิเตอร์ PEA อัตโนมัติ
+                  <strong class="text-slate-800 dark:text-slate-200">SCS ช่องที่ 1:</strong> รองรับ .xlsx / .csv และคัดซ้ำด้วย PEA มิเตอร์
                 </div>
                 <label class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-pea-50 dark:bg-pea-950/70 text-pea-700 dark:text-pea-300 border border-pea-200 dark:border-pea-800 text-xs font-bold cursor-pointer hover:bg-pea-100 dark:hover:bg-pea-900/60 transition shrink-0">
                   <i data-lucide="upload" class="w-4 h-4"></i>
-                  <span>เลือกไฟล์นำเข้า</span>
-                  <input type="file" id="input-import-file" accept=".csv,.json" class="hidden" />
+                  <span>นำเข้า SCS Excel</span>
+                  <input type="file" id="input-import-file" accept=".xlsx,.xls,.csv" class="hidden" />
                 </label>
               </div>
             </section>
@@ -1212,21 +1309,111 @@
       `;
     }
 
+    function classifyScsReason(c) {
+      const reason = String(c.reportedReason || '').toLowerCase();
+      const photo = String(c.photoObservation || '').toLowerCase();
+      const combined = `${reason} ${photo}`;
+      if (Number(c.usageCurrent) === 0 && Number(c.anomalyMonths) >= 2) return 'หน่วยเป็น 0 ต่อเนื่อง';
+      const avg = Number(c.avg3m || 0);
+      if (avg > 0 && Number(c.usageCurrent) < avg * 0.5) return 'หน่วยลดผิดปกติ >50%';
+      if (/lcd|จอดับ|หน้าจอ|alarm|err/.test(combined)) return 'หน้าจอ LCD ดับ/Alarm';
+      if (/จานหมุน|เลขคาบ|ไม่หมุน|ติดขัด/.test(combined)) return 'เลขคาบ/จานหมุนติดขัด';
+      if (/ภาพไม่ชัด|ไม่ชัด|เข้าไม่ได้|เข้าพื้นที่ไม่ได้|ไม่มีผู้/.test(combined)) return 'ภาพไม่ชัด/เข้าพื้นที่ไม่ได้';
+      return 'ตรวจสอบตามรอบ';
+    }
+
     function getFilteredCases() {
       const q = state.filters.search.trim().toLowerCase();
       return state.cases.filter(c => {
+        if (c.userDecision !== 'PENDING') return false;
         if (state.filters.anomalyCode !== 'ALL' && c.anomalyCode !== state.filters.anomalyCode) return false;
         if (state.filters.feeder !== 'ALL') {
           const cf = parseFeederCode(c.feeder) || parseFeederCode(c.routeCode);
           if (cf !== state.filters.feeder) return false;
         }
         if (state.filters.decision !== 'ALL' && c.userDecision !== state.filters.decision) return false;
+        if (state.reasonFilter !== 'ALL' && classifyScsReason(c) !== state.reasonFilter) return false;
         if (q) {
           const hay = `${c.ca} ${c.peaMeter} ${c.customerName} ${c.address} ${c.routeCode} ${c.feeder || ''} ${c.reportedReason}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
+    }
+
+    function extractDriveFileId(url) {
+      const text = String(url || '');
+      const match = text.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+        text.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
+        text.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : '';
+    }
+
+    async function callGasAction(action, extra = {}) {
+      const url = (state.settings.gasWebhookUrl || '').trim();
+      const token = (state.settings.gasSyncToken || '').trim();
+      if (!url || !token) throw new Error('กรุณาตั้งค่า GAS Web App URL และ SYNC_API_TOKEN');
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, token, ...extra })
+      });
+      const data = await response.json();
+      if (!response.ok || !data || data.ok === false) throw new Error(data?.error || `HTTP ${response.status}`);
+      return data;
+    }
+
+    async function requestGasImage(imageUrl, driveId) {
+      const name = String(imageUrl || '').split('/').pop().split('?')[0];
+      const result = await callGasAction('get_image_base64', {
+        fileId: driveId || '',
+        fileName: driveId ? '' : decodeURIComponent(name)
+      });
+      if (!result.dataUrl) throw new Error(result.error || 'ไม่พบไฟล์รูป');
+      return result.dataUrl;
+    }
+
+    function bindPhotoFallbacks() {
+      document.querySelectorAll('img[data-meter-photo]').forEach(img => {
+        img.addEventListener('error', async () => {
+          const stage = Number(img.dataset.fallbackStage || 0);
+          const url = img.dataset.photoUrl || '';
+          const id = img.dataset.driveId || extractDriveFileId(url);
+          if (stage === 0 && id) {
+            img.dataset.fallbackStage = '1';
+            img.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w1000`;
+            return;
+          }
+          if (stage <= 1 && state.settings.gasWebhookUrl && state.settings.gasSyncToken) {
+            img.dataset.fallbackStage = '2';
+            try {
+              const cacheKey = id || url;
+              if (!state.imageCache[cacheKey]) state.imageCache[cacheKey] = await requestGasImage(url, id);
+              img.src = state.imageCache[cacheKey];
+              return;
+            } catch (error) {
+              img.dataset.fallbackStage = '3';
+            }
+          }
+          const fallback = document.createElement('span');
+          fallback.className = 'block p-5 text-xs text-slate-500 text-center';
+          fallback.textContent = 'โหลดรูปจริงไม่ได้ — เปิดรูปต้นฉบับจาก Drive';
+          img.replaceWith(fallback);
+        });
+      });
+    }
+
+    function renderPhotoGallery(c) {
+      const urls = (c.meterPhotoUrls || (c.meterPhotoUrl ? [c.meterPhotoUrl] : [])).filter(Boolean);
+      if (!urls.length) return `<div class="w-full min-h-40 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex flex-col items-center justify-center gap-2 text-slate-500"><i data-lucide="image-off" class="w-7 h-7"></i><span class="text-xs">ไม่มีรูปจริงแนบมาในไฟล์/ชีต</span></div>`;
+      return `<div class="grid grid-cols-1 ${urls.length > 1 ? 'sm:grid-cols-3' : ''} gap-2">${urls.map((url, index) => {
+        const driveId = extractDriveFileId(url);
+        const src = driveId ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveId)}=w1000` : String(url);
+        return `<button type="button" class="relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800" data-zoom-photo="${escapeHtml(c.caseId)}" data-photo-index="${index}" aria-label="ขยายรูปมิเตอร์ ${index + 1}">
+          <img data-meter-photo data-photo-url="${escapeHtml(url)}" data-drive-id="${escapeHtml(driveId)}" src="${escapeHtml(src)}" referrerpolicy="no-referrer" alt="รูปหน้ามิเตอร์จริง ${escapeHtml(c.peaMeter)} ${index + 1}" class="w-full h-40 object-cover" />
+          <span class="absolute bottom-1 right-1 px-2 py-1 rounded bg-slate-900/80 text-white text-[10px]">รูป ${index + 1} • ขยาย</span>
+        </button>`;
+      }).join('')}</div>`;
     }
 
     function renderReviewTab() {
@@ -1248,6 +1435,9 @@
                 <option value="06" ${state.filters.anomalyCode === '06' ? 'selected' : ''}>รหัส 06 (มิเตอร์ชำรุด/หน่วย 0)</option>
                 <option value="07" ${state.filters.anomalyCode === '07' ? 'selected' : ''}>รหัส 07 (หน่วยสูง/ต่ำผิดปกติ)</option>
                 <option value="09" ${state.filters.anomalyCode === '09' ? 'selected' : ''}>รหัส 09 (อ่านไม่ได้/จอเสีย)</option>
+              </select>
+              <select id="review-reason-select" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pea-500">
+                ${SCS_REASON_OPTIONS.map(reason => `<option value="${escapeHtml(reason)}" ${state.reasonFilter === reason ? 'selected' : ''}>${reason === 'ALL' ? 'ทุกสาเหตุ' : escapeHtml(reason)}</option>`).join('')}
               </select>
               <select id="review-decision-select" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pea-500">
                 <option value="ALL" ${state.filters.decision === 'ALL' ? 'selected' : ''}>ทุกสถานะตัดสินใจ</option>
@@ -1326,10 +1516,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
                       <!-- Photo -->
                       <div class="md:col-span-4">
-                        <button type="button" data-zoom-photo="${escapeHtml(c.caseId)}" class="group relative w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 block">
-                          <img src="${c.meterPhotoUrl}" alt="รูปหน้ามิเตอร์ ${escapeHtml(c.peaMeter)}" class="w-full h-40 object-cover group-hover:scale-[1.03] transition duration-300" />
-                          <span class="absolute bottom-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-semibold backdrop-blur-sm">แตะเพื่อขยาย</span>
-                        </button>
+                        ${renderPhotoGallery(c)}
                       </div>
 
                       <!-- Sparkline + Reason -->
@@ -1359,6 +1546,8 @@
                             <div class="h-full rounded-full bg-pea-600" style="width:${c.aiConfidence}%"></div>
                           </div>
                           <p class="text-xs text-slate-700 dark:text-slate-200 mt-2 leading-relaxed">${escapeHtml(c.aiSummary)}</p>
+                          <p class="text-[10px] text-slate-500 mt-1">ESISx แนะนำ: ${escapeHtml((SCS_CODE_DEFAULTS[c.aiRecommendation] || SCS_CODE_DEFAULTS.NORMAL).zwd)}</p>
+                          <p class="text-[10px] text-slate-500 mt-1">ทักษะ: ${AI_SKILLS.map(escapeHtml).join(' • ')}</p>
                         </div>
                         ${c.aiDetails.riskFlags && c.aiDetails.riskFlags.length ? `
                           <div class="flex flex-wrap gap-1 pt-1">
@@ -1385,7 +1574,7 @@
                           c.userDecision === 'FIELD_INSPECT'
                             ? 'bg-amber-500 text-slate-950 shadow-sm'
                             : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 hover:bg-amber-100'
-                        }">ปักหมุดตรวจหน้างาน</button>
+                        }">ปักหมุดเทพๆ</button>
                       </div>
 
                       <div class="flex flex-wrap gap-2">
@@ -1598,10 +1787,14 @@
     }
 
     function renderMapTab() {
+      const mapFeeders = getAvailableFeeders(state.cases);
       const mapCases = state.cases.filter(c => {
         if (c.latitude === null || c.longitude === null) return false;
+        const feeder = parseFeederCode(c.feeder || c.routeCode);
+        if (state.mapFeederFilters.length && !state.mapFeederFilters.includes(feeder)) return false;
         if (state.mapShowAll) return true;
-        return c.userDecision === 'FIELD_INSPECT' || c.fieldStatus === 'PINNED';
+        if (c.userDecision !== 'FIELD_INSPECT' && c.fieldStatus !== 'PINNED') return false;
+        return true;
       });
 
       return `
@@ -1610,6 +1803,11 @@
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
               <span class="text-xs sm:text-sm font-bold">แสดง ${mapCases.length} หมุดบนแผนที่ (ArcGIS Street Map)</span>
+            </div>
+            <div class="flex flex-wrap gap-2 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <span class="text-xs font-bold self-center">กรองหัวสาย (เลือกหลายหัวสายได้):</span>
+              ${mapFeeders.map(feeder => `<label class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800"><input type="checkbox" data-map-feeder="${feeder}" ${state.mapFeederFilters.includes(feeder) ? 'checked' : ''}>${feeder}</label>`).join('')}
+              ${state.mapFeederFilters.length ? '<button type="button" data-map-feeder-clear class="text-xs text-pea-700 font-bold">ล้างตัวกรอง</button>' : ''}
             </div>
             <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
               <button type="button" data-map-mode="pinned" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${!state.mapShowAll ? 'bg-white dark:bg-slate-900 text-pea-700 dark:text-pea-300 shadow-sm' : 'text-slate-500'}">เฉพาะหมุดหน้างาน</button>
@@ -1762,7 +1960,9 @@
             <div class="space-y-3">
               <div>
                 <label class="block text-xs font-bold mb-1">ชื่อเจ้าหน้าที่ผู้ปฏิบัติงาน</label>
-                <input type="text" name="operatorName" value="${escapeHtml(state.settings.operatorName)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                <select name="operatorName" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                  ${['นายอานนท์ ธนดี','นายวิทวัส คันถา','นายวีระศักดิ์ มีสัตย์'].map(name => `<option value="${name}" ${String(state.settings.operatorName).includes(name) ? 'selected' : ''}>${name}</option>`).join('')}
+                </select>
               </div>
               <div>
                 <label class="block text-xs font-bold mb-1">ตำแหน่ง / สังกัด</label>
@@ -1800,6 +2000,13 @@
                 </div>
                 <input type="checkbox" name="autoSyncOnLoad" ${state.settings.autoSyncOnLoad !== false ? 'checked' : ''} class="w-5 h-5 accent-emerald-600 rounded shrink-0" />
               </label>
+              <fieldset class="p-3 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <legend class="px-1 text-xs font-bold">ทักษะ AI Agent (5 สกิล)</legend>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+                  ${AI_SKILLS.map(skill => `<label class="flex gap-2 items-start text-[11px]"><input type="checkbox" name="aiSkill" value="${escapeHtml(skill)}" ${(state.settings.aiSkills || {})[skill] !== false ? 'checked' : ''}><span>${escapeHtml(skill)}</span></label>`).join('')}
+                </div>
+              </fieldset>
+              <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">คอลัมน์รูป G–I ในแท็บข้อมูลมิเตอร์: อ่านอย่างเดียว / ห้ามเขียนทับ</p>
             </div>
 
             <div class="flex flex-wrap gap-2 pt-2">
@@ -2260,49 +2467,13 @@
       });
     }
 
-    async function lookupPeaViaGas(pea) {
-      const url = new URL(state.settings.gasWebhookUrl);
-      url.searchParams.set('action', 'LOOKUP_PEA');
-      url.searchParams.set('pea', pea);
-      url.searchParams.set('token', state.settings.gasSyncToken || '');
-      const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    }
-
-    async function queueMrm51ViaGas(pea) {
-      const res = await fetch(state.settings.gasWebhookUrl, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'QUEUE_MRM_5_1',
-          token: state.settings.gasSyncToken || '',
-          pea: pea,
-          requestedBy: state.settings.operatorName || 'WebApp-FieldIntake'
-        })
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    }
-
-    async function pollMrm51ViaGas(jobId) {
-      const url = new URL(state.settings.gasWebhookUrl);
-      url.searchParams.set('action', 'POLL_BOT_QUEUE');
-      url.searchParams.set('jobId', jobId);
-      url.searchParams.set('token', state.settings.gasSyncToken || '');
-      const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    }
-
     async function testGasHealthCheck() {
       const res = await fetch(state.settings.gasWebhookUrl, {
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
-          action: 'healthCheck',
+          action: 'ping',
           token: state.settings.gasSyncToken || ''
         })
       });
@@ -2345,14 +2516,18 @@
         : null;
 
       if (state.modal.type === 'photo' && targetCase) {
+        const photoUrl = (targetCase.meterPhotoUrls || [targetCase.meterPhotoUrl]).filter(Boolean)[0] || '';
+        const driveId = extractDriveFileId(photoUrl);
+        const photoSrc = driveId ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveId)}=w1000` : photoUrl;
         root.innerHTML = `
-          <div class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 fade-in" data-close-modal="backdrop">
+          <div class="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4 fade-in" data-close-modal="backdrop">
             <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-4 space-y-3 shadow-2xl border border-slate-200 dark:border-slate-800">
               <div class="flex items-center justify-between">
                 <h3 class="font-bold text-sm">รูปถ่ายหน้ามิเตอร์ • PEA ${escapeHtml(targetCase.peaMeter)}</h3>
                 <button type="button" data-close-modal="btn" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
               </div>
-              <img src="${targetCase.meterPhotoUrl}" alt="รูปหน้ามิเตอร์" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700" />
+              ${photoUrl ? `<img data-meter-photo data-photo-url="${escapeHtml(photoUrl)}" data-drive-id="${escapeHtml(driveId)}" src="${escapeHtml(photoSrc)}" referrerpolicy="no-referrer" alt="รูปหน้ามิเตอร์จริง" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700" />` : '<div class="p-8 text-center text-sm text-slate-500">ไม่มีรูปจริงแนบมา</div>'}
+              ${photoUrl ? `<a href="${escapeHtml(photoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">เปิดรูปต้นฉบับบน Drive ↗</a>` : ''}
               <div class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 p-3 rounded-xl space-y-1">
                 <div><strong>ผู้ใช้ไฟ:</strong> ${escapeHtml(targetCase.customerName)} (CA ${escapeHtml(targetCase.ca)})</div>
                 <div><strong>ข้อสังเกตจากภาพ:</strong> ${escapeHtml(targetCase.photoObservation || '-')}</div>
@@ -2362,7 +2537,7 @@
         `;
       } else if (state.modal.type === 'inspect' && targetCase) {
         root.innerHTML = `
-          <div class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in" data-close-modal="backdrop">
+          <div class="fixed inset-0 z-50 bg-slate-950/90 flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in" data-close-modal="backdrop">
             <form id="field-inspect-form" data-case-id="${escapeHtml(targetCase.caseId)}" class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
               <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div>
@@ -2428,7 +2603,7 @@
         }
         const d = currentSlipDraft;
         root.innerHTML = `
-          <div class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in" data-close-modal="backdrop">
+          <div class="fixed inset-0 z-50 bg-slate-950/90 flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in" data-close-modal="backdrop">
             <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
               <!-- Sticky Modal Header -->
               <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 no-print shrink-0">
@@ -2535,16 +2710,16 @@
       } else if (state.modal.type === 'addCase') {
         intakePhotos = [null, null, null];
         root.innerHTML = `
-          <div class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in" data-close-modal="backdrop">
+          <div class="fixed inset-0 z-50 bg-slate-950/90 flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in" data-close-modal="backdrop">
             <form id="add-case-form" class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col">
               <!-- Sticky Header -->
-              <div class="sticky top-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div class="sticky top-0 z-10 bg-white dark:bg-slate-900 px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded-md bg-pea-100 dark:bg-pea-900/60 text-pea-700 dark:text-pea-200 text-[10px] font-bold">AppSheet Mode</span>
-                    <h3 class="font-extrabold text-sm sm:text-base truncate">บันทึกข้อมูลหน้างาน / เพิ่มเคสมิเตอร์</h3>
+                    <span class="px-2 py-0.5 rounded-md bg-pea-100 dark:bg-pea-900/60 text-pea-700 dark:text-pea-200 text-[10px] font-bold">SCS Channel 1</span>
+                    <h3 class="font-extrabold text-sm sm:text-base truncate">บันทึกใบงานใหม่จาก SCS</h3>
                   </div>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">วางข้อความชุดเดียว • ถ่ายรูป 3 มุม (G-I) • จับ GPS • ออก PDF ใบสับเปลี่ยนทันที</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กรอกข้อมูลอ้างอิง SCS • รูปภาพจริงเท่านั้น • G-I ในชีตหลักเป็น read-only</p>
                 </div>
                 <button type="button" data-close-modal="btn" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
               </div>
@@ -2561,26 +2736,7 @@
                       <button type="button" id="intake-parse-btn" class="px-2.5 py-1 rounded-lg bg-pea-700 text-white text-[11px] font-bold">แยกข้อมูล</button>
                     </div>
                   </div>
-                  <textarea id="intake-bundle" rows="3" placeholder="วางข้อความจาก MRM / LINE เช่น&#10;หมายเลข PEA 0064882199&#10;หมายเลขผู้ใช้ไฟ (CA) 020014580099&#10;ชื่อ นายกิตติพงศ์ ใจดี&#10;ที่อยู่ 45/2 ถ.นิมมานเหมินท์ ต.สุเทพ อ.เมือง จ.เชียงใหม่" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-pea-200 dark:border-slate-700 text-xs leading-relaxed"></textarea>
-                </div>
-
-                <!-- 1.5 Live MRM 5.1 Lookup & Office Bot Queue -->
-                <div class="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2">
-                  <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <label class="text-xs font-extrabold text-indigo-800 dark:text-indigo-200 flex items-center gap-1.5">
-                      <i data-lucide="search" class="w-3.5 h-3.5"></i> ดึงข้อมูลอัตโนมัติ (ชีตปี 70 / MRM 5.1)
-                    </label>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${state.settings.gasWebhookUrl ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'}">
-                      ${state.settings.gasWebhookUrl ? 'เชื่อมต่อ GAS พร้อมใช้งาน' : 'ยังไม่ได้ตั้งค่า GAS URL'}
-                    </span>
-                  </div>
-                  <div class="flex gap-2">
-                    <input id="intake-mrm51-query" inputmode="numeric" placeholder="กรอกเลขมิเตอร์ PEA หรือ 6 หลักท้าย เพื่อดึงข้อมูล 5.1" class="flex-1 min-w-0 w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 text-xs font-mono" />
-                    <button type="button" id="intake-mrm51-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 inline-flex items-center gap-1.5 shadow-sm">
-                      <i data-lucide="radar" class="w-3.5 h-3.5"></i> ดึง 5.1
-                    </button>
-                  </div>
-                  <div id="intake-mrm51-status" class="text-[11px] text-slate-600 dark:text-slate-300 hidden"></div>
+                  <textarea id="intake-bundle" rows="3" placeholder="วางข้อความจากใบงาน SCS เช่น&#10;หมายเลข PEA 64882101&#10;CA 020014580099&#10;ชื่อผู้ใช้ไฟ&#10;หัวสาย ACHM01" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-pea-200 dark:border-slate-700 text-xs leading-relaxed"></textarea>
                 </div>
 
                 <!-- 2. Customer & Meter Identity -->
@@ -2878,6 +3034,8 @@
 
       const mapCases = state.cases.filter(c => {
         if (c.latitude === null || c.longitude === null) return false;
+        const feeder = parseFeederCode(c.feeder || c.routeCode);
+        if (state.mapFeederFilters.length && !state.mapFeederFilters.includes(feeder)) return false;
         if (state.mapShowAll) return true;
         return c.userDecision === 'FIELD_INSPECT' || c.fieldStatus === 'PINNED';
       });
@@ -2938,12 +3096,14 @@
       c.decisionBy = state.settings.operatorName || DEFAULT_SETTINGS.operatorName;
       c.decisionAt = now;
       c.updatedAt = now;
+      c.scsCodes = SCS_CODE_DEFAULTS[decision] || null;
 
       if (decision === 'DEFECTIVE') {
         c.replacementDocNo = c.replacementDocNo || `REP-${c.ca.slice(-6)}`;
         c.scsQueueStatus = c.scsQueueStatus === 'NONE' ? 'QUEUED' : c.scsQueueStatus;
         c.fieldStatus = 'NONE';
         c.pendingType = 'NONE';
+        c.approvalPdfRequested = true;
         showToast(`บันทึก "ชำรุด" และสร้างใบสับเปลี่ยน ${c.replacementDocNo} แล้ว`, 'success');
       } else if (decision === 'FIELD_INSPECT') {
         c.fieldStatus = 'PINNED';
@@ -2953,11 +3113,75 @@
         c.scsQueueStatus = 'QUEUED';
         c.fieldStatus = 'NONE';
         c.pendingType = 'NONE';
-        showToast(`บันทึก "ปกติ" และส่งเข้าคิวปิดงาน SCS แล้ว`, 'success');
+        showToast(`บันทึก "ปกติ" แล้ว — ตรวจแบบฟอร์มก่อนส่งคิวปิดงาน SCS`, 'success');
       }
 
       saveState();
+      state.activeTab = decision === 'FIELD_INSPECT' ? 'map' : 'close';
       renderApp();
+    }
+
+    async function handleScsCloseSubmit(form) {
+      const caseId = form.getAttribute('data-close-form');
+      const c = state.cases.find(item => item.caseId === caseId);
+      if (!c) throw new Error('ไม่พบรายการที่ต้องการปิด');
+      if (isScsClosed(c)) throw new Error('ใบงานนี้มีแท็ก SCS แล้ว จึงข้ามการส่งซ้ำ');
+      const fd = new FormData(form);
+      const record = {
+        caseId: c.caseId,
+        peaMeter: c.peaMeter,
+        ca: c.ca,
+        sixDigit: c.sixDigit,
+        customerName: c.customerName,
+        scsTicketId: c.scsTicketId,
+        decision: c.userDecision,
+        reading: String(fd.get('reading') || ''),
+        meterType: String(fd.get('meterType') || ''),
+        zwd: String(fd.get('zwd') || ''),
+        zwc: String(fd.get('zwc') || ''),
+        zw5: String(fd.get('zw5') || ''),
+        adjustment: String(fd.get('adjustment') || ''),
+        note: String(fd.get('note') || ''),
+        approvalPdf: fd.get('approvalPdf') === 'on',
+        requestedBy: state.settings.operatorName,
+        timestamp: formatNowBangkok()
+      };
+      c.scsCloseForm = record;
+      const response = await callGasAction('queueScsClose', { record });
+      if (response.skipped) throw new Error(response.reason || 'ระบบข้ามรายการซ้ำ');
+      c.closeQueued = true;
+      c.scsQueueStatus = 'QUEUED';
+      c.queueId = response.queueId || '';
+      c.updatedAt = formatNowBangkok();
+      state.commands.unshift({
+        commandId: response.queueId || `SCS-${Date.now()}`,
+        createdAt: c.updatedAt,
+        commandType: 'SCS_AUTO_CLOSE',
+        requestedBy: state.settings.operatorName,
+        status: 'QUEUED',
+        workerId: 'OFFICE-PC',
+        resultMessage: `เตรียมปิดงาน PEA ${c.peaMeter}; ต้องให้ผู้ปฏิบัติงานยืนยันบนระบบ SCS`
+      });
+      saveState();
+      showToast(`ส่งคิว SCS_AUTO_CLOSE แล้ว • ${c.peaMeter} จะถูกซ่อนจาก Ucube หลังบอทยืนยันปิดงานจริง`, 'success');
+      state.activeTab = 'close';
+      renderApp();
+    }
+
+    async function handleQueueNewScs() {
+      const peaMeter = normalizePeaMeter(window.prompt('กรอกหมายเลข PEA มิเตอร์เพื่อค้นหา/เปิดใบงานใหม่ใน SCS'));
+      if (!peaMeter) return;
+      const found = state.cases.find(c => normalizePeaMeter(c.peaMeter) === peaMeter);
+      if (found) {
+        state.allSearch = peaMeter;
+        state.activeTab = 'all';
+        renderApp();
+        return;
+      }
+      const response = await callGasAction('queueOpenScs', {
+        record: { peaMeter, requestedBy: state.settings.operatorName, timestamp: formatNowBangkok() }
+      });
+      showToast(`ส่งคำขอเปิดใบงาน SCS แล้ว (${response.queueId || 'คิวสำนักงาน'})`, 'success');
     }
 
     function normalizeServerCase(raw) {
@@ -2971,7 +3195,7 @@
         createdAt: String(raw.createdAt || formatNowBangkok()),
         updatedAt: String(raw.updatedAt || formatNowBangkok()),
         ca: String(raw.ca || '').trim(),
-        peaMeter: String(raw.peaMeter || '').trim(),
+        peaMeter: normalizePeaMeter(raw.peaMeter),
         sixDigit: String(raw.sixDigit || '').trim(),
         installation: String(raw.installation || '').trim(),
         customerName: String(raw.customerName || 'ไม่ระบุชื่อ').trim(),
@@ -2990,8 +3214,12 @@
         usageCurrent: cur,
         avg3m: avg3,
         meterPhotoUrl: String(raw.meterPhotoUrl || '').trim(),
-        latitude: raw.latitude !== null && raw.latitude !== '' && !isNaN(Number(raw.latitude)) ? Number(raw.latitude) : 18.7883,
-        longitude: raw.longitude !== null && raw.longitude !== '' && !isNaN(Number(raw.longitude)) ? Number(raw.longitude) : 98.9853,
+        meterPhotoUrls: Array.isArray(raw.meterPhotoUrls) ? raw.meterPhotoUrls : (() => {
+          try { const parsed = JSON.parse(String(raw.meterPhotoUrl || '')); return Array.isArray(parsed) ? parsed : (raw.meterPhotoUrl ? [raw.meterPhotoUrl] : []); }
+          catch (e) { return raw.meterPhotoUrl ? [raw.meterPhotoUrl] : []; }
+        })(),
+        latitude: raw.latitude !== null && raw.latitude !== '' && !isNaN(Number(raw.latitude)) ? Number(raw.latitude) : null,
+        longitude: raw.longitude !== null && raw.longitude !== '' && !isNaN(Number(raw.longitude)) ? Number(raw.longitude) : null,
         latLong: String(raw.latLong || '').trim(),
         aiRecommendation: String(raw.aiRecommendation || 'FIELD_INSPECT'),
         aiConfidence: Number(raw.aiConfidence || 75),
@@ -3004,6 +3232,10 @@
         replacementDocNo: String(raw.replacementDocNo || ''),
         replacementPdfUrl: String(raw.replacementPdfUrl || ''),
         scsQueueStatus: String(raw.scsQueueStatus || 'NONE'),
+        scsStatus: String(raw.scsStatus || ''),
+        sourceChannel: String(raw.sourceChannel || ''),
+        ucubeType: String(raw.ucubeType || ''),
+        daysOutstanding: Number(raw.daysOutstanding || 0),
         scsTicketId: String(raw.scsTicketId || ''),
         fieldStatus: String(raw.fieldStatus || 'NONE'),
         fieldResult: String(raw.fieldResult || ''),
@@ -3060,7 +3292,13 @@
           return { ok: false, error: errMsg };
         }
 
-        const serverCases = Array.isArray(data.cases) ? data.cases.map(normalizeServerCase) : [];
+        const serverCases = Array.isArray(data.cases)
+          ? data.cases.map(normalizeServerCase).filter(c =>
+            c.sourceChannel === 'SCS_CH1_EXCEL' ||
+            c.finalSource === 'SCS_CH1_EXCEL' ||
+            c.sourceChannel === 'UCUBE' ||
+            c.finalSource === 'UCUBE_IMPORT')
+          : [];
         const serverCommands = Array.isArray(data.commands) ? data.commands : [];
 
         // Count newly added cases compared to current non-demo cases
@@ -3144,7 +3382,6 @@
     async function handleDispatchCommand(commandType) {
       const now = formatNowBangkok();
       const labels = {
-        PULL_MRM_IM01: { worker: 'MRM-IM01-BOT', msg: 'ส่งคำสั่งดึงรายงาน IM01 (06/07/09) เข้าคิว AgentCommands แล้ว' },
         PULL_UCUBE_REPORTS: { worker: 'UCUBE-7D-BOT', msg: 'ส่งคำสั่งดึงรายงาน UCUBE 7 วัน (05/M2/M4) เข้าคิว AgentCommands แล้ว' },
         RUN_SCS_PREPARE: { worker: 'SCS-AUTO-BOT', msg: 'ส่งคำสั่งเตรียมคิวเปิด-ปิดใบสั่งงาน SCS เข้าคิว AgentCommands แล้ว' },
         SYNC_APPSHEET: { worker: 'GAS-BRIDGE', msg: 'ซิงก์ผลตรวจ AppSheet เข้าสู่ Google Sheets เรียบร้อยแล้ว' }
@@ -3241,99 +3478,122 @@
       renderApp();
     }
 
-    function handleImportFile(file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const text = String(reader.result || '').trim();
-          let imported = [];
-          if (file.name.toLowerCase().endsWith('.json')) {
-            const parsed = JSON.parse(text);
-            imported = Array.isArray(parsed) ? parsed : (parsed.cases || []);
+    async function handleImportFile(file) {
+      try {
+        if (!window.XLSX) throw new Error('ไม่สามารถโหลดตัวอ่าน Excel ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
+        const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true, raw: false });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false });
+        if (!rows.length) throw new Error('ไฟล์ไม่มีแถวข้อมูล');
+        const aliases = {
+          pea: ['PEA', 'PEA มิเตอร์', 'หมายเลข PEA มิเตอร์', 'เลขมิเตอร์', 'หมายเลขมิเตอร์', 'Meter No', 'Meter Number', 'PEAMeter'],
+          ca: ['CA', 'รหัส CA', 'หมายเลขผู้ใช้ไฟ', 'เลขที่ผู้ใช้ไฟ'],
+          six: ['รหัส 6 หลัก', 'เลข 6 หลัก', 'SixDigit', 'Six Digit'],
+          customer: ['ชื่อผู้ใช้ไฟ', 'ข้อมูลผู้ใช้ไฟ', 'ชื่อลูกค้า', 'Customer Name', 'CustomerName'],
+          address: ['ที่อยู่', 'Address'],
+          feeder: ['หัวสาย', 'Feeder', 'MRU', 'สายจดหน่วย'],
+          reason: ['สาเหตุ', 'สาเหตุปัญหา', 'สถานะปัญหา', 'Reported Reason', 'Reason'],
+          anomaly: ['รหัสผิดปกติ', 'Anomaly Code', 'AnomalyCode'],
+          months: ['จำนวนเดือน', 'เดือนผิดปกติ', 'Anomaly Months', 'AnomalyMonths'],
+          reading: ['หน่วยอ่านล่าสุด', 'หน่วยปัจจุบัน', 'หน่วย', 'kWh', 'Reading'],
+          ticket: ['เลขที่ใบงาน', 'Ticket', 'Ticket ID', 'TicketID', 'Work Order'],
+          received: ['วันที่รับงาน', 'วันที่เปิดใบงาน', 'Created At', 'CreatedAt'],
+          image1: ['รูปภาพ 1', 'รูปถ่าย 1', 'Image 1', 'Image1', 'G'],
+          image2: ['รูปภาพ 2', 'รูปถ่าย 2', 'Image 2', 'Image2', 'H'],
+          image3: ['รูปภาพ 3', 'รูปถ่าย 3', 'Image 3', 'Image3', 'I'],
+          latitude: ['Latitude', 'ละติจูด'],
+          longitude: ['Longitude', 'ลองจิจูด'],
+          status: ['สถานะ', 'สถานะใบงาน', 'Status', 'Work Status']
+        };
+        const keyNorm = s => String(s || '').toLowerCase().replace(/[\s_\-().]/g, '');
+        const read = (row, field) => {
+          const wanted = aliases[field].map(keyNorm);
+          const found = Object.keys(row).find(key => wanted.includes(keyNorm(key)));
+          return found ? String(row[found] ?? '').trim() : '';
+        };
+        const existing = new Map(state.cases.map(c => [normalizePeaMeter(c.peaMeter), c]));
+        let added = 0, duplicates = 0;
+        const now = formatNowBangkok();
+        const gasRows = [];
+        rows.forEach((item, index) => {
+          const peaMeter = normalizePeaMeter(read(item, 'pea'));
+          if (!peaMeter) return;
+          const existingCase = existing.get(peaMeter);
+          const code = ['05', '06', '07', '09'].includes(read(item, 'anomaly')) ? read(item, 'anomaly') : '05';
+          const photoUrls = ['image1', 'image2', 'image3'].map(key => read(item, key)).filter(Boolean);
+          const rawCoord = String(read(item, 'latitude') || '').trim();
+          const caseData = {
+            caseId: existingCase?.caseId || `SCS-${peaMeter}-${Date.now()}-${index}`,
+            createdAt: existingCase?.createdAt || read(item, 'received') || now,
+            updatedAt: now,
+            sourceChannel: 'SCS_CH1_EXCEL',
+            scsTicketId: read(item, 'ticket') || existingCase?.scsTicketId || '',
+            scsStatus: read(item, 'status') || existingCase?.scsStatus || '',
+            ca: read(item, 'ca') || existingCase?.ca || '',
+            peaMeter,
+            sixDigit: read(item, 'six') || existingCase?.sixDigit || '',
+            installation: existingCase?.installation || '',
+            customerName: read(item, 'customer') || existingCase?.customerName || '',
+            address: read(item, 'address') || existingCase?.address || '',
+            routeCode: read(item, 'feeder') || existingCase?.routeCode || '',
+            feeder: read(item, 'feeder') || existingCase?.feeder || '',
+            meterBrand: existingCase?.meterBrand || '',
+            ampSize: existingCase?.ampSize || '',
+            phaseWireVolt: existingCase?.phaseWireVolt || '',
+            anomalyCode: code,
+            anomalyMonths: Number(read(item, 'months')) || Number(existingCase?.anomalyMonths) || 1,
+            reportedReason: read(item, 'reason') || existingCase?.reportedReason || 'นำเข้าจากใบงาน SCS ช่องที่ 1',
+            usageM3: existingCase?.usageM3 || 0,
+            usageM2: existingCase?.usageM2 || 0,
+            usageM1: existingCase?.usageM1 || 0,
+            usageCurrent: Number(read(item, 'reading')) || 0,
+            meterPhotoUrl: photoUrls[0] || existingCase?.meterPhotoUrl || '',
+            meterPhotoUrls: photoUrls.length ? photoUrls : (existingCase?.meterPhotoUrls || []),
+            photoObservation: '',
+            latitude: Number(read(item, 'latitude')) || existingCase?.latitude || null,
+            longitude: Number(read(item, 'longitude')) || existingCase?.longitude || null,
+            userDecision: existingCase?.userDecision || 'PENDING',
+            decisionBy: existingCase?.decisionBy || '',
+            decisionAt: existingCase?.decisionAt || '',
+            decisionNote: existingCase?.decisionNote || '',
+            replacementDocNo: existingCase?.replacementDocNo || '',
+            replacementPdfUrl: existingCase?.replacementPdfUrl || '',
+            scsQueueStatus: existingCase?.scsQueueStatus || 'NONE',
+            fieldStatus: existingCase?.fieldStatus || 'NONE',
+            fieldResult: existingCase?.fieldResult || '',
+            fieldReading: existingCase?.fieldReading || null,
+            fieldSealIntact: true,
+            fieldNote: '',
+            fieldPhotoUrl: '',
+            finalSource: 'SCS_CH1_EXCEL'
+          };
+          if (existingCase) {
+            Object.assign(existingCase, caseData);
+            duplicates++;
           } else {
-            const lines = text.split(/\r?\n/).filter(Boolean);
-            const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-            for (let i = 1; i < lines.length; i++) {
-              const cols = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
-              const row = {};
-              headers.forEach((h, idx) => { row[h] = cols[idx] || ''; });
-              if (row.ca || row.peaMeter) {
-                imported.push(row);
-              }
-            }
-          }
-
-          const existingPeas = new Set(state.cases.map(c => c.peaMeter));
-          let added = 0;
-          imported.forEach((item, idx) => {
-            const pea = String(item.peaMeter || item.pea || '').trim();
-            if (!pea || existingPeas.has(pea)) return;
-            existingPeas.add(pea);
-            const code = ['05', '06', '07', '09'].includes(String(item.anomalyCode)) ? String(item.anomalyCode) : '06';
-            state.cases.unshift(buildCase({
-              caseId: `IMP-${Date.now()}-${idx}`,
-              createdAt: formatNowBangkok(),
-              updatedAt: formatNowBangkok(),
-              ca: String(item.ca || `020099900${idx}`),
-              installation: String(item.installation || '-'),
-              customerName: String(item.customerName || `ผู้ใช้ไฟนำเข้า #${idx + 1}`),
-              address: String(item.address || 'กฟจ.เชียงใหม่'),
-              routeCode: String(item.routeCode || item.feeder || 'ACHM01'),
-              feeder: String(item.feeder || item.routeCode || 'ACHM01'),
-              peaMeter: pea,
-              sixDigit: pea.slice(-6),
-              meterBrand: String(item.meterBrand || 'PEA METER'),
-              ampSize: String(item.ampSize || '15(45)A'),
-              phaseWireVolt: String(item.phaseWireVolt || '1P 2W 220V'),
-              anomalyCode: code,
-              anomalyMonths: Number(item.anomalyMonths) || 2,
-              slaDueDate: '2026-12-20',
-              baseboardWorkType: '',
-              reportedReason: String(item.reportedReason || 'นำเข้าจากไฟล์ IM01'),
-              usageM3: Number(item.usageM3) || 400,
-              usageM2: Number(item.usageM2) || 420,
-              usageM1: Number(item.usageM1) || 410,
-              usageCurrent: Number(item.usageCurrent) || 0,
-              meterPhotoUrl: makeMeterSvgDataUrl({
-                peaNo: pea,
-                reading: String(item.usageCurrent || '00000') + ' kWh',
-                statusText: `นำเข้าจากไฟล์ (รหัส ${code})`,
-                bg: '#f8fafc',
-                lcdBg: '#1e293b',
-                lcdColor: '#38bdf8'
-              }),
-              photoObservation: 'นำเข้าจากไฟล์ IM01',
-              latitude: Number(item.latitude) || 18.7961,
-              longitude: Number(item.longitude) || 98.9817,
-              userDecision: 'PENDING',
-              decisionBy: '',
-              decisionAt: '',
-              decisionNote: '',
-              replacementDocNo: '',
-              replacementPdfUrl: '',
-              scsQueueStatus: 'NONE',
-              scsTicketId: `SCS70-IMP${idx + 1}`,
-              fieldStatus: 'NONE',
-              fieldResult: '',
-              fieldReading: null,
-              fieldSealIntact: true,
-              fieldNote: '',
-              fieldPhotoUrl: '',
-              fieldInspectedBy: '',
-              fieldInspectedAt: '',
-              finalSource: 'FILE_IMPORT'
-            }));
+            const built = buildCase(caseData);
+            state.cases.unshift(built);
+            existing.set(peaMeter, built);
             added++;
-          });
-
-          saveState();
-          showToast(added > 0 ? `นำเข้าสำเร็จ ${added} เคส (คัดซ้ำอัตโนมัติแล้ว)` : 'ไม่พบเคสใหม่ (เลขมิเตอร์อาจซ้ำกับในระบบ)', added > 0 ? 'success' : 'warning');
-          renderApp();
-        } catch (err) {
-          showToast('ไม่สามารถอ่านไฟล์ได้ กรุณาตรวจสอบรูปแบบ CSV หรือ JSON', 'error');
+          }
+          gasRows.push(caseData);
+        });
+        if (!gasRows.length) throw new Error('ไม่พบคอลัมน์เลข PEA มิเตอร์ในไฟล์ SCS');
+        saveState();
+        state.activeTab = 'all';
+        renderApp();
+        showToast(`นำเข้า SCS แล้ว ${added} รายการใหม่ • อัปเดตซ้ำ ${duplicates} รายการ`, 'success');
+        if (state.settings.gasWebhookUrl && state.settings.gasSyncToken) {
+          try {
+            await callGasAction('importScsExcel', { records: gasRows });
+            showToast('ซิงก์ใบงาน SCS เข้ Google Sheets แล้ว', 'success');
+          } catch (error) {
+            showToast(`นำเข้าในเครื่องแล้ว แต่ซิงก์ GAS ไม่สำเร็จ: ${error.message}`, 'warning');
+          }
         }
-      };
-      reader.readAsText(file);
+      } catch (error) {
+        showToast(`นำเข้าไฟล์ไม่ได้: ${error.message}`, 'error');
+      }
     }
 
     function exportFile(type) {
@@ -3369,6 +3629,7 @@
           if (el.getAttribute('data-close-modal') === 'backdrop' && e.target !== el) return;
           state.modal = null;
           renderModal();
+          bindPhotoFallbacks();
         });
       });
 
@@ -3471,124 +3732,6 @@
 
         document.getElementById('intake-parse-btn')?.addEventListener('click', runBundleParse);
 
-        // Live MRM 5.1 Lookup (Sheets -> Office Bot Queue -> Local fallback)
-        const mrmBtn = document.getElementById('intake-mrm51-btn');
-        const mrmQueryInp = document.getElementById('intake-mrm51-query');
-        const mrmStatusEl = document.getElementById('intake-mrm51-status');
-
-        const setMrmStatus = (msg, tone = 'info') => {
-          if (!mrmStatusEl) return;
-          mrmStatusEl.classList.remove('hidden', 'text-emerald-700', 'text-rose-600', 'text-amber-700', 'text-indigo-700', 'dark:text-emerald-300', 'dark:text-rose-300', 'dark:text-amber-300', 'dark:text-indigo-300');
-          const toneMap = {
-            success: ['text-emerald-700', 'dark:text-emerald-300'],
-            error: ['text-rose-600', 'dark:text-rose-300'],
-            warning: ['text-amber-700', 'dark:text-amber-300'],
-            info: ['text-indigo-700', 'dark:text-indigo-300']
-          };
-          mrmStatusEl.classList.add(...(toneMap[tone] || toneMap.info));
-          mrmStatusEl.textContent = msg;
-        };
-
-        const fillFromMrmRecord = (rec) => {
-          if (!rec) return;
-          setField('ca', rec.ca);
-          setField('peaMeter', rec.peaMeter || rec.pea);
-          setField('sixDigit', rec.sixDigit || ((rec.peaMeter || '').length >= 6 ? String(rec.peaMeter).slice(-6) : ''));
-          setField('installation', rec.installation);
-          setField('customerName', rec.customerName);
-          setField('address', rec.address);
-          if (rec.latitude && rec.longitude) {
-            setField('latlong', `${rec.latitude}, ${rec.longitude}`);
-          } else if (rec.latLong) {
-            setField('latlong', rec.latLong);
-          }
-          if (rec.ampSize) setField('ampSize', rec.ampSize);
-          if (rec.usageCurrent !== undefined && rec.usageCurrent !== '') setField('usageCurrent', rec.usageCurrent);
-        };
-
-        if (mrmBtn) {
-          mrmBtn.addEventListener('click', async () => {
-            const pea = String((mrmQueryInp?.value || addForm.querySelector('[name="peaMeter"]')?.value || '')).replace(/\s+/g, '').trim();
-            if (!pea) {
-              setMrmStatus('กรุณากรอกเลขมิเตอร์ PEA หรือ 6 หลักท้ายก่อนกดดึง 5.1', 'warning');
-              return;
-            }
-            if (mrmQueryInp) mrmQueryInp.value = pea;
-
-            // 1) Local quick check if GAS URL is not configured
-            if (!state.settings.gasWebhookUrl) {
-              const localHit = state.cases.find(c =>
-                (c.peaMeter && (c.peaMeter === pea || c.peaMeter.endsWith(pea))) ||
-                (c.sixDigit && c.sixDigit === pea)
-              );
-              if (localHit) {
-                fillFromMrmRecord(localHit);
-                setMrmStatus('พบข้อมูลในแคชเครื่อง (โหมดออฟไลน์) เติมลงฟอร์มแล้ว — หากต้องการดึง 5.1 สด กรุณาตั้งค่า GAS Web App URL และ SYNC_API_TOKEN ในแท็บ "ตั้งค่า"', 'success');
-                showToast('ดึงข้อมูลจากแคชเครื่องสำเร็จ', 'success');
-              } else {
-                setMrmStatus('ยังไม่สามารถเชื่อมต่อ MRM 5.1 ได้: กรุณาไปที่แท็บ "ตั้งค่า" เพื่อกรอก GAS Web App URL (/exec) และ SYNC_API_TOKEN ก่อน', 'error');
-                showToast('กรุณาตั้งค่า GAS Web App URL และ SYNC_API_TOKEN ก่อน', 'warning');
-              }
-              return;
-            }
-
-            mrmBtn.disabled = true;
-            setMrmStatus('กำลังค้นหาข้อมูลใน Google Sheets (AgentCases / ข้อมูลมิเตอร์ / IM01)...', 'info');
-            try {
-              const lookupRes = await lookupPeaViaGas(pea);
-              if (!lookupRes.ok) {
-                const errMsg = lookupRes.error === 'Unauthorized'
-                  ? 'SYNC_API_TOKEN ไม่ตรงกับฝั่ง Apps Script กรุณาตรวจสอบในแท็บ "ตั้งค่า"'
-                  : (lookupRes.error || 'เชื่อมต่อ GAS ไม่สำเร็จ');
-                setMrmStatus('เชื่อมต่อ 5.1 ไม่สำเร็จ: ' + errMsg, 'error');
-                showToast(errMsg, 'error');
-                return;
-              }
-              if (lookupRes.found && lookupRes.record) {
-                fillFromMrmRecord(lookupRes.record);
-                setMrmStatus(`พบข้อมูลในชีต (${lookupRes.source || 'Sheets'}) และเติมลงฟอร์มเรียบร้อยแล้ว`, 'success');
-                showToast('ดึงข้อมูลผู้ใช้ไฟสำเร็จ', 'success');
-                return;
-              }
-
-              // 2) Not found in Sheets -> enqueue QUEUE_MRM_5_1 for Office PC MRM Bot
-              setMrmStatus('ไม่พบในชีต — กำลังส่งคิว QUEUE_MRM_5_1 ไปยังเครื่องสำนักงาน (Office Agent)...', 'info');
-              const qRes = await queueMrm51ViaGas(pea);
-              if (!qRes.ok || !qRes.jobId) {
-                setMrmStatus('ส่งคิว 5.1 ไม่สำเร็จ: ' + (qRes.error || 'Unknown error'), 'error');
-                return;
-              }
-
-              setMrmStatus(`ส่งคิว ${qRes.jobId} แล้ว กำลังรอเครื่องสำนักงานดึงหน้า 5.1 (สูงสุด 45 วินาที)...`, 'info');
-              let done = false;
-              for (let attempt = 1; attempt <= 15; attempt++) {
-                await new Promise(r => setTimeout(r, 3000));
-                const pRes = await pollMrm51ViaGas(qRes.jobId);
-                if (pRes.status === 'DONE' && pRes.record) {
-                  fillFromMrmRecord(pRes.record);
-                  setMrmStatus('ดึงข้อมูลสดจาก MRM 5.1 สำเร็จและเติมลงฟอร์มแล้ว!', 'success');
-                  showToast('ดึงข้อมูล MRM 5.1 สำเร็จ', 'success');
-                  done = true;
-                  break;
-                }
-                if (pRes.status === 'FAILED' || pRes.status === 'ERROR') {
-                  setMrmStatus('บอทสำนักงานแจ้งข้อผิดพลาด: ' + (pRes.message || 'ไม่พบข้อมูล'), 'error');
-                  done = true;
-                  break;
-                }
-                setMrmStatus(`รอผลจากบอทสำนักงาน (${attempt * 3}/45 วิ) — สถานะ: ${pRes.status}`, 'info');
-              }
-              if (!done) {
-                setMrmStatus(`ส่งคิว ${qRes.jobId} ลงแท็บ AgentCommands แล้ว แต่เครื่องสำนักงานยังไม่ตอบกลับภายใน 45 วิ (กรุณาตรวจว่าเปิดสคริปต์ Office Agent บนคอมสำนักงานอยู่หรือไม่)`, 'warning');
-              }
-            } catch (err) {
-              setMrmStatus('ไม่สามารถเชื่อมต่อ GAS ได้: ' + (err.message || err) + ' (ตรวจสอบ GAS URL, การ Deploy เป็น Anyone และสิทธิ์เครือข่าย)', 'error');
-              showToast('เชื่อมต่อ GAS ไม่สำเร็จ', 'error');
-            } finally {
-              mrmBtn.disabled = false;
-            }
-          });
-        }
         document.getElementById('intake-bundle')?.addEventListener('paste', () => setTimeout(runBundleParse, 60));
         document.getElementById('intake-sample-btn')?.addEventListener('click', () => {
           const box = document.getElementById('intake-bundle');
@@ -3835,6 +3978,45 @@
           if (f) handleImportFile(f);
         });
       }
+      const allSearch = document.getElementById('all-search-input');
+      if (allSearch) allSearch.addEventListener('input', event => {
+        state.allSearch = event.target.value;
+        renderContentOnly();
+      });
+      document.querySelectorAll('[data-open-review]').forEach(button => button.addEventListener('click', () => {
+        state.filters.search = '';
+        state.activeTab = 'review';
+        renderApp();
+      }));
+      const openScsNew = document.getElementById('btn-open-scs-new');
+      if (openScsNew) openScsNew.addEventListener('click', () => handleQueueNewScs().catch(error => showToast(error.message, 'error')));
+      const exportCasesJson = document.getElementById('btn-export-cases-json');
+      if (exportCasesJson) exportCasesJson.addEventListener('click', () => exportFile('json'));
+      document.querySelectorAll('[data-close-form]').forEach(form => form.addEventListener('submit', event => {
+        event.preventDefault();
+        const submit = form.querySelector('button[type="submit"]');
+        if (submit) submit.disabled = true;
+        handleScsCloseSubmit(form).catch(error => {
+          showToast(`ส่งคิวปิดงานไม่สำเร็จ: ${error.message}`, 'error');
+          if (submit) submit.disabled = false;
+        });
+      }));
+      document.querySelectorAll('[data-ucube-code]').forEach(button => button.addEventListener('click', () => {
+        state.ucubeCodeFilter = button.getAttribute('data-ucube-code');
+        renderApp();
+      }));
+      document.querySelectorAll('[data-map-feeder]').forEach(input => input.addEventListener('change', () => {
+        const feeder = input.getAttribute('data-map-feeder');
+        state.mapFeederFilters = input.checked
+          ? Array.from(new Set([...state.mapFeederFilters, feeder]))
+          : state.mapFeederFilters.filter(value => value !== feeder);
+        renderApp();
+      }));
+      const clearMapFeeders = document.querySelector('[data-map-feeder-clear]');
+      if (clearMapFeeders) clearMapFeeders.addEventListener('click', () => {
+        state.mapFeederFilters = [];
+        renderApp();
+      });
 
       // Review filters
       const searchInput = document.getElementById('review-search-input');
@@ -3851,6 +4033,11 @@
           renderApp();
         });
       }
+      const reasonSel = document.getElementById('review-reason-select');
+      if (reasonSel) reasonSel.addEventListener('change', event => {
+        state.reasonFilter = event.target.value;
+        renderApp();
+      });
       const decSel = document.getElementById('review-decision-select');
       if (decSel) {
         decSel.addEventListener('change', (e) => {
@@ -3869,6 +4056,7 @@
         if (el) {
           el.addEventListener('click', () => {
             state.filters = { search: '', anomalyCode: 'ALL', feeder: 'ALL', decision: 'ALL' };
+            state.reasonFilter = 'ALL';
             renderApp();
           });
         }
@@ -4079,13 +4267,19 @@
             geminiApiKey: String(fd.get('geminiApiKey') || '').trim(),
             geminiModel: String(fd.get('geminiModel') || 'gemini-2.5-flash'),
             appSheetUrl: String(fd.get('appSheetUrl') || '').trim(),
-            autoSyncOnLoad: fd.get('autoSyncOnLoad') === 'on'
+            autoSyncOnLoad: fd.get('autoSyncOnLoad') === 'on',
+            aiSkills: Object.fromEntries(AI_SKILLS.map(skill => [skill, fd.getAll('aiSkill').includes(skill)]))
           };
           saveState();
           showToast('บันทึกการตั้งค่าลงอุปกรณ์เรียบร้อย', 'success');
           renderApp();
         });
       }
+      const openSettings = document.getElementById('btn-open-settings');
+      if (openSettings) openSettings.addEventListener('click', () => {
+        state.activeTab = 'settings';
+        renderApp();
+      });
       const testGasBtn = document.getElementById('btn-test-gas');
       if (testGasBtn) {
         testGasBtn.addEventListener('click', async () => {
@@ -4171,8 +4365,8 @@
       const resetBtn = document.getElementById('btn-reset-demo');
       if (resetBtn) {
         resetBtn.addEventListener('click', () => {
-          state.cases = createInitialDemoCases();
-          state.commands = createInitialCommands();
+          state.cases = [];
+          state.commands = [];
           state.filters = { search: '', anomalyCode: 'ALL', feeder: 'ALL', decision: 'ALL' };
           saveState();
           showToast('รีเซ็ตข้อมูลตัวอย่าง 5 เคสเรียบร้อย', 'success');
@@ -4189,14 +4383,18 @@
       const cursorPos = wasSearch ? activeEl.selectionStart : null;
 
       if (state.activeTab === 'agent') container.innerHTML = renderAgentTab();
+      else if (state.activeTab === 'all') container.innerHTML = renderAllJobsTab();
       else if (state.activeTab === 'review') container.innerHTML = renderReviewTab();
       else if (state.activeTab === 'backlog') container.innerHTML = renderBacklogTab();
       else if (state.activeTab === 'map') container.innerHTML = renderMapTab();
+      else if (state.activeTab === 'close') container.innerHTML = renderCloseTab();
+      else if (state.activeTab === 'ucube') container.innerHTML = renderUcubeTab();
       else if (state.activeTab === 'ops') container.innerHTML = renderOpsTab();
       else if (state.activeTab === 'settings') container.innerHTML = renderSettingsTab();
 
       if (window.lucide) window.lucide.createIcons();
       bindEvents();
+      bindPhotoFallbacks();
 
       if (wasSearch) {
         const input = document.getElementById('review-search-input');

@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 
-echo กำลังติดตั้ง PEA Meter Data 70 Office Bot v3.5
+echo กำลังติดตั้ง PEA Meter Data 70 Office Bot v4.0
 python -m venv .venv
 if errorlevel 1 (
   echo ไม่พบ Python หรือสร้าง Virtual Environment ไม่สำเร็จ

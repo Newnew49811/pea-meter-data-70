@@ -368,6 +368,34 @@ function doPost(e) {
       return jsonResponse_({ ok: false, error: 'Unauthorized' });
     }
 
+    if (body.action === 'ping') {
+      return jsonResponse_({ ok: true, app: 'PEA Meter Data 70', version: '4.0', serverTime: nowBangkok_() });
+    }
+
+    if (body.action === 'get_image_base64') {
+      return jsonResponse_(getMeterImageBase64_(body));
+    }
+
+    if (body.action === 'importScsExcel') {
+      return jsonResponse_(importScsExcelRecords_(Array.isArray(body.records) ? body.records : []));
+    }
+
+    if (body.action === 'queueScsClose') {
+      return jsonResponse_(queueScsBotCommand_(body.record || {}, 'SCS_AUTO_CLOSE'));
+    }
+
+    if (body.action === 'queueOpenScs') {
+      return jsonResponse_(queueScsBotCommand_(body.record || {}, 'SCS_OPEN_NEW'));
+    }
+
+    if (body.action === 'pollBotQueue') {
+      return jsonResponse_(pollBotQueue_());
+    }
+
+    if (body.action === 'updateBotQueueStatus') {
+      return jsonResponse_(updateBotQueueStatus_(body));
+    }
+
     if (body.action === 'healthCheck') {
       return jsonResponse_(getSystemHealthStatus_());
     }
@@ -398,10 +426,6 @@ function doPost(e) {
 
     if (body.action === 'listAgentCases') {
       return jsonResponse_(listAgentCases_(body.filters || {}));
-    }
-
-    if (body.action === 'syncMasterSheet') {
-      return jsonResponse_(syncMasterSheetToAgentCases_());
     }
 
     if (body.action === 'upsertAgentCases') {
@@ -898,4 +922,308 @@ function removeAllTriggers() {
   triggers.forEach(function (t) {
     ScriptApp.deleteTrigger(t);
   });
+}
+
+function importScsExcelRecords_(records) {
+  if (!records.length) return { ok: true, inserted: 0, updated: 0 };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const masterPhotos = getMasterMeterPhotosByPea_();
+    const normalized = records.map(function (record) {
+      const item = Object.assign({}, record);
+      item.peaMeter = String(item.peaMeter || '').trim().replace(/^00+/, '');
+      item.ca = String(item.ca || '').trim();
+      item.sixDigit = String(item.sixDigit || '').trim();
+      item.finalSource = 'SCS_CH1_EXCEL';
+      item.sourceChannel = 'SCS_CH1_EXCEL';
+      const importedPhotos = Array.isArray(item.meterPhotoUrls)
+        ? item.meterPhotoUrls.filter(Boolean)
+        : (item.meterPhotoUrl ? [item.meterPhotoUrl] : []);
+      const sheetPhotos = masterPhotos[item.peaMeter] || [];
+      item.meterPhotoUrls = Array.from(new Set(importedPhotos.concat(sheetPhotos).map(resolveAppSheetPhotoUrl_)));
+      item.meterPhotoUrl = JSON.stringify(item.meterPhotoUrls);
+      return item;
+    }).filter(function (record) { return record.peaMeter; });
+    const result = upsertAgentCases_(normalized);
+    return Object.assign({ ok: true, source: 'SCS_CH1_EXCEL' }, result);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getMasterMeterPhotosByPea_() {
+  const ss = getSpreadsheet_();
+  const sheet = ss.getSheetByName('ข้อมูลมิเตอร์ งานปี 70 (ใหม่)') ||
+    ss.getSheetByName('ข้อมูลมิเตอร์');
+  const photosByPea = {};
+  if (!sheet || sheet.getLastRow() < 2) return photosByPea;
+
+  const rowCount = sheet.getLastRow() - 1;
+  const peaValues = sheet.getRange(2, 1, rowCount, 1).getDisplayValues();
+  const photoRange = sheet.getRange(2, 7, rowCount, 3);
+  const photoValues = photoRange.getDisplayValues();
+  const photoFormulas = photoRange.getFormulas();
+  for (let i = 0; i < rowCount; i++) {
+    const peaMeter = String(peaValues[i][0] || '').trim().replace(/^00+/, '');
+    if (!peaMeter) continue;
+    const photos = [0, 1, 2].map(function (col) {
+      const displayed = String(photoValues[i][col] || '').trim();
+      const formula = String((photoFormulas[i] || [])[col] || '');
+      const formulaUrl = formula.match(/https?:\/\/[^"')]+/i);
+      const image = displayed || (formulaUrl ? formulaUrl[0] : '');
+      return image ? resolveAppSheetPhotoUrl_(image) : '';
+    }).filter(Boolean);
+    if (photos.length) photosByPea[peaMeter] = photos;
+  }
+  return photosByPea;
+}
+
+function resolveAppSheetPhotoUrl_(value) {
+  const text = String(value || '').trim();
+  if (!text || /^(https?:|data:)/i.test(text) || extractDriveFileId_(text)) return text;
+  const folderId = getProp_('METER_PHOTO_FOLDER_ID', getProp_('PHOTO_FOLDER_ID', ''));
+  if (!folderId) return text;
+  const fileName = text.split(/[\\/]/).pop();
+  const files = DriveApp.getFolderById(folderId).getFilesByName(fileName);
+  return files.hasNext()
+    ? 'https://drive.google.com/file/d/' + files.next().getId() + '/view'
+    : text;
+}
+
+function queueScsBotCommand_(record, command) {
+  const peaMeter = String(record.peaMeter || '').trim().replace(/^00+/, '');
+  if (!peaMeter) return { ok: false, error: 'ต้องระบุหมายเลข PEA มิเตอร์' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = getSpreadsheet_();
+    const master = ss.getSheetByName('ข้อมูลมิเตอร์ งานปี 70 (ใหม่)') ||
+      ss.getSheetByName('ข้อมูลมิเตอร์');
+    if (command === 'SCS_AUTO_CLOSE' && master && master.getLastRow() > 1) {
+      const last = master.getLastRow();
+      const peaValues = master.getRange(2, 1, last - 1, 1).getDisplayValues();
+      const statusValues = master.getRange(2, 14, last - 1, 1).getDisplayValues();
+      for (let i = 0; i < peaValues.length; i++) {
+        if (String(peaValues[i][0] || '').trim().replace(/^00+/, '') === peaMeter &&
+            String(statusValues[i][0] || '').indexOf('[SCS:') !== -1) {
+          return { ok: true, skipped: true, reason: 'รายการนี้มีแท็ก SCS แล้ว' };
+        }
+      }
+    }
+
+    const agentSheet = getSpreadsheet_().getSheetByName(MOBILE_AGENT_CONFIG.CASES_SHEET_NAME);
+    if (command === 'SCS_AUTO_CLOSE' && agentSheet && agentSheet.getLastRow() > 1) {
+      const agentRows = agentSheet.getRange(2, 1, agentSheet.getLastRow() - 1, AGENT_CASES_HEADERS.length).getValues();
+      const caseId = String(record.caseId || '');
+      for (let i = 0; i < agentRows.length; i++) {
+        const row = agentRows[i];
+        if ((caseId && String(row[0] || '') === caseId) ||
+            String(row[4] || '').replace(/^00+/, '') === peaMeter) {
+          if (String(row[35] || '').toUpperCase() === 'CLOSED') {
+            return { ok: true, skipped: true, reason: 'รายการนี้ปิดงานใน AgentCases แล้ว' };
+          }
+          const now = nowBangkok_();
+          const decision = String(record.decision || row[29] || 'NORMAL');
+          const replacementNo = decision === 'DEFECTIVE'
+            ? String(row[33] || 'REP-' + peaMeter.slice(-6))
+            : String(row[33] || '');
+          agentSheet.getRange(i + 2, 30, 1, 8).setValues([[
+            decision,
+            String(record.requestedBy || row[30] || ''),
+            now,
+            String(record.note || row[32] || ''),
+            replacementNo,
+            String(row[34] || ''),
+            'QUEUED',
+            String(record.scsTicketId || row[36] || '')
+          ]]);
+          break;
+        }
+      }
+    }
+
+    const sheet = ss.getSheetByName('BotQueue') || ss.insertSheet('BotQueue');
+    const required = ['CreatedAt', 'Command', 'Argument', 'ChatId', 'Status', 'CompletedAt'];
+    let lastCol = Math.max(sheet.getLastColumn(), required.length);
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, required.length).setValues([required]);
+      lastCol = required.length;
+    }
+    let headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+    const index = {};
+    headers.forEach(function (header, col) {
+      if (header) index[String(header).trim().toLowerCase()] = col;
+    });
+    required.forEach(function (header) {
+      const key = header.toLowerCase();
+      if (index[key] === undefined) {
+        lastCol++;
+        sheet.getRange(1, lastCol).setValue(header);
+        index[key] = lastCol - 1;
+      }
+    });
+    headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+
+    if (command === 'SCS_AUTO_CLOSE' && sheet.getLastRow() > 1) {
+      const argsCol = index.argument + 1;
+      const commandCol = index.command + 1;
+      const statusCol = index.status + 1;
+      const count = sheet.getLastRow() - 1;
+      const commands = sheet.getRange(2, commandCol, count, 1).getDisplayValues();
+      const arguments_ = sheet.getRange(2, argsCol, count, 1).getDisplayValues();
+      const statuses = sheet.getRange(2, statusCol, count, 1).getDisplayValues();
+      for (let i = 0; i < count; i++) {
+        if (commands[i][0] === command && statuses[i][0] !== 'DONE' &&
+            String(arguments_[i][0] || '').indexOf('"peaMeter":"' + peaMeter + '"') !== -1) {
+          return { ok: true, queued: true, duplicate: true, peaMeter: peaMeter };
+        }
+      }
+    }
+
+    const queueId = 'SCSQ-' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyyMMdd-HHmmss') +
+      '-' + Math.floor(Math.random() * 9000 + 1000);
+    const payload = Object.assign({}, record, { peaMeter: peaMeter, queueId: queueId });
+    const row = new Array(lastCol).fill('');
+    row[index.createdat] = nowBangkok_();
+    row[index.command] = command;
+    row[index.argument] = JSON.stringify(payload);
+    row[index.status] = 'QUEUED';
+    const nextRow = sheet.getLastRow() + 1;
+    sheet.getRange(nextRow, index.argument + 1).setNumberFormat('@');
+    sheet.getRange(nextRow, 1, 1, row.length).setValues([row]);
+    return { ok: true, queued: true, queueId: queueId, status: 'QUEUED', peaMeter: peaMeter };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function pollBotQueue_() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getSpreadsheet_().getSheetByName('BotQueue');
+    if (!sheet || sheet.getLastRow() < 2) return { ok: true, command: null };
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0];
+    const columns = {};
+    headers.forEach(function (header, index) { columns[String(header).trim().toLowerCase()] = index + 1; });
+    ['command', 'argument', 'status'].forEach(function (header) {
+      if (!columns[header]) throw new Error('BotQueue ขาดหัวคอลัมน์ ' + header);
+    });
+    const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues();
+    for (let i = 0; i < values.length; i++) {
+      if (String(values[i][columns.status - 1] || '').toUpperCase() !== 'QUEUED') continue;
+      let payload = {};
+      try { payload = JSON.parse(String(values[i][columns.argument - 1] || '{}')); } catch (e) {
+        throw new Error('BotQueue แถว ' + (i + 2) + ' มี Argument JSON ไม่ถูกต้อง');
+      }
+      sheet.getRange(i + 2, columns.status).setValue('RUNNING');
+      return {
+        ok: true,
+        command: String(values[i][columns.command - 1] || ''),
+        payload: payload,
+        rowNumber: i + 2,
+        queueId: String(payload.queueId || '')
+      };
+    }
+    return { ok: true, command: null };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateBotQueueStatus_(body) {
+  const status = String(body.status || '').toUpperCase();
+  if (!['DONE', 'ERROR', 'WAITING_OPERATOR'].includes(status)) {
+    return { ok: false, error: 'สถานะ BotQueue ไม่ถูกต้อง' };
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getSpreadsheet_().getSheetByName('BotQueue');
+    if (!sheet || !body.rowNumber || body.rowNumber < 2 || body.rowNumber > sheet.getLastRow()) {
+      return { ok: false, error: 'ไม่พบแถว BotQueue' };
+    }
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0];
+    const columns = {};
+    headers.forEach(function (header, index) { columns[String(header).trim().toLowerCase()] = index + 1; });
+    if (!columns.status) throw new Error('BotQueue ขาดหัวคอลัมน์ Status');
+    sheet.getRange(Number(body.rowNumber), columns.status).setValue(status);
+    if (columns.completedat && status !== 'WAITING_OPERATOR') {
+      sheet.getRange(Number(body.rowNumber), columns.completedat).setValue(nowBangkok_());
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  if (status === 'DONE' && body.command === 'SCS_AUTO_CLOSE') {
+    const closed = markScsClosedRecords_([{
+      ca: body.record && body.record.ca,
+      peaMeter: body.record && body.record.peaMeter,
+      ticketId: body.record && body.record.scsTicketId,
+      status: 'ปิดงานแล้ว',
+      timestamp: nowBangkok_()
+    }]);
+    if (!closed.ok) {
+      const errorLock = LockService.getScriptLock();
+      errorLock.waitLock(10000);
+      try {
+        const sheet = getSpreadsheet_().getSheetByName('BotQueue');
+        if (sheet) {
+          const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0]
+            .map(function (header) { return String(header).trim().toLowerCase(); });
+          const statusCol = headers.indexOf('status') + 1;
+          const completedCol = headers.indexOf('completedat') + 1;
+          if (statusCol > 0) sheet.getRange(Number(body.rowNumber), statusCol).setValue('ERROR');
+          if (completedCol > 0) sheet.getRange(Number(body.rowNumber), completedCol).setValue(nowBangkok_());
+        }
+      } finally {
+        errorLock.releaseLock();
+      }
+      return closed;
+    }
+  }
+  return { ok: true, status: status };
+}
+
+function extractDriveFileId_(value) {
+  const text = String(value || '');
+  const match = text.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+    text.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
+    text.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/) ||
+    ( /^[a-zA-Z0-9_-]{10,}$/.test(text) ? [text, text] : null );
+  return match ? match[1] : '';
+}
+
+function getMeterImageBase64_(request) {
+  const folderId = getProp_('METER_PHOTO_FOLDER_ID', getProp_('PHOTO_FOLDER_ID', ''));
+  if (!folderId) return { ok: false, error: 'กรุณาตั้งค่า Script Property METER_PHOTO_FOLDER_ID' };
+  const folder = DriveApp.getFolderById(folderId);
+  const requestedId = extractDriveFileId_(request.fileId || request.url);
+  let file = null;
+  if (requestedId) {
+    const candidate = DriveApp.getFileById(requestedId);
+    const parents = candidate.getParents();
+    while (parents.hasNext()) {
+      if (parents.next().getId() === folderId) {
+        file = candidate;
+        break;
+      }
+    }
+  } else {
+    let fileName = String(request.fileName || request.url || '').split(/[\\/]/).pop().split('?')[0];
+    try { fileName = decodeURIComponent(fileName); } catch (e) {}
+    if (!fileName) return { ok: false, error: 'ต้องระบุ fileId หรือ fileName' };
+    const files = folder.getFilesByName(fileName);
+    if (files.hasNext()) file = files.next();
+  }
+  if (!file) return { ok: false, error: 'ไม่พบรูปภาพในโฟลเดอร์ที่กำหนด' };
+  if (file.getSize() > 5 * 1024 * 1024) return { ok: false, error: 'ไฟล์รูปใหญ่เกิน 5 MB สำหรับส่งผ่าน GAS' };
+  const blob = file.getBlob();
+  const contentType = blob.getContentType() || 'image/jpeg';
+  return {
+    ok: true,
+    fileId: file.getId(),
+    contentType: contentType,
+    dataUrl: 'data:' + contentType + ';base64,' + Utilities.base64Encode(blob.getBytes())
+  };
 }

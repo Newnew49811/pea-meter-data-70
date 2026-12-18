@@ -74,7 +74,11 @@ const AGENT_CASES_HEADERS = [
   'ReceivedAt',         // 47 (AU)
   'SlaDueDate',         // 48 (AV)
   'BaseboardWorkType',  // 49 (AW) ปรับปรุง M2 / ปรับปรุง M4
-  'Feeder'              // 50 (AX) ACHM00–ACHM09
+  'Feeder',             // 50 (AX) ACHM00–ACHM09
+  'SourceChannel',      // 51 (AY) SCS_CH1_EXCEL / UCUBE
+  'UcubeType',          // 52 (AZ) NL1 / NL2
+  'DaysOutstanding',    // 53 (BA)
+  'ScsStatus'           // 54 (BB)
 ];
 
 const FIELD_MAP_PINS_HEADERS = [
@@ -114,7 +118,7 @@ const FIELD_MAP_PINS_HEADERS = [
 const AGENT_COMMANDS_HEADERS = [
   'CommandID',          // 1 (A)
   'CreatedAt',          // 2 (B)
-  'CommandType',        // 3 (C) PULL_MRM_IM01 / RUN_SCS_PREPARE / SYNC_SHEETS
+  'CommandType',        // 3 (C) PULL_UCUBE_REPORTS / RUN_SCS_PREPARE / SYNC_SHEETS
   'PayloadJson',        // 4 (D)
   'RequestedBy',        // 5 (E)
   'Status',             // 6 (F) QUEUED / RUNNING / DONE / ERROR
@@ -231,6 +235,13 @@ function rowToCaseObject_(row) {
   } catch (e) {
     aiDetails = {};
   }
+  let meterPhotoUrls = [];
+  try {
+    const storedPhotos = String(row[21] || '');
+    meterPhotoUrls = storedPhotos.charAt(0) === '[' ? JSON.parse(storedPhotos) : (storedPhotos ? [storedPhotos] : []);
+  } catch (e) {
+    meterPhotoUrls = row[21] ? [String(row[21])] : [];
+  }
   return {
     caseId: String(row[0] || ''),
     createdAt: String(row[1] || ''),
@@ -254,7 +265,8 @@ function rowToCaseObject_(row) {
     usageM1: Number(row[18] || 0),
     usageCurrent: Number(row[19] || 0),
     avg3m: Number(row[20] || 0),
-    meterPhotoUrl: String(row[21] || ''),
+    meterPhotoUrl: meterPhotoUrls[0] || '',
+    meterPhotoUrls: meterPhotoUrls,
     latitude: row[22] !== '' && row[22] !== null ? Number(row[22]) : null,
     longitude: row[23] !== '' && row[23] !== null ? Number(row[23]) : null,
     latLong: String(row[24] || ''),
@@ -281,7 +293,11 @@ function rowToCaseObject_(row) {
     anomalyGroup: String(row[45] || ''),
     receivedAt: String(row[46] || ''),
     slaDueDate: String(row[47] || ''),
-    baseboardWorkType: String(row[48] || '')
+    baseboardWorkType: String(row[48] || ''),
+    sourceChannel: String(row[50] || ''),
+    ucubeType: String(row[51] || ''),
+    daysOutstanding: Number(row[52] || 0),
+    scsStatus: String(row[53] || '')
   };
 }
 
@@ -304,6 +320,7 @@ function syncMasterSheetToAgentCases_() {
     const lastRow = masterSheet.getLastRow();
     const lastCol = Math.max(1, masterSheet.getLastColumn());
     const allVals = masterSheet.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+    const allFormulas = masterSheet.getRange(1, 1, lastRow, lastCol).getFormulas();
     const headers = allVals[0];
     const norm = function (v) {
       return String(v || '').toLowerCase().replace(/[\s_.-]+/g, '');
@@ -359,6 +376,13 @@ function syncMasterSheetToAgentCases_() {
       const rawLat = idxLat >= 0 ? String(row[idxLat] || '').trim() : '';
       const rawLng = idxLng >= 0 ? String(row[idxLng] || '').trim() : '';
       const rawResult = idxResult >= 0 ? String(row[idxResult] || '').trim() : '';
+      const photoUrls = [6, 7, 8].map(function (photoCol) {
+        const displayed = String(row[photoCol] || '').trim();
+        if (displayed) return displayed;
+        const formula = String((allFormulas[r] || [])[photoCol] || '');
+        const formulaUrl = formula.match(/https?:\/\/[^"')]+/i);
+        return formulaUrl ? formulaUrl[0] : '';
+      }).filter(Boolean);
 
       const codeMatch = rawReason.match(/\b(05|06|07|09)\b/);
       const anomalyCode = codeMatch ? codeMatch[1] : '09';
@@ -379,6 +403,8 @@ function syncMasterSheetToAgentCases_() {
         anomalyMonths: 1,
         reportedReason: reportedReason,
         usageCurrent: usageCur,
+        meterPhotoUrl: JSON.stringify(photoUrls),
+        meterPhotoUrls: photoUrls,
         latitude: rawLat !== '' && isFinite(Number(rawLat)) ? Number(rawLat) : '',
         longitude: rawLng !== '' && isFinite(Number(rawLng)) ? Number(rawLng) : '',
         aiRecommendation: 'FIELD_INSPECT',
@@ -412,11 +438,7 @@ function syncMasterSheetToAgentCases_() {
  * ดึงรายการเคสทั้งหมดพร้อมคิวคำสั่งงานล่าสุดสำหรับ Mobile Web Browser Agent
  */
 function listAgentCases_(filters) {
-  let sh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.CASES_SHEET_NAME, AGENT_CASES_HEADERS);
-  if (sh.getLastRow() < 2) {
-    syncMasterSheetToAgentCases_();
-    sh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.CASES_SHEET_NAME, AGENT_CASES_HEADERS);
-  }
+  const sh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.CASES_SHEET_NAME, AGENT_CASES_HEADERS);
   const cases = [];
   if (sh.getLastRow() >= 2) {
     const rows = sh.getRange(2, 1, sh.getLastRow() - 1, AGENT_CASES_HEADERS.length).getValues();
@@ -537,7 +559,9 @@ function upsertAgentCases_(records) {
         curRow[18] = m1;
         curRow[19] = cur;
         curRow[20] = avg3m;
-        curRow[21] = String(rec.meterPhotoUrl || curRow[21] || '');
+        curRow[21] = Array.isArray(rec.meterPhotoUrls)
+          ? JSON.stringify(rec.meterPhotoUrls)
+          : String(rec.meterPhotoUrl || curRow[21] || '');
         if (lat !== '') curRow[22] = lat;
         if (lng !== '') curRow[23] = lng;
         if (latLong) curRow[24] = latLong;
@@ -550,6 +574,10 @@ function upsertAgentCases_(records) {
         if (rec.slaDueDate) curRow[47] = String(rec.slaDueDate);
         if (rec.baseboardWorkType) curRow[48] = String(rec.baseboardWorkType);
         curRow[49] = feederFromRecord_(rec) || parseFeederCode_(curRow[49]) || parseFeederCode_(curRow[9]);
+        if (rec.sourceChannel) curRow[50] = String(rec.sourceChannel);
+        if (rec.ucubeType) curRow[51] = String(rec.ucubeType);
+        if (rec.daysOutstanding !== undefined) curRow[52] = Number(rec.daysOutstanding || 0);
+        if (rec.scsStatus) curRow[53] = String(rec.scsStatus);
 
         sh.getRange(existingRow, 4, 1, 4).setNumberFormat('@');
         sh.getRange(existingRow, 14, 1, 1).setNumberFormat('@');
@@ -578,7 +606,7 @@ function upsertAgentCases_(records) {
           m1,
           cur,
           avg3m,
-          String(rec.meterPhotoUrl || ''),
+          Array.isArray(rec.meterPhotoUrls) ? JSON.stringify(rec.meterPhotoUrls) : String(rec.meterPhotoUrl || ''),
           lat,
           lng,
           latLong,
@@ -606,7 +634,11 @@ function upsertAgentCases_(records) {
           String(rec.receivedAt || ''),
           String(rec.slaDueDate || ''),
           String(rec.baseboardWorkType || ''),
-          feederFromRecord_(rec)
+          feederFromRecord_(rec),
+          String(rec.sourceChannel || ''),
+          String(rec.ucubeType || ''),
+          Number(rec.daysOutstanding || 0),
+          String(rec.scsStatus || '')
         ];
         const nextRow = sh.getLastRow() + 1;
         sh.getRange(nextRow, 4, 1, 4).setNumberFormat('@');
@@ -662,6 +694,9 @@ function importUcubeReports_(records) {
         usageCurrent: parseFloat(String(record.usageCurrent !== undefined ? record.usageCurrent : record.unitUsage || 0).replace(/,/g, '')) || 0,
         anomalyGroup: anomalyGroup,
         feeder: feederFromRecord_(record),
+        sourceChannel: 'UCUBE',
+        ucubeType: anomalyGroup === 'ABNORMAL_OVER_1M' ? 'NL2' : 'NL1',
+        daysOutstanding: Number(record.daysOutstanding || 0),
         receivedAt: receivedAt,
         slaDueDate: slaDueDate,
         finalSource: 'UCUBE_IMPORT'
@@ -1169,7 +1204,7 @@ function enqueueAgentCommand_(payload) {
   const sh = getOrCreateMobileSheet_(MOBILE_AGENT_CONFIG.COMMANDS_SHEET_NAME, AGENT_COMMANDS_HEADERS);
   const ts = nowBangkok_();
   const cmdId = 'CMD-' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyyMMdd-HHmmss') + '-' + Math.floor(Math.random() * 900 + 100);
-  const cmdType = String(payload.commandType || 'PULL_MRM_IM01').trim().toUpperCase();
+  const cmdType = String(payload.commandType || 'SYNC_SHEETS').trim().toUpperCase();
   const requestedBy = String(payload.requestedBy || 'Mobile Browser User').trim();
   const cmdPayload = payload.payload || {};
 
