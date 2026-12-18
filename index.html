@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234a083e'/%3E%3Cstop offset='100%25' stop-color='%239e1984'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Cpath d='M72 20L34 72h26l-6 36 40-54H68l4-34z' fill='%23fbbf24'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" id="pwa-apple-icon" href="" />
   <link rel="manifest" id="pwa-manifest-link" href="./manifest.json" />
-  <title>PEA Meter Data 70 — Mobile Agent App (v2.2 Live Sync)</title>
+  <title>PEA Meter Data 70 — Mobile Agent App (v3.5 Live Sync)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -158,7 +158,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="font-bold text-base tracking-tight truncate">PEA Meter 70</h1>
-              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">v2.2</span>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">v3.5</span>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Mobile Agent • MRM • หมุดเทพๆ • SCS</p>
           </div>
@@ -200,7 +200,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <h2 id="topbar-title" class="font-bold text-base sm:text-lg tracking-tight truncate">ศูนย์สั่งการ Agent</h2>
-                <span class="lg:hidden px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">v2.2</span>
+                <span class="lg:hidden px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">v3.5</span>
               </div>
               <p id="topbar-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">MRM รหัส 06/07/09 • UCUBE 7 วัน • หมุดเทพๆ • คิว SCS</p>
             </div>
@@ -944,11 +944,11 @@
     // 4. NAVIGATION RENDERING
     // =========================================================================
     const NAV_ITEMS = [
-      { id: 'agent', label: 'ศูนย์สั่งการ', fullLabel: 'ศูนย์สั่งการ Agent', subtitle: 'ภาพรวมงานปี 70 • สั่งบอท MRM/UCUBE/SCS • นำเข้าไฟล์', icon: 'cpu' },
-      { id: 'review', label: 'คัดกรอง AI', fullLabel: 'คัดกรองเคส & AI Triage', subtitle: 'วิเคราะห์ 3 มิติ (สถิติ • รูปมิเตอร์ • สาเหตุ) และตัดสินใจ', icon: 'sparkles' },
-      { id: 'backlog', label: 'งานคงค้าง', fullLabel: 'บอร์ดติดตามงานคงค้าง', subtitle: 'คอลัมน์ S ว่าง • แยกปักหมุด / รอตรวจรูปภาพ / รอตรวจข้อความ', icon: 'list-todo' },
+      { id: 'agent', label: 'เมนูหลัก', fullLabel: 'เมนูหลักและศูนย์สั่งการ', subtitle: 'ภาพรวมงานปี 70 • SCS → UCUBE & MRM → คัดกรอง AI', icon: 'cpu' },
+      { id: 'backlog', label: 'MRM', fullLabel: 'MRM 5.1 และ IM01', subtitle: '1–3 เดือน • รหัส 05/06/07/09 • รายงาน 5.1', icon: 'database' },
+      { id: 'review', label: 'Ucube', fullLabel: 'Ucube NL1 และ NL2', subtitle: 'จับคู่เคส NL1/NL2 • รหัส 05/06/07/09 • เชื่อม MRM 5.1', icon: 'scan-search' },
       { id: 'map', label: 'หมุดเทพๆ', fullLabel: 'แผนที่หมุดเทพๆ (Field Map)', subtitle: 'นำทางจุดปักหมุดหน้างานและบันทึกผลตรวจทันที', icon: 'map-pin' },
-      { id: 'ops', label: 'คิว SCS', fullLabel: 'ใบสับเปลี่ยน & คิวงาน SCS', subtitle: 'พิมพ์ใบขออนุมัติสับเปลี่ยนมิเตอร์ชำรุด และติดตามคิว SCS', icon: 'clipboard-check' },
+      { id: 'ops', label: 'SCS & AI', fullLabel: 'SCS และคัดกรอง AI', subtitle: 'กรอก/ปิดใบ ZWD/ZWC/ZW5/Bill Adjustment • คัดกรองตาม 5 สกิล กฟภ.', icon: 'clipboard-check' },
       { id: 'settings', label: 'ตั้งค่า', fullLabel: 'ตั้งค่าเชื่อมต่อ & แอป', subtitle: 'GAS Webhook • Gemini AI • AppSheet • โหมดแอปมือถือ', icon: 'settings' }
     ];
 
@@ -3170,7 +3170,7 @@
                 token,
                 commandType,
                 requestedBy: operator,
-                payload: { source: 'MobileAgentApp_v2.2', triggeredAt: now }
+                payload: { source: 'MobileAgentApp_v3.5', triggeredAt: now }
               };
           const res = await fetch(gasUrl, {
             method: 'POST',
@@ -4341,7 +4341,7 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast('ดาวน์โหลด index.html (v2.2) เรียบร้อย พร้อมอัปขึ้น GitHub Pages', 'success');
+      showToast('ดาวน์โหลด index.html (v3.5) เรียบร้อย พร้อมอัปขึ้น GitHub Pages', 'success');
     }
 
     // Boot
