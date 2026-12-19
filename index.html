@@ -172,7 +172,7 @@
         pinsFeederFilters: [],
         pinsSearch: '',
         settings: {
-          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec',
+          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycby9Jo6J1fABTJSjdIu_gRyzGsOSYvi3P2xuW-3lF_x4npW74cFPneqiF3SoroSdO5PoKA/exec',
           syncApiToken: '',
           geminiModel: 'gemini-2.5-flash',
           geminiApiKey: '',
@@ -1327,7 +1327,7 @@
     document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
 
     render();
-    if (state.settings && (!state.settings.gasWebAppUrl || state.settings.gasWebAppUrl === 'https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec' || state.settings.gasWebAppUrl === 'https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec')) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec';
+    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycby9Jo6J1fABTJSjdIu_gRyzGsOSYvi3P2xuW-3lF_x4npW74cFPneqiF3SoroSdO5PoKA/exec';
     if (state.settings && state.settings.autoUpdateOnOpen && state.settings.gasWebAppUrl) syncFromGas(true);
   </script>
 </body>
