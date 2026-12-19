@@ -172,7 +172,7 @@
         pinsFeederFilters: [],
         pinsSearch: '',
         settings: {
-          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycby9Jo6J1fABTJSjdIu_gRyzGsOSYvi3P2xuW-3lF_x4npW74cFPneqiF3SoroSdO5PoKA/exec',
+          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycbyBj_QVoTEbLiROyfjCr9mrTf7vn8AJ_ts-ol4hye4_BZ3xHpbZT6EZe7zZGp17SktHDA/exec',
           syncApiToken: '',
           geminiModel: 'gemini-2.5-flash',
           geminiApiKey: '',
@@ -427,6 +427,31 @@
       }));
     }
 
+    async function openMrm51PhotoSearch(caseId) {
+      const c = state.cases.find(x => x.id === caseId);
+      if (!c) return;
+      const cleanPea = String(c.peaNo || '').trim().replace(/^00+/, '');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(cleanPea);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = cleanPea;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast('คัดลอกเลข PEA ' + cleanPea + ' แล้ว — วางค้นหาใน MRM 5.1 ได้เลย', 'success');
+      } catch (err) {
+        showToast('กำลังเปิด MRM 5.1 สำหรับเลข PEA ' + cleanPea, 'info');
+      }
+      window.open('https://mrm.pea.co.th/5_1', '_blank', 'noopener');
+    }
+
     async function fetchPhotoFromDrive(caseId, btnEl) {
       const c = state.cases.find(x => x.id === caseId);
       if (!c) return;
@@ -444,7 +469,7 @@
         render();
         showToast('ดึงรูปหน้ามิเตอร์ ' + c.peaNo + ' จาก Google Drive สำเร็จ', 'success');
       } else {
-        if (btnEl) { btnEl.disabled = false; btnEl.textContent = '🔄 ค้นหารูปใน Drive (เลข PEA)'; }
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = '🔄 ดึงรูปจาก Drive'; }
         showToast((res.data && res.data.error) || 'ไม่พบรูปใน Drive — แตะถ่ายรูป/แนบรูปจากเครื่องได้เลย', 'error');
       }
     }
@@ -527,14 +552,19 @@
               <p class="text-[11px] text-slate-500">กดค้นหารูปจาก Google Drive ตามเลข PEA หรือถ่าย/เลือกรูปจากเครื่องเพื่อเก็บขึ้น Drive ได้ทันที</p>
             </div>
           `}
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="fetchPhotoFromDrive('${c.id}', this)" class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800 text-[11px] font-bold active:scale-95 transition">
-              🔄 ค้นหารูปใน Drive (เลข PEA)
+          <div class="space-y-1.5">
+            <button type="button" onclick="openMrm51PhotoSearch('${c.id}')" class="w-full px-3 py-2 rounded-xl bg-purple-700 text-white text-xs font-bold active:scale-95 transition">
+              🔍 ค้นหารูปใน MRM 5.1 (คัดลอก PEA ${c.peaNo} อัตโนมัติ) ↗
             </button>
-            <label class="flex-1 min-w-[140px] text-center cursor-pointer px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold active:scale-95 transition">
-              📷 ถ่ายรูป / แนบรูปเก็บ Drive
-              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAttachLocalPhoto(this, '${c.id}')" />
-            </label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="fetchPhotoFromDrive('${c.id}', this)" class="flex-1 min-w-[130px] px-2.5 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800 text-[11px] font-bold active:scale-95 transition">
+                🔄 ดึงรูปจาก Drive
+              </button>
+              <label class="flex-1 min-w-[130px] text-center cursor-pointer px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold active:scale-95 transition">
+                📷 แนบรูป / ถ่ายรูปเก็บ Drive
+                <input type="file" accept="image/*" class="hidden" onchange="handleAttachLocalPhoto(this, '${c.id}')" />
+              </label>
+            </div>
           </div>
         </div>
       `;
@@ -1327,7 +1357,7 @@
     document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
 
     render();
-    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycby9Jo6J1fABTJSjdIu_gRyzGsOSYvi3P2xuW-3lF_x4npW74cFPneqiF3SoroSdO5PoKA/exec';
+    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbyBj_QVoTEbLiROyfjCr9mrTf7vn8AJ_ts-ol4hye4_BZ3xHpbZT6EZe7zZGp17SktHDA/exec';
     if (state.settings && state.settings.autoUpdateOnOpen && state.settings.gasWebAppUrl) syncFromGas(true);
   </script>
 </body>
