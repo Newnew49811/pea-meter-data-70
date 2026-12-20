@@ -317,14 +317,17 @@
         inspectFeederFilter: 'ALL',
         inspectCauseFilter: 'ALL',
         inspectSearch: '',
-        closeSubTab: 'ready', // 'ready' | 'closed'
+        closeSubTab: 'bulk',
+      closeCauseFilter: 'ALL',
+      closeSelectedIds: [],
+      closeBulkOutcome: 'NORMAL_DROP', // 'ready' | 'closed'
         ucubeSubTab: 'NL1',   // 'NL1' | 'NL2'
         ucubeNl2CodeFilter: 'ALL', // ALL | 06 | 07 | 09
         ucubeSearch: '',
         pinsFeederFilters: [],
         pinsSearch: '',
         settings: {
-          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycby_WRCdhUP55ZYXrW3ap0E8wj9QGWnG9Z__b_bNLfmVoy06JeaUaeCq-v-ejAglta16Wg/exec',
+          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycbzv87PyM5Sb8rNruw71Bx8XTyyYAgR-eBFely-lntfe5EaMSeCM7K-GGKx_x3AxrOCgVg/exec',
           syncApiToken: '',
           geminiModel: 'gemini-2.5-flash',
           geminiApiKey: '',
@@ -1212,6 +1215,110 @@
       }
     }
 
+    function handleUcubeNl1ExcelUpload(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('ไม่พบไลบรารี SheetJS (ตรวจสอบอินเทอร์เน็ต)');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+          if (!rows.length) { showToast('ไม่พบข้อมูลในไฟล์ NL1'); return; }
+
+          const pick = (row, keys) => {
+            for (const k of Object.keys(row)) {
+              const lk = k.toLowerCase().trim();
+              if (keys.some(t => lk.includes(t))) return String(row[k] || '').trim();
+            }
+            return '';
+          };
+
+          let added = 0, updated = 0, skippedClosed = 0;
+          rows.forEach((row, idx) => {
+            const rawPea = pick(row, ['pea', 'มิเตอร์', 'meter', 'serial', 'หมายเลขเครื่องวัด']);
+            const peaNo = rawPea.replace(/\.0$/, '').replace(/^00+/, '').trim();
+            if (!peaNo || !/^(?:MS)?\d{5,}$/i.test(peaNo)) return;
+
+            const existing = state.cases.find(c => String(c.peaNo || '').replace(/^00+/, '').trim() === peaNo);
+            if (existing && existing.scsStatus === 'CLOSED') {
+              skippedClosed++;
+              return;
+            }
+
+            const ca = pick(row, ['ca', 'หมายเลขผู้ใช้ไฟ', 'contract', 'บัญชีแสดงสัญญา']) || '-';
+            const sixDigitCode = pick(row, ['6 หลัก', 'six', 'รหัส6', 'mru', 'สายจด', 'สายการจดหน่วย']) || '-';
+            const customerName = pick(row, ['ชื่อ', 'name', 'ผู้ใช้ไฟ']) || ('มิเตอร์ PEA ' + peaNo);
+            const address = pick(row, ['ที่อยู่', 'address', 'สถานที่']) || 'กฟจ.เชียงใหม่ (A011)';
+            const rawFeeder = pick(row, ['หัวสาย', 'feeder', 'สาย']) || 'ACHM00';
+            const feeder = typeof normalizeFeeder === 'function' ? normalizeFeeder(rawFeeder) : rawFeeder;
+            const meterModel = pick(row, ['ขนาด', 'รุ่น', 'model', 'amp']) || '15(45)A';
+            const workOrder = pick(row, ['ใบงาน', 'ใบสั่งงาน', 'order', 'workorder', 'เลขที่คำร้อง', 'nl1']) || ('NL1-' + (idx + 1));
+            const causeDetail = pick(row, ['สาเหตุ', 'อาการ', 'ปัญหา', 'หมายเหตุ', 'รายละเอียด', 'งาน', 'cause', 'remark']) || 'รายงาน NL1 จาก Ucube';
+            const abCodeMatch = (pick(row, ['รหัส', 'code', 'abnormal']) + ' ' + causeDetail).match(/\b(06|07|09)\b/);
+            const abnormalCode = abCodeMatch ? abCodeMatch[1] : '06';
+            const daysVal = parseInt(pick(row, ['วัน', 'days', 'ค้าง', 'sla']), 10);
+            const daysPending = isNaN(daysVal) ? 1 : Math.max(0, Math.min(7, daysVal));
+
+            if (existing) {
+              existing.dataSource = 'Ucube NL1';
+              existing.daysPending = daysPending;
+              if (ca !== '-' && (!existing.ca || existing.ca === '-')) existing.ca = ca;
+              if (sixDigitCode !== '-' && (!existing.sixDigitCode || existing.sixDigitCode === '-')) existing.sixDigitCode = sixDigitCode;
+              if (causeDetail && (!existing.causeDetail || existing.causeDetail === '-')) existing.causeDetail = causeDetail;
+              updated++;
+            } else {
+              state.cases.unshift({
+                id: 'NL1_' + Date.now() + '_' + idx,
+                peaNo,
+                sixDigitCode,
+                ca,
+                customerName,
+                address,
+                feeder,
+                meterModel,
+                meterType: 'M010',
+                scsWorkOrder: workOrder,
+                scsStatus: 'OPEN',
+                scsTag: '',
+                scsCoding: 'NL1 ค้าง',
+                daysPending,
+                abnormalCode,
+                monthsAbnormal: 1,
+                problemCategory: 'รายงาน NL1 (Ucube)',
+                dataSource: 'Ucube NL1',
+                usage: [0, 0, 0, 0],
+                currentReading: '0',
+                causeDetail,
+                photoUrl: '',
+                photoFileId: '',
+                lat: 18.7961,
+                lng: 98.9792,
+                decision: 'PENDING',
+                pdfGenerated: false,
+                pinNote: ''
+              });
+              added++;
+            }
+          });
+
+          state.ucubeSubTab = 'NL1';
+          saveLocal();
+          render();
+          showToast(`นำเข้า NL1 สำเร็จ: เพิ่มใหม่ ${added} | อัปเดต ${updated}` + (skippedClosed ? ` | ตัดปิดงานแล้ว ${skippedClosed}` : ''), 'success');
+        } catch (err) {
+          showToast('อ่านไฟล์ NL1 ไม่สำเร็จ: ' + err.message, 'error');
+        } finally {
+          inputEl.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
     function handleScsExcelUpload(inputEl) {
       const file = inputEl.files && inputEl.files[0];
       if (!file) return;
@@ -1699,38 +1806,215 @@
       });
     }
 
+    function getCloseCauseKey(c) {
+      const txt = [c.problemCategory, c.causeDetail, c.scsCoding, c.scsTag].join(' ').toLowerCase();
+      if (/25\s*%|ลดลง\s*25|หน่วยลดลง25/.test(txt)) return 'DROP_25';
+      if (/50\s*%|ลดลง\s*50|หน่วยลดลง50/.test(txt)) return 'DROP_50';
+      if (/พบช/.test(txt)) return 'WAIT_PBC';
+      const lastUsage = Array.isArray(c.usage) && c.usage.length ? Number(c.usage[c.usage.length - 1]) : NaN;
+      if (/0\s*หน่วย|หน่วยเป็น\s*0|ใช้ไฟ\s*0|ติดขัด|ไม่หมุน/.test(txt) || (Number(c.currentReading || 0) === 0 && lastUsage === 0)) return 'ZERO_STUCK';
+      return (c.problemCategory || c.causeDetail || 'อื่นๆ').trim();
+    }
+
+    function getCloseCauseLabel(key) {
+      if (key === 'ALL') return 'ทุกสาเหตุความผิดปกติ';
+      if (key === 'DROP_25') return 'หน่วยลดลง 25% (เฝ้าระวังรอบหน้า)';
+      if (key === 'DROP_50') return 'หน่วยลดลง 50% (เฝ้าระวังรอบหน้า)';
+      if (key === 'WAIT_PBC') return 'รอ พบช. ตรวจสอบ';
+      if (key === 'ZERO_STUCK') return '0 หน่วย / สงสัยหมุนติดขัด';
+      return key;
+    }
+
+    function setCloseCauseFilter(val) {
+      state.closeCauseFilter = val || 'ALL';
+      state.closeSelectedIds = [];
+      render();
+    }
+
+    function setCloseBulkOutcome(val) {
+      state.closeBulkOutcome = val || 'NORMAL_DROP';
+      render();
+    }
+
+    function toggleCloseSelect(id) {
+      const idx = state.closeSelectedIds.indexOf(id);
+      if (idx >= 0) state.closeSelectedIds.splice(idx, 1);
+      else state.closeSelectedIds.push(id);
+      render();
+    }
+
+    function toggleCloseSelectAll(ids) {
+      const allSelected = ids.length > 0 && ids.every(id => state.closeSelectedIds.includes(id));
+      state.closeSelectedIds = allSelected ? [] : [...ids];
+      render();
+    }
+
+    async function executeBulkCloseScs() {
+      const selected = (state.cases || []).filter(c => state.closeSelectedIds.includes(c.id) && c.scsStatus !== 'CLOSED');
+      if (!selected.length) { showToast('กรุณาติ๊กเลือกรายการที่ต้องการปิดงานก่อน', 'info'); return; }
+
+      const mode = state.closeBulkOutcome || 'NORMAL_DROP';
+      const outcomeLabel = mode === 'NORMAL_DROP'
+        ? 'ปกติ (ยังมีหน่วยใช้ไฟ — เฝ้าระวังรอบบิลหน้า)'
+        : mode === 'DEFECTIVE_STUCK'
+          ? 'ชำรุด — มิเตอร์หมุนติดขัด (0 หน่วย + เครื่องวัดมีกระแส)'
+          : 'ตามผลตรวจเดิมของแต่ละเคส';
+
+      if (!confirm(`ยืนยันปิดงาน SCS พร้อมกันจำนวน ${selected.length} รายการ\nผลสรุป: ${outcomeLabel}\nผู้ลงนาม: ${getActiveSignerString()}`)) return;
+
+      const signer = getActiveSignerString();
+      let okCount = 0, localOnly = 0;
+
+      for (const c of selected) {
+        let decision = c.decision;
+        let scsCoding = c.scsCoding || '';
+        let zwd = '0000', zwc = '0000', zw5 = '0000';
+
+        if (mode === 'NORMAL_DROP') {
+          decision = 'NORMAL';
+          scsCoding = 'ปกติ (หน่วยลดลง 25%/50% — ยังมีหน่วยใช้ไฟ เฝ้าระวังรอบบิลหน้า)';
+        } else if (mode === 'DEFECTIVE_STUCK') {
+          decision = 'DEFECTIVE';
+          scsCoding = 'มิเตอร์ชำรุด (หมุนติดขัด — สถิติ 0 หน่วย แต่เครื่องวัดมีกระแส)';
+          zwd = 'ZWD1'; zwc = 'ZWC1'; zw5 = 'ZW51';
+        } else {
+          if (decision !== 'NORMAL' && decision !== 'DEFECTIVE') decision = 'NORMAL';
+          if (!scsCoding) scsCoding = decision === 'DEFECTIVE' ? 'มิเตอร์ชำรุด' : 'ปกติ';
+        }
+
+        const scsTag = `[SCS: ปิดงานแล้ว] ${scsCoding} (${signer})`;
+        c.decision = decision;
+        c.scsCoding = scsCoding;
+        c.scsTag = scsTag;
+        c.scsStatus = 'CLOSED';
+
+        try {
+          const res = await gasPost('save_decision', {
+            peaNo: c.peaNo, ca: c.ca, currentReading: c.currentReading || '0',
+            decision, scsCoding, scsTag, meterType: c.meterType || 'M010',
+            zwd, zwc, zw5, billAdj: mode === 'DEFECTIVE_STUCK' ? 'Y' : 'N',
+            genPdf: false, pdfGenerated: false, scsStatus: 'CLOSED', closeScs: true, signer
+          });
+          if (res && res.ok) okCount++;
+          else localOnly++;
+        } catch (e) {
+          localOnly++;
+        }
+      }
+
+      state.closeSelectedIds = [];
+      saveLocal();
+      render();
+      showToast(`ปิดงานแบบชุดสำเร็จ ${selected.length} รายการ (ซิงก์ชีต ${okCount}` + (localOnly ? ` | บันทึกในเครื่อง ${localOnly}` : '') + ')', 'success');
+    }
+
     function renderCloseTab() {
       const s = getStats();
-      const list = state.closeSubTab === 'ready' ? s.readyClose : s.closed;
+      const openAll = (state.cases || []).filter(c => c.scsStatus !== 'CLOSED');
+      const rawList = state.closeSubTab === 'bulk' ? openAll : (state.closeSubTab === 'ready' ? s.readyClose : s.closed);
+
+      // Build cause filter options dynamically + standard PEA causes
+      const causeCounts = {};
+      rawList.forEach(c => {
+        const k = getCloseCauseKey(c);
+        causeCounts[k] = (causeCounts[k] || 0) + 1;
+      });
+      const presetKeys = ['DROP_25', 'DROP_50', 'WAIT_PBC', 'ZERO_STUCK'];
+      const extraKeys = Object.keys(causeCounts).filter(k => !presetKeys.includes(k)).sort();
+      const allCauseKeys = [...presetKeys, ...extraKeys];
+
+      const list = state.closeCauseFilter === 'ALL'
+        ? rawList
+        : rawList.filter(c => getCloseCauseKey(c) === state.closeCauseFilter);
+
+      const selectableIds = state.closeSubTab !== 'closed' ? list.map(c => c.id) : [];
+      const selectedInView = selectableIds.filter(id => state.closeSelectedIds.includes(id));
+      const allSelected = selectableIds.length > 0 && selectedInView.length === selectableIds.length;
+
       return `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="grid grid-cols-2 gap-2 flex-1 min-w-[240px]">
-            <button type="button" onclick="setCloseSubTab('ready')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.closeSubTab === 'ready' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">รอส่งปิดงาน SCS (${s.readyClose.length})</button>
-            <button type="button" onclick="setCloseSubTab('closed')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.closeSubTab === 'closed' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดงานแล้ว (${s.closed.length})</button>
+          <div class="grid grid-cols-3 gap-1.5 flex-1 min-w-[260px]">
+            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('bulk')" class="py-2.5 px-1.5 rounded-2xl text-[11px] font-extrabold ${state.closeSubTab === 'bulk' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดงานเป็นชุด (${openAll.length})</button>
+            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('ready')" class="py-2.5 px-1.5 rounded-2xl text-[11px] font-extrabold ${state.closeSubTab === 'ready' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">รอส่ง SCS (${s.readyClose.length})</button>
+            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('closed')" class="py-2.5 px-1.5 rounded-2xl text-[11px] font-extrabold ${state.closeSubTab === 'closed' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดงานแล้ว (${s.closed.length})</button>
           </div>
           <button type="button" onclick="exportCasesToExcel('closed')" class="px-3 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0">
             <i data-lucide="download" class="w-4 h-4"></i> Export งานที่ปิดแล้ว
           </button>
         </div>
+
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">🔍 กรองตามสาเหตุความผิดปกติ</label>
+            <select onchange="setCloseCauseFilter(this.value)" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              <option value="ALL" ${state.closeCauseFilter === 'ALL' ? 'selected' : ''}>ทุกสาเหตุ (${rawList.length})</option>
+              ${allCauseKeys.map(k => `<option value="${esc(k)}" ${state.closeCauseFilter === k ? 'selected' : ''}>${esc(getCloseCauseLabel(k))} (${causeCounts[k] || 0})</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${['ALL', 'DROP_25', 'DROP_50', 'WAIT_PBC', 'ZERO_STUCK'].map(k => {
+              const cnt = k === 'ALL' ? rawList.length : (causeCounts[k] || 0);
+              const active = state.closeCauseFilter === k;
+              const shortLbl = k === 'ALL' ? 'ทั้งหมด' : k === 'DROP_25' ? 'หน่วยลดลง 25%' : k === 'DROP_50' ? 'หน่วยลดลง 50%' : k === 'WAIT_PBC' ? 'รอ พบช. ตรวจสอบ' : '0 หน่วย/ติดขัด';
+              return `<button type="button" onclick="setCloseCauseFilter('${k}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${active ? 'bg-pea-700 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}">${shortLbl} (${cnt})</button>`;
+            }).join('')}
+          </div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 rounded-xl px-3 py-2 leading-relaxed">
+            <strong>เกณฑ์หน้างาน:</strong> หน่วยลดลง 25%/50% (ยังมีไฟใช้) → ปิดเป็น <strong>ปกติไปก่อน</strong> เพื่อเฝ้าระวังรอบหน้า • หากเดือนถัดไปสถิติ <strong>0 หน่วย</strong> ให้ดูรูปถ่ายคู่เครื่องวัด ถ้ามีกระแส → <strong>มิเตอร์ชำรุด (หมุนติดขัด)</strong>
+          </div>
+        </section>
+
+        ${state.closeSubTab !== 'closed' ? `
+          <section class="bg-pea-50 dark:bg-pea-950/30 rounded-2xl p-3 border border-pea-200 dark:border-pea-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onclick="toggleCloseSelectAll(${JSON.stringify(selectableIds).replace(/"/g, '&quot;')})" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-pea-300 dark:border-pea-700 text-pea-800 dark:text-pea-200 text-xs font-extrabold active:scale-95 transition">
+                ${allSelected ? '☐ ยกเลิกเลือกทั้งหมด' : `☑ เลือกทั้งหมดที่กรองอยู่ (${selectableIds.length})`}
+              </button>
+              <span class="text-xs font-extrabold text-pea-800 dark:text-pea-200">เลือกแล้ว ${selectedInView.length} รายการ</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="setCloseBulkOutcome(this.value)" class="flex-1 min-w-[220px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-pea-200 dark:border-pea-700 text-xs font-bold">
+                <option value="NORMAL_DROP" ${state.closeBulkOutcome === 'NORMAL_DROP' ? 'selected' : ''}>✅ ปิดเป็น "ปกติ" (หน่วยลดลง 25%/50% เฝ้าระวังรอบหน้า)</option>
+                <option value="DEFECTIVE_STUCK" ${state.closeBulkOutcome === 'DEFECTIVE_STUCK' ? 'selected' : ''}>🔴 ปิดเป็น "ชำรุด (หมุนติดขัด)" — 0 หน่วย + เครื่องวัดมีกระแส</option>
+                <option value="KEEP_DECISION" ${state.closeBulkOutcome === 'KEEP_DECISION' ? 'selected' : ''}>📋 ปิดตามผลตรวจเดิมของแต่ละเคส</option>
+              </select>
+              <button type="button" onclick="executeBulkCloseScs()" ${selectedInView.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${selectedInView.length > 0 ? 'bg-pea-700 hover:bg-pea-800 text-white active:scale-95' : 'bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed'}">
+                ⚡ ปิดงาน SCS ที่เลือก (${selectedInView.length})
+              </button>
+            </div>
+          </section>
+        ` : ''}
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          ${list.length ? list.map(c => `
-            <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2">
+          ${list.length ? list.map(c => {
+            const isSel = state.closeSelectedIds.includes(c.id);
+            const causeKey = getCloseCauseKey(c);
+            return `
+            <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border ${isSel ? 'border-pea-600 ring-2 ring-pea-500/20' : 'border-slate-200 dark:border-slate-800'} space-y-2">
               <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${c.decision === 'DEFECTIVE' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${c.decision === 'DEFECTIVE' ? 'ชำรุด' : 'ปกติ'}</span>
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${esc(c.feeder)}</span>
-                  <h3 class="text-sm font-extrabold mt-1">${esc(c.customerName)}</h3>
-                  <div class="text-[11px] text-slate-500">PEA: <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo)}</strong> • CA: <strong class="font-mono">${esc(c.ca)}</strong></div>
+                <div class="flex items-start gap-2.5 min-w-0">
+                  ${state.closeSubTab !== 'closed' ? `<input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleCloseSelect('${c.id}')" class="mt-1 w-4 h-4 accent-pea-700 rounded cursor-pointer shrink-0" />` : ''}
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap gap-1">
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${c.decision === 'DEFECTIVE' ? 'bg-rose-100 text-rose-800' : c.decision === 'NORMAL' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${c.decision === 'DEFECTIVE' ? 'ชำรุด' : c.decision === 'NORMAL' ? 'ปกติ' : 'รอตรวจ'}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${esc(c.feeder)}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">${esc(getCloseCauseLabel(causeKey))}</span>
+                    </div>
+                    <h3 class="text-sm font-extrabold mt-1 truncate">${esc(c.customerName)}</h3>
+                    <div class="text-[11px] text-slate-500">PEA: <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo)}</strong> • CA: <strong class="font-mono">${esc(c.ca)}</strong></div>
+                    ${c.causeDetail && c.causeDetail !== '-' ? `<div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${esc(c.causeDetail)}</div>` : ''}
+                  </div>
                 </div>
                 <div class="flex flex-col gap-1.5 shrink-0 items-end">
-                  ${state.closeSubTab === 'ready' ? `<button type="button" onclick="openCloseModal('${c.id}')" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold">ปิดงาน SCS</button>` : `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">ตัดจาก Ucube แล้ว</span>`}
+                  ${state.closeSubTab !== 'closed' ? `<button type="button" onclick="openCloseModal('${c.id}')" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold">ปิดงาน SCS</button>` : `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">ตัดจาก Ucube แล้ว</span>`}
                   <button type="button" onclick="openBoardImprovementModal('${c.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-[11px] font-bold">🪵 ใบปรับปรุงไม้แป้น</button>
                   <button type="button" onclick="openGisLoad('${esc(c.peaNo)}', '${esc(c.ca)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[11px] font-bold">🗺️ GIS LOAD</button>
                 </div>
               </div>
               ${c.scsTag ? `<div class="text-[11px] font-mono bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 p-2 rounded-xl">${esc(c.scsTag)}</div>` : ''}
             </article>
-          `).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ไม่มีรายการในแท็บนี้</div>`}
+          `;
+          }).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ไม่มีรายการในแท็บนี้</div>`}
         </div>
       `;
     }
@@ -1751,7 +2035,11 @@
             <button type="button" onclick="setUcubeSubTab('NL1')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL1' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL1 คงค้าง ≤7 วัน (${s.nl1.length})</button>
             <button type="button" onclick="setUcubeSubTab('NL2')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL2' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL2 06/07/09 >1 ด. (${s.nl2.length})</button>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <label class="cursor-pointer px-3 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1 active:scale-95 transition" title="นำเข้าไฟล์ Excel รายงาน NL1 จาก Ucube (.xlsx, .xls, .csv)">
+              <span>📥 นำเข้า NL1</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleUcubeNl1ExcelUpload(this)" />
+            </label>
             <button type="button" onclick="openAddPendingModal()" class="px-3 py-2.5 rounded-2xl bg-pea-700 hover:bg-pea-800 text-white text-xs font-extrabold active:scale-95 transition">+ เพิ่มงานคงค้าง</button>
             <button type="button" onclick="copyPendingFormLink()" class="px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold active:scale-95 transition" title="คัดลอกลิงก์ฟอร์มส่งให้ทีมงานกรอก">🔗 ลิงก์ฟอร์ม</button>
           </div>
@@ -2347,7 +2635,8 @@
             <div>
               <label class="block text-xs font-bold mb-1">สถานะ</label>
               <select name="status" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-                <option value="รอดำเนินการ">รอดำเนินการ</option>
+                <option value="ค้าง" selected>ค้าง</option>
+              <option value="รอดำเนินการ">รอดำเนินการ</option>
                 <option value="แจ้งครั้งที่ 2 (เร่งด่วน)">แจ้งครั้งที่ 2 (เร่งด่วน)</option>
                 <option value="รอตรวจหน้างาน">รอตรวจหน้างาน</option>
                 <option value="รออนุมัติสับเปลี่ยน">รออนุมัติสับเปลี่ยน</option>
@@ -2636,7 +2925,7 @@
       const fd = new FormData(e.target);
       const peaNo = String(fd.get('peaNo') || '').trim().replace(/^00+/, '');
       const taskDesc = String(fd.get('taskDesc') || '').trim();
-      const status = String(fd.get('status') || 'รอดำเนินการ').trim();
+      const status = String(fd.get('status') || 'ค้าง').trim();
       const date = String(fd.get('date') || getTodayThaiDate()).trim();
       const note = String(fd.get('note') || '-').trim();
       const extra = String(fd.get('extra') || '').trim();
@@ -2760,7 +3049,7 @@
     document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
 
     render();
-    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec','https://script.google.com/macros/s/AKfycbzkzuvWZ2I72SoI-sH_wBVUqpVqx7-CLwpTObHilZkS1TZAyxmIrA5bDRTM_9f3DPzBXA/exec','https://script.google.com/macros/s/AKfycby8AqDU419zonZ6J44zPGymZ8-ad-c000iv52EvnJfFoHpKPn3_q7EI-GsKysp5hwXG7Q/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycby_WRCdhUP55ZYXrW3ap0E8wj9QGWnG9Z__b_bNLfmVoy06JeaUaeCq-v-ejAglta16Wg/exec';
+    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec','https://script.google.com/macros/s/AKfycbzkzuvWZ2I72SoI-sH_wBVUqpVqx7-CLwpTObHilZkS1TZAyxmIrA5bDRTM_9f3DPzBXA/exec','https://script.google.com/macros/s/AKfycby8AqDU419zonZ6J44zPGymZ8-ad-c000iv52EvnJfFoHpKPn3_q7EI-GsKysp5hwXG7Q/exec','https://script.google.com/macros/s/AKfycby_WRCdhUP55ZYXrW3ap0E8wj9QGWnG9Z__b_bNLfmVoy06JeaUaeCq-v-ejAglta16Wg/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbzv87PyM5Sb8rNruw71Bx8XTyyYAgR-eBFely-lntfe5EaMSeCM7K-GGKx_x3AxrOCgVg/exec';
     if (state.settings && state.settings.autoUpdateOnOpen && state.settings.gasWebAppUrl) syncFromGas(true);
   </script>
 </body>
