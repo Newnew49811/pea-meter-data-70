@@ -1727,6 +1727,59 @@
       showToast(`AI วิเคราะห์ PEA ${c.peaNo} ใหม่เรียบร้อย`);
     }
 
+    function renderUsageStatsTable(c) {
+      let rows = [];
+      if (Array.isArray(c.usageHistory) && c.usageHistory.length) {
+        rows = c.usageHistory.slice(-3);
+      } else {
+        const u = Array.isArray(c.usage) ? c.usage.slice(-3).map(v => Number(v || 0)) : [0, 0, 0];
+        let cur = Number(String(c.currentReading || '0').replace(/,/g, ''));
+        if (isNaN(cur)) cur = 0;
+        const labels = ['เดือนที่ 1', 'เดือนที่ 2', 'เดือนล่าสุด'];
+        const computed = [];
+        for (let i = u.length - 1; i >= 0; i--) {
+          const used = u[i];
+          const after = cur;
+          const before = Math.max(0, after - used);
+          computed.unshift({
+            month: labels[i] || ('เดือน ' + (i + 1)),
+            before: after > 0 ? before.toLocaleString('en-US') : '-',
+            after: after > 0 ? after.toLocaleString('en-US') : '-',
+            used: used.toLocaleString('en-US'),
+            bill: (Array.isArray(c.billHistory) && c.billHistory[i] != null) ? Number(c.billHistory[i]).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'
+          });
+          cur = before;
+        }
+        rows = computed;
+      }
+      return `
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-x-auto bg-slate-50/70 dark:bg-slate-800/40">
+          <table class="w-full text-[10.5px]">
+            <thead>
+              <tr class="bg-pea-50 dark:bg-pea-950/50 text-pea-900 dark:text-pea-200 border-b border-slate-200 dark:border-slate-700">
+                <th class="px-2 py-1.5 text-left font-extrabold">เดือน</th>
+                <th class="px-1.5 py-1.5 text-right font-extrabold">ก่อน</th>
+                <th class="px-1.5 py-1.5 text-right font-extrabold">หลัง</th>
+                <th class="px-1.5 py-1.5 text-right font-extrabold">หน่วยใช้</th>
+                <th class="px-2 py-1.5 text-right font-extrabold">ค่าไฟ (฿)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/70 dark:divide-slate-700/60 font-mono">
+              ${rows.map(r => `
+                <tr>
+                  <td class="px-2 py-1.5 font-sans font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">${esc(r.month || '-')}</td>
+                  <td class="px-1.5 py-1.5 text-right text-slate-600 dark:text-slate-300">${esc(String(r.before ?? '-'))}</td>
+                  <td class="px-1.5 py-1.5 text-right text-slate-800 dark:text-slate-100 font-bold">${esc(String(r.after ?? '-'))}</td>
+                  <td class="px-1.5 py-1.5 text-right font-extrabold ${Number(String(r.used || 0).replace(/,/g,'')) === 0 ? 'text-rose-600 dark:text-rose-400' : 'text-pea-700 dark:text-pea-300'}">${esc(String(r.used ?? '0'))}</td>
+                  <td class="px-2 py-1.5 text-right text-emerald-700 dark:text-emerald-300 font-bold">${esc(String(r.bill ?? '-'))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
     function renderInspectTab() {
       const feeders = getAllFeeders();
       const causes = getAllCauses();
@@ -1782,6 +1835,7 @@
                 </div>
 
                 ${renderRealPhotoCard(c)}
+            ${renderUsageStatsTable(c)}
 
                 <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3 space-y-2">
                   <div class="flex items-center justify-between text-[11px] font-bold">
