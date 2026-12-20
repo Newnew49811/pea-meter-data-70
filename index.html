@@ -48,6 +48,10 @@
       <button type="button" data-tab="home" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
         <span class="flex items-center gap-2.5"><i data-lucide="layout-grid" class="w-4 h-4"></i> เมนูหลัก</span>
       </button>
+      <button type="button" data-tab="ucube" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="layers" class="w-4 h-4"></i> Ucube SLA</span>
+        <span class="badge-ucube hidden min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+      </button>
       <button type="button" data-tab="all" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
         <span class="flex items-center gap-2.5"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ใบงานทั้งหมด</span>
         <span class="badge-all hidden min-w-[20px] h-5 px-1.5 rounded-full bg-pea-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
@@ -59,10 +63,6 @@
       <button type="button" data-tab="close" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
         <span class="flex items-center gap-2.5"><i data-lucide="clipboard-check" class="w-4 h-4"></i> ปิดงาน SCS</span>
         <span class="badge-close hidden min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
-      </button>
-      <button type="button" data-tab="ucube" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-        <span class="flex items-center gap-2.5"><i data-lucide="layers" class="w-4 h-4"></i> Ucube SLA</span>
-        <span class="badge-ucube hidden min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="pins" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
         <span class="flex items-center gap-2.5"><i data-lucide="map-pin" class="w-4 h-4"></i> หมุดเทพๆ</span>
@@ -119,6 +119,11 @@
         <i data-lucide="layout-grid" class="w-[18px] h-[18px] mb-0.5"></i>
         <span class="text-[10px] font-bold truncate max-w-full">เมนูหลัก</span>
       </button>
+      <button type="button" data-tab="ucube" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
+        <i data-lucide="layers" class="w-[18px] h-[18px] mb-0.5"></i>
+        <span class="text-[10px] font-bold truncate max-w-full">Ucube</span>
+        <span id="badge-ucube" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+      </button>
       <button type="button" data-tab="all" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
         <i data-lucide="file-spreadsheet" class="w-[18px] h-[18px] mb-0.5"></i>
         <span class="text-[10px] font-bold truncate max-w-full">ใบงานทั้งหมด</span>
@@ -133,11 +138,6 @@
         <i data-lucide="clipboard-check" class="w-[18px] h-[18px] mb-0.5"></i>
         <span class="text-[10px] font-bold truncate max-w-full">ปิดงาน</span>
         <span id="badge-close" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
-      </button>
-      <button type="button" data-tab="ucube" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
-        <i data-lucide="layers" class="w-[18px] h-[18px] mb-0.5"></i>
-        <span class="text-[10px] font-bold truncate max-w-full">Ucube</span>
-        <span id="badge-ucube" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="pins" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
         <i data-lucide="map-pin" class="w-[18px] h-[18px] mb-0.5"></i>
@@ -380,6 +380,15 @@
       if (state.activeTab === 'inspect') autoLoadMissingPhotos();
     }
     function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+    const ALL_FEEDERS = ['ACHM00','ACHM01','ACHM02','ACHM03','ACHM04','ACHM05','ACHM06','ACHM07','ACHM08','ACHM09'];
+
+    function normalizeFeeder(raw) {
+      const s = String(raw || '').toUpperCase().trim();
+      const m = s.match(/ACHM([09])([0-9])/);
+      if (m) return 'ACHM0' + m[2];
+      return ALL_FEEDERS.includes(s) ? s : 'ACHM00';
+    }
+
     function getFeederLabel(id) { const f = FEEDERS.find(x => x.id === id); return f ? f.label : id; }
 
     // =========================================================================
@@ -678,9 +687,9 @@
     }
 
     function getAllFeeders() {
-      const set = new Set(FEEDERS.map(f => f.id));
-      (state.cases || []).forEach(c => { if (c.feeder) set.add(c.feeder); });
-      return Array.from(set);
+      const s = new Set(ALL_FEEDERS);
+      (state.cases || []).forEach(c => { if (c.feeder) s.add(normalizeFeeder(c.feeder)); });
+      return Array.from(s).sort();
     }
 
     function getAllCauses() {
@@ -1249,9 +1258,15 @@
       });
 
       return `
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="setUcubeSubTab('NL1')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL1' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL1 คงค้าง ≤7 วัน (${s.nl1.length})</button>
-          <button type="button" onclick="setUcubeSubTab('NL2')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL2' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL2 06/07/09 >1 ด. (${s.nl2.length})</button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="grid grid-cols-2 gap-2 flex-1 min-w-[240px]">
+            <button type="button" onclick="setUcubeSubTab('NL1')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL1' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL1 คงค้าง ≤7 วัน (${s.nl1.length})</button>
+            <button type="button" onclick="setUcubeSubTab('NL2')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL2' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL2 06/07/09 >1 ด. (${s.nl2.length})</button>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openAddPendingModal()" class="px-3 py-2.5 rounded-2xl bg-pea-700 hover:bg-pea-800 text-white text-xs font-extrabold active:scale-95 transition">+ เพิ่มงานคงค้าง</button>
+            <button type="button" onclick="copyPendingFormLink()" class="px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold active:scale-95 transition" title="คัดลอกลิงก์ฟอร์มส่งให้ทีมงานกรอก">🔗 ลิงก์ฟอร์ม</button>
+          </div>
         </div>
         <section class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 space-y-2">
           <input type="search" value="${esc(state.ucubeSearch)}" oninput="setUcubeSearch(this.value)" placeholder="ค้นหา PEA / CA / ชื่อใน Ucube..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
@@ -1332,6 +1347,60 @@
       `;
     }
 
+    function ensureUsersList() {
+      if (!Array.isArray(state.users)) {
+        state.users = [
+          { username: 'arnon', fullName: 'นายอานนท์ ธนดี', position: 'พชง.ผมต.กฟจ.เชียงใหม่', role: 'Admin' },
+          { username: 'withawat', fullName: 'นายวิทวัส คันถา', position: 'พชง.ผมต.กฟจ.เชียงใหม่', role: 'ช่างตรวจมิเตอร์' },
+          { username: 'weerasak', fullName: 'นายวีระศักดิ์ มีสัตย์', position: 'ชชง.ผมต.กฟจ.เชียงใหม่', role: 'หัวหน้างาน' }
+        ];
+      }
+      return state.users;
+    }
+
+    async function syncUsersFromSheet() {
+      const res = await callGasApi('get_users', {});
+      if (res.ok && res.data && Array.isArray(res.data.users)) {
+        if (res.data.users.length) state.users = res.data.users;
+        saveState();
+        render();
+        showToast('ซิงก์รายชื่อผู้ใช้งาน ' + res.data.users.length + ' คน สำเร็จ', 'success');
+      } else {
+        showToast((res.data && res.data.error) || 'ไม่สามารถดึงแท็บ Users ได้', 'error');
+      }
+    }
+
+    async function handleAddUserSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const username = String(fd.get('username') || '').trim();
+      const password = String(fd.get('password') || '').trim();
+      const fullName = String(fd.get('fullName') || '').trim();
+      const position = String(fd.get('position') || '').trim();
+      const role = String(fd.get('role') || 'ช่างตรวจมิเตอร์').trim();
+      if (!username || !fullName) { showToast('กรุณากรอก Username และ ชื่อ-สกุล', 'error'); return; }
+
+      const users = ensureUsersList();
+      const idx = users.findIndex(u => u.username.toLowerCase() === username.toLowerCase());
+      const entry = { username, fullName, position, role };
+      if (idx >= 0) users[idx] = entry; else users.push(entry);
+      saveState();
+
+      const res = await callGasApi('save_user', { username, password, fullName, position, role });
+      e.target.reset();
+      render();
+      if (res.ok) showToast('บันทึกผู้ใช้งาน ' + fullName + ' ลงแท็บ Users สำเร็จ', 'success');
+      else showToast('บันทึกในแอปแล้ว (ซิงก์แท็บ Users: ' + (res.error || 'ตรวจสอบ Token') + ')', 'info');
+    }
+
+    async function handleDeleteUserClick(username) {
+      state.users = ensureUsersList().filter(u => u.username !== username);
+      saveState();
+      render();
+      const res = await callGasApi('delete_user', { username });
+      showToast(res.ok ? ('ลบผู้ใช้ ' + username + ' แล้ว') : ('ลบในแอปแล้ว'), 'info');
+    }
+
     function renderSettingsTab() {
       const st = state.settings || {};
       return `
@@ -1359,6 +1428,46 @@
               <button type="button" onclick="resetDemoData()" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">รีเซ็ตข้อมูลตัวอย่าง v4.0</button>
             </div>
           </form>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold">จัดการผู้ใช้งานระบบ (แท็บ Users)</h3>
+              <p class="text-[11px] text-slate-500">เพิ่ม/ลบ ผู้ใช้งาน (Admin / ช่างตรวจ / เช็คเกอร์) เชื่อมแท็บ Users ในชีตหลัก</p>
+            </div>
+            <button type="button" onclick="syncUsersFromSheet()" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold shrink-0">ซิงก์ Users</button>
+          </div>
+          <form onsubmit="handleAddUserSubmit(event)" class="space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <input name="username" required placeholder="Username / รหัสพนักงาน *" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+              <input name="password" type="password" placeholder="รหัสผ่าน (เข้ารหัส SHA-256)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input name="fullName" required placeholder="ชื่อ-สกุล *" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+              <input name="position" placeholder="ตำแหน่ง เช่น พชง.ผมต.กฟจ.เชียงใหม่" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+            <div class="flex gap-2">
+              <select name="role" class="flex-1 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="ช่างตรวจมิเตอร์">ช่างตรวจมิเตอร์</option>
+                <option value="เช็คเกอร์">เช็คเกอร์ (กรอกงานคงค้าง)</option>
+                <option value="หัวหน้างาน">หัวหน้างาน</option>
+                <option value="Admin">Admin</option>
+              </select>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold shrink-0">+ บันทึกผู้ใช้</button>
+            </div>
+          </form>
+          <div class="space-y-1.5">
+            ${ensureUsersList().map(u => `
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <div class="min-w-0">
+                  <div class="font-extrabold truncate">${esc(u.fullName)} <span class="text-[10px] font-mono text-slate-400">(${esc(u.username)})</span></div>
+                  <div class="text-[10px] text-slate-500 truncate">${esc(u.position || '-')} • <span class="font-bold text-pea-700 dark:text-pea-200">${esc(u.role)}</span></div>
+                </div>
+                <button type="button" onclick="handleDeleteUserClick('${esc(u.username)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-bold shrink-0">ลบ</button>
+              </div>
+            `).join('')}
+          </div>
         </section>
 
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
@@ -1489,11 +1598,147 @@
 
     function resetDemoData() { state = createInitialData(); state.cases.forEach(c => { c.aiResult = runAiSkillAnalysis(c); }); saveState(); render(); showToast('รีเซ็ตข้อมูลตัวอย่าง v4.0 แล้ว'); }
 
+    function isStandalonePendingForm() {
+      try { return new URLSearchParams(window.location.search).get('mode') === 'pending-form'; } catch (e) { return false; }
+    }
+
+    function copyPendingFormLink() {
+      const base = (window.location.origin && window.location.origin !== 'null') ? (window.location.origin + window.location.pathname) : 'https://newnew49811.github.io/pea-meter-data-70/';
+      const url = base + '?mode=pending-form';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('คัดลอกลิงก์ฟอร์มกรอกงานคงค้างแล้ว ส่งให้ทีมงานได้เลย', 'success')).catch(() => showToast(url, 'info'));
+      } else {
+        showToast(url, 'info');
+      }
+    }
+
+    function getTodayThaiDate() {
+      const d = new Date();
+      return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear() + 543}`;
+    }
+
+    function buildPendingFormHtml(isStandalone) {
+      return `
+        <form onsubmit="submitAddPendingForm(event, ${isStandalone ? 'true' : 'false'})" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">หมายเลขมิเตอร์ PEA * <span class="text-[10px] text-slate-400">(ไม่ต้องใส่ 00 นำหน้า)</span></label>
+            <input name="peaNo" required placeholder="เช่น 6500305554" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">งาน / อาการที่พบ *</label>
+            <input name="taskDesc" required placeholder="เช่น ชำรุด หน้าจอขึ้น error / Non select / รหัส 06" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">สถานะ</label>
+              <select name="status" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="รอดำเนินการ">รอดำเนินการ</option>
+                <option value="แจ้งครั้งที่ 2 (เร่งด่วน)">แจ้งครั้งที่ 2 (เร่งด่วน)</option>
+                <option value="รอตรวจหน้างาน">รอตรวจหน้างาน</option>
+                <option value="รออนุมัติสับเปลี่ยน">รออนุมัติสับเปลี่ยน</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">วันที่ (พ.ศ.)</label>
+              <input name="date" value="${esc(getTodayThaiDate())}" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">หมายเหตุ (เบอร์โทร/CA)</label>
+              <input name="note" placeholder="เช่น 08x-xxx-xxxx หรือ -" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">หัวสาย (ACHM00–09)</label>
+              <select name="feeder" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold font-mono">
+                ${ALL_FEEDERS.map(f => `<option value="${f}">${f}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">เพิ่มเติม (รหัสผิดปกติ / รายละเอียดเพิ่ม)</label>
+            <input name="extra" placeholder="เช่น รหัส 06 หรือ ACHM91 (ระบบแปลงเป็น ACHM01 อัตโนมัติ)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-pea-700 hover:bg-pea-800 text-white text-xs font-extrabold active:scale-95 transition">บันทึกงานคงค้างลงชีต Tasks</button>
+        </form>
+      `;
+    }
+
+    function openAddPendingModal() {
+      openModal('เพิ่มงานคงค้าง (บันทึกลงชีต Tasks)', buildPendingFormHtml(false));
+    }
+
+    async function submitAddPendingForm(e, isStandalone) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const peaNo = String(fd.get('peaNo') || '').trim().replace(/^00+/, '');
+      const taskDesc = String(fd.get('taskDesc') || '').trim();
+      const status = String(fd.get('status') || 'รอดำเนินการ').trim();
+      const date = String(fd.get('date') || getTodayThaiDate()).trim();
+      const note = String(fd.get('note') || '-').trim();
+      const extra = String(fd.get('extra') || '').trim();
+      if (!peaNo || !taskDesc) { showToast('กรุณากรอกเลข PEA และรายละเอียดงาน', 'error'); return; }
+
+      const newCase = {
+        id: 'TASK_' + Date.now(), peaNo, sixDigitCode: '-', ca: '-',
+        customerName: 'มิเตอร์ PEA ' + peaNo, address: 'กฟจ.เชียงใหม่ (A011)',
+        feeder: normalizeFeeder(fd.get('feeder') || extra),
+        meterModel: '15(45)A', meterType: 'M010', scsWorkOrder: 'TASK-NEW',
+        scsStatus: 'OPEN', scsTag: '', scsCoding: status,
+        daysPending: 1, abnormalCode: ((taskDesc + ' ' + extra).match(/\b(06|07|09)\b/) || ['06'])[0],
+        monthsAbnormal: 2, problemCategory: isStandalone ? ('ข้อมูลจากเช็คเกอร์: ' + taskDesc) : taskDesc, dataSource: isStandalone ? 'ข้อมูลจากเช็คเกอร์' : 'หน้าแอปหลัก', usage: [0, 0, 0, 0], currentReading: '0',
+        causeDetail: [taskDesc, note !== '-' ? ('หมายเหตุ: ' + note) : '', extra].filter(Boolean).join(' | '),
+        photoUrl: '', photoFileId: '', lat: 18.7961, lng: 98.9792, decision: 'PENDING', pdfGenerated: false, pinNote: ''
+      };
+      newCase.aiResult = runAiSkillAnalysis(newCase);
+      state.cases.unshift(newCase);
+      saveState();
+
+      const feeder = normalizeFeeder(fd.get('feeder') || extra);
+      const res = await callGasApi('add_pending_task', { peaNo, taskDesc, status, date, note, extra, feeder, isCheckerForm: !!isStandalone });
+      if (res.ok) {
+        showToast('บันทึกงานคงค้าง PEA ' + peaNo + ' ลงชีต Tasks สำเร็จ', 'success');
+      } else {
+        showToast('บันทึกในแอปแล้ว (ซิงก์ชีตไม่สำเร็จ: ' + (res.error || 'ตรวจสอบ Token') + ')', 'error');
+      }
+      if (isStandalone) {
+        e.target.reset();
+        const dateEl = e.target.querySelector('input[name="date"]');
+        if (dateEl) dateEl.value = getTodayThaiDate();
+      } else {
+        closeModal();
+        render();
+      }
+    }
+
+    function renderStandalonePendingForm() {
+      return `
+        <section class="pea-hero rounded-3xl p-4 text-white shadow-lg space-y-1">
+          <div class="text-[11px] font-bold text-amber-200">กฟจ.เชียงใหม่ (A011) • งานข้อมูลมิเตอร์ปี 70</div>
+          <h2 class="text-lg font-extrabold">ฟอร์มแจ้งงานคงค้าง (ข้อมูลจากเช็คเกอร์)</h2>
+          <p class="text-[11px] text-fuchsia-100">ข้อมูลจะบันทึกลงชีตงานคงค้าง (แท็บ Tasks) และแสดงบนแอปหลักทันที</p>
+        </section>
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800">
+          ${buildPendingFormHtml(true)}
+        </section>
+        <div class="text-center">
+          <a href="${esc(window.location.pathname || './')}" class="inline-block text-xs font-bold text-pea-700 dark:text-pea-200 underline">เปิดเข้าสู่แอปหลัก PEA Meter Data 70 v4.0 →</a>
+        </div>
+      `;
+    }
+
     function render() {
       document.documentElement.classList.toggle('dark', !!state.darkMode);
       updateChrome();
       const m = document.getElementById('appMain');
       if (!m) return;
+      if (isStandalonePendingForm()) {
+        document.querySelectorAll('nav, aside').forEach(el => el.classList.add('hidden'));
+        m.innerHTML = renderStandalonePendingForm();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        return;
+      }
       if (state.activeTab === 'home') m.innerHTML = renderHomeTab();
       else if (state.activeTab === 'all') m.innerHTML = renderAllTab();
       else if (state.activeTab === 'inspect') m.innerHTML = renderInspectTab();
