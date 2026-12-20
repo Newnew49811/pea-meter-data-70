@@ -33,9 +33,55 @@
     .nav-active { background: linear-gradient(135deg, #74045f 0%, #9d174d 100%); color: #ffffff !important; box-shadow: 0 4px 12px -2px rgba(116, 4, 95, 0.4); }
   </style>
 </head>
-<body class="bg-[#F4F2F7] dark:bg-[#090D16] text-slate-800 dark:text-slate-100 min-h-screen pb-24 transition-colors duration-200">
+<body class="bg-[#F4F2F7] dark:bg-[#090D16] text-slate-800 dark:text-slate-100 min-h-screen pb-24 lg:pb-8 lg:pl-64 transition-colors duration-200">
+  <aside aria-label="เมนูหลักด้านซ้ายสำหรับคอมพิวเตอร์" class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
+    <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-2xl pea-hero flex items-center justify-center shadow-sm shrink-0">
+        <i data-lucide="zap" class="w-5 h-5 text-amber-300 fill-amber-300"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">PEA Meter 70</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v4.0</div>
+      </div>
+    </div>
+    <div class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <button type="button" data-tab="home" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="layout-grid" class="w-4 h-4"></i> เมนูหลัก</span>
+      </button>
+      <button type="button" data-tab="all" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ใบงานทั้งหมด</span>
+        <span class="badge-all hidden min-w-[20px] h-5 px-1.5 rounded-full bg-pea-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button type="button" data-tab="inspect" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="sparkles" class="w-4 h-4"></i> รอตรวจสอบ (AI)</span>
+        <span class="badge-inspect hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button type="button" data-tab="close" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="clipboard-check" class="w-4 h-4"></i> ปิดงาน SCS</span>
+        <span class="badge-close hidden min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button type="button" data-tab="ucube" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="layers" class="w-4 h-4"></i> Ucube SLA</span>
+        <span class="badge-ucube hidden min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button type="button" data-tab="pins" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="map-pin" class="w-4 h-4"></i> หมุดเทพๆ</span>
+        <span class="badge-pins hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button type="button" data-tab="settings" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="settings" class="w-4 h-4"></i> ตั้งค่า & สกิล AI</span>
+      </button>
+    </div>
+    <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+      <button type="button" onclick="exportCasesToExcel('all')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i> ส่งออก Excel (.xlsx)
+      </button>
+      <div class="text-[10px] text-slate-400 text-center">ทำงานร่วมกับคอมสำนักงาน + มือถือ</div>
+    </div>
+  </aside>
+
   <header class="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs">
-    <div class="max-w-2xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+    <div class="max-w-2xl lg:max-w-6xl mx-auto px-3.5 lg:px-6 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-10 h-10 rounded-2xl pea-hero flex items-center justify-center shadow-sm shrink-0">
           <i data-lucide="zap" class="w-5 h-5 text-amber-300 fill-amber-300"></i>
@@ -65,9 +111,9 @@
     </div>
   </header>
 
-  <main id="appMain" class="max-w-2xl mx-auto px-3.5 pt-3.5 space-y-3.5"></main>
+  <main id="appMain" class="max-w-2xl lg:max-w-6xl mx-auto px-3.5 lg:px-6 pt-3.5 lg:pt-5 space-y-3.5 lg:space-y-4"></main>
 
-  <nav aria-label="เมนูหลักแถบล่าง" class="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-lg">
+  <nav aria-label="เมนูหลักแถบล่าง" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-lg">
     <div class="max-w-2xl mx-auto px-1.5 py-1.5 grid grid-cols-6 gap-1">
       <button type="button" data-tab="home" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
         <i data-lucide="layout-grid" class="w-[18px] h-[18px] mb-0.5"></i>
@@ -589,10 +635,12 @@
     function updateChrome() {
       const s = getStats();
       const setBadge = (id, count) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.textContent = count > 99 ? '99+' : String(count);
-        el.classList.toggle('hidden', count <= 0);
+        const txt = count > 99 ? '99+' : String(count);
+        const targets = [document.getElementById(id), ...document.querySelectorAll('.' + id)].filter(Boolean);
+        targets.forEach(el => {
+          el.textContent = txt;
+          el.classList.toggle('hidden', count <= 0);
+        });
       };
       setBadge('badge-all', s.all.length);
       setBadge('badge-inspect', s.pending.length);
@@ -787,11 +835,17 @@
               <h2 class="text-lg font-extrabold leading-tight mt-0.5">ระบบบริหารใบงาน SCS v4.0</h2>
               <p class="text-[11px] text-fuchsia-100 mt-0.5">อัปเดตล่าสุด: ${esc(state.lastSync)}</p>
             </div>
-            <label class="cursor-pointer px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-              <i data-lucide="upload" class="w-4 h-4"></i>
-              <span>นำเข้า SCS Excel</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleScsExcelUpload(this)" />
-            </label>
+            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+              <label class="cursor-pointer px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>นำเข้า SCS Excel</span>
+                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleScsExcelUpload(this)" />
+              </label>
+              <button type="button" onclick="exportCasesToExcel('all')" class="px-3 py-2 rounded-2xl bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export Excel</span>
+              </button>
+            </div>
           </div>
           <div class="grid grid-cols-4 gap-2 text-center">
             <button type="button" onclick="switchTab('all')" class="rounded-2xl bg-white/15 p-2.5 active:scale-95 transition">
@@ -810,6 +864,29 @@
               <div class="text-lg font-extrabold text-rose-200">${s.nl1Urgent.length}</div>
               <div class="text-[10px] text-fuchsia-100 font-bold">NL1 ≥7 วัน</div>
             </button>
+          </div>
+        </section>
+
+        ${isDemoModeActive() ? `
+          <section class="rounded-2xl p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs text-amber-900 dark:text-amber-200">
+              <strong>โหมดข้อมูลตัวอย่าง:</strong> กดล้างข้อมูลตัวอย่างก่อนนำเข้าไฟล์ Excel จริงจาก SCS ช่อง 1
+            </div>
+            <button type="button" onclick="clearDemoData()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold shrink-0">ล้างข้อมูลตัวอย่าง (เริ่มงานจริง)</button>
+          </section>
+        ` : ''}
+
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <i data-lucide="monitor-smartphone" class="w-4 h-4 text-pea-700 dark:text-pea-200"></i>
+              <span>สถานะคิวบอทคอมสำนักงาน (BotQueue)</span>
+            </div>
+            <p class="text-[11px] text-slate-500">รอส่งปิดงาน SCS: <strong class="text-pea-700 dark:text-pea-200">${s.readyClose.length}</strong> • ส่งเข้าคิวปิดงานแล้ว: <strong class="text-emerald-600">${s.closed.length}</strong></p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="copyBotCommand()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold">คัดลอกคำสั่งรันบอท</button>
+            <button type="button" onclick="switchTab('close')" class="px-2.5 py-1.5 rounded-xl bg-pea-700 text-white text-[11px] font-bold">ดูหน้าปิดงาน</button>
           </div>
         </section>
 
@@ -870,11 +947,17 @@
               <h2 class="text-sm font-extrabold">นำเข้าข้อมูล SCS ช่อง 1 (Excel)</h2>
               <p class="text-[11px] text-slate-500">รองรับ .xlsx / .xls / .csv • คงเลข 0 นำหน้า CA และรหัส 6 หลัก</p>
             </div>
-            <label class="cursor-pointer px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-              <span>เลือกไฟล์ Excel</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleScsExcelUpload(this)" />
-            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="cursor-pointer px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>นำเข้า Excel</span>
+                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleScsExcelUpload(this)" />
+              </label>
+              <button type="button" onclick="exportCasesToExcel('all')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1 active:scale-95 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export</span>
+              </button>
+            </div>
           </div>
           <div class="flex gap-2">
             <input type="search" value="${esc(state.allSearch)}" oninput="setAllSearch(this.value)" placeholder="ค้นหา PEA / CA / รหัส 6 หลัก / ชื่อผู้ใช้ไฟ..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
@@ -886,7 +969,7 @@
           </div>
         </section>
 
-        <div class="space-y-2.5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           ${list.length ? list.map(c => `
             <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2">
               <div class="flex items-start justify-between gap-2">
@@ -1127,11 +1210,16 @@
       const s = getStats();
       const list = state.closeSubTab === 'ready' ? s.readyClose : s.closed;
       return `
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="setCloseSubTab('ready')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.closeSubTab === 'ready' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">รอส่งปิดงาน SCS (${s.readyClose.length})</button>
-          <button type="button" onclick="setCloseSubTab('closed')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.closeSubTab === 'closed' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดงานแล้ว (${s.closed.length})</button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="grid grid-cols-2 gap-2 flex-1 min-w-[240px]">
+            <button type="button" onclick="setCloseSubTab('ready')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.closeSubTab === 'ready' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">รอส่งปิดงาน SCS (${s.readyClose.length})</button>
+            <button type="button" onclick="setCloseSubTab('closed')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.closeSubTab === 'closed' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดงานแล้ว (${s.closed.length})</button>
+          </div>
+          <button type="button" onclick="exportCasesToExcel('closed')" class="px-3 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0">
+            <i data-lucide="download" class="w-4 h-4"></i> Export งานที่ปิดแล้ว
+          </button>
         </div>
-        <div class="space-y-2.5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           ${list.length ? list.map(c => `
             <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2">
               <div class="flex items-start justify-between gap-2">
@@ -1222,7 +1310,7 @@
           <input type="search" value="${esc(state.pinsSearch)}" oninput="setPinsSearch(this.value)" placeholder="ค้นหาหมุด PEA / ชื่อ / ที่อยู่..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
         </section>
 
-        <div class="space-y-2.5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           ${list.length ? list.map(c => `
             <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5">
               <div class="flex items-start justify-between gap-2">
@@ -1266,7 +1354,10 @@
               <button type="submit" class="py-2.5 rounded-xl bg-pea-700 text-white text-xs font-extrabold">บันทึกการตั้งค่า</button>
               <button type="button" onclick="testSheetsConnection()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">ทดสอบเชื่อมต่อ Sheets</button>
             </div>
-            <button type="button" onclick="resetDemoData()" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">รีเซ็ตข้อมูลตัวอย่าง v4.0</button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="clearDemoData()" class="py-2 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-xs font-extrabold">ล้างข้อมูลตัวอย่าง (เริ่มงานจริง)</button>
+              <button type="button" onclick="resetDemoData()" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">รีเซ็ตข้อมูลตัวอย่าง v4.0</button>
+            </div>
           </form>
         </section>
 
@@ -1332,6 +1423,70 @@
       const r = await callGasApi('ping', {});
       showToast(r.ok ? 'เชื่อมต่อ Google Sheets สำเร็จ!' : (r.offline ? 'กรุณากรอก GAS Web App URL แล้วบันทึกก่อน' : 'เชื่อมต่อไม่สำเร็จ: ' + r.error));
     }
+    function isDemoModeActive() {
+      return (state.cases || []).some(c => String(c.id || '').startsWith('c_') || c.customerName === 'นาย อดิสร ศรีโสภณ');
+    }
+
+    function clearDemoData() {
+      state.cases = [];
+      state.lastSync = 'ล้างข้อมูลตัวอย่างแล้ว — พร้อมนำเข้าไฟล์ Excel SCS ช่อง 1';
+      saveState();
+      render();
+      showToast('ล้างข้อมูลตัวอย่างเรียบร้อยแล้ว พร้อมนำเข้างานจริง', 'success');
+    }
+
+    function copyBotCommand() {
+      const cmd = 'python pea_office_bot_v3.py';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cmd).then(() => showToast('คัดลอกคำสั่งรันบอทสำนักงานแล้ว: ' + cmd, 'success')).catch(() => showToast(cmd, 'info'));
+      } else {
+        showToast('คำสั่งรันบนคอมสำนักงาน: ' + cmd, 'info');
+      }
+    }
+
+    function exportCasesToExcel(scope = 'all') {
+      if (typeof XLSX === 'undefined') {
+        showToast('ไม่พบไลบรารี SheetJS สำหรับส่งออก Excel', 'error');
+        return;
+      }
+      const all = state.cases || [];
+      const rowsSource = scope === 'closed' ? all.filter(c => c.scsStatus === 'CLOSED') : all;
+      if (!rowsSource.length) {
+        showToast('ยังไม่มีข้อมูลสำหรับส่งออก Excel', 'error');
+        return;
+      }
+      const rows = rowsSource.map((c, idx) => ({
+        'ลำดับ': idx + 1,
+        'เลข PEA': String(c.peaNo || '').replace(/^00+/, ''),
+        'รหัส 6 หลัก': String(c.sixDigitCode || ''),
+        'หมายเลข CA': String(c.ca || ''),
+        'ชื่อผู้ใช้ไฟ': c.customerName || '',
+        'ที่อยู่': c.address || '',
+        'หัวสาย': c.feeder || '',
+        'เลขใบสั่งงาน SCS': c.scsWorkOrder || '',
+        'รหัสผิดปกติ': c.abnormalCode || '',
+        'ค้างกี่เดือน': c.monthsAbnormal || 0,
+        'ค้างกี่วัน (SLA)': c.daysPending || 0,
+        'ผลการคัดแยก': c.decision || 'PENDING',
+        'สถานะ SCS': c.scsStatus || 'OPEN',
+        'บันทึกปิดงาน SCS': c.scsTag || '',
+        'หน่วยอ่าน': c.reading || '',
+        'ประเภทมิเตอร์': c.meterType || '',
+        'รหัสความชำรุด': c.damageCode || '',
+        'รหัสสาเหตุ': c.causeCode || '',
+        'รหัสการดำเนินการ': c.actionCode || '',
+        'รหัสปรับปรุงบิล': c.billAdjustCode || '',
+        'Drive File ID รูป': c.photoFileId || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, scope === 'closed' ? 'ปิดงานแล้ว' : 'ข้อมูลมิเตอร์ปี70');
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+      XLSX.writeFile(wb, `PEA_Meter70_${scope}_${stamp}.xlsx`);
+      showToast(`ส่งออกไฟล์ Excel (${rows.length} รายการ) สำเร็จ`, 'success');
+    }
+
     function resetDemoData() { state = createInitialData(); state.cases.forEach(c => { c.aiResult = runAiSkillAnalysis(c); }); saveState(); render(); showToast('รีเซ็ตข้อมูลตัวอย่าง v4.0 แล้ว'); }
 
     function render() {
