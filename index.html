@@ -98,10 +98,10 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnActiveUserBadge" type="button" onclick="logoutCurrentUser()" title="แตะเพื่อสลับผู้ใช้งาน / ออกจากระบบ" class="hidden px-2.5 h-9 rounded-xl bg-pea-50 dark:bg-pea-950/50 border border-pea-200 dark:border-pea-800 text-pea-800 dark:text-pea-200 text-[11px] font-extrabold flex items-center gap-1.5 max-w-[155px] active:scale-95 transition">
+        <div id="btnActiveUserBadge" title="ผู้ใช้งานเริ่มต้นของเครื่องนี้" class="hidden px-2.5 h-9 rounded-xl bg-pea-50 dark:bg-pea-950/50 border border-pea-200 dark:border-pea-800 text-pea-800 dark:text-pea-200 text-[11px] font-extrabold flex items-center gap-1.5 max-w-[155px]">
           <i data-lucide="user-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
           <span id="activeUserBadgeName" class="truncate"></span>
-        </button>
+        </div>
         <button id="btnGlobalSync" type="button" title="ซิงก์ข้อมูล Google Sheets" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-xs active:scale-95 transition">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
@@ -223,12 +223,18 @@
 
     function getLoggedInUser() {
       try {
+        let username = '';
         const raw = localStorage.getItem(LOGGED_USER_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.username) return null;
-        const fresh = ensureUsersList().find(u => String(u.username || '').toLowerCase() === String(parsed.username).toLowerCase());
-        return fresh || parsed;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.username) username = String(parsed.username);
+        }
+        if (!username && state && state.loggedInUsername) {
+          username = String(state.loggedInUsername);
+        }
+        if (!username) return null;
+        const fresh = ensureUsersList().find(u => String(u.username || '').toLowerCase() === username.toLowerCase());
+        return fresh || null;
       } catch (e) { return null; }
     }
 
@@ -242,18 +248,32 @@
       const u = ensureUsersList().find(x => String(x.username || '').toLowerCase() === String(username || '').toLowerCase());
       if (!u) { showToast('ไม่พบชื่อผู้ใช้งานนี้', 'error'); return; }
       try { localStorage.setItem(LOGGED_USER_KEY, JSON.stringify(u)); } catch (e) {}
+      state.loggedInUsername = u.username;
       state.defaultSigner = formatUserSigner(u);
       if (state.settings) state.settings.defaultSigner = state.defaultSigner;
       saveState();
       render();
-      showToast('เข้าสู่ระบบในชื่อ ' + u.fullName + ' แล้ว', 'success');
+      showToast('ตั้งค่าผู้ใช้งานเริ่มต้นเป็น ' + u.fullName + ' แล้ว', 'success');
     }
 
-    function logoutCurrentUser() {
-      try { localStorage.removeItem(LOGGED_USER_KEY); } catch (e) {}
-      try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
-      render();
-      showToast('ออกจากระบบแล้ว เลือกชื่อผู้ใช้งานใหม่ได้เลย', 'info');
+    function openGisLoad(peaNo, ca) {
+      const code = String(peaNo || ca || '').trim();
+      if (code) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(() => {});
+        } else {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (e) {}
+        }
+        showToast('คัดลอกเลข ' + code + ' แล้ว — วางค้นหาพิกัดใน GIS LOAD ได้เลย', 'success');
+      }
+      window.open('https://gisload.web.app/', '_blank', 'noopener,noreferrer');
     }
 
     function renderUserLoginGate() {
@@ -264,23 +284,15 @@
             <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-pea-700 to-fuchsia-700 text-white flex items-center justify-center shadow-md">
               <i data-lucide="user-check" class="w-7 h-7"></i>
             </div>
-            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">เลือกผู้ปฏิบัติงานเพื่อเข้าสู่ระบบ</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">ชื่อและตำแหน่งของคุณจะถูกกรอกอัตโนมัติในใบขออนุมัติสับเปลี่ยนมิเตอร์ชำรุด, ใบปรับปรุงมิเตอร์ (มต.ตม.4 ป.58) และบันทึกผลตรวจ</p>
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">เลือกผู้ปฏิบัติงาน</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">เลือกเพียงครั้งเดียว ระบบจะจำชื่อของคุณเป็นค่าตั้งต้นในเครื่องนี้โดยอัตโนมัติ</p>
           </div>
           <div class="space-y-2.5">
             ${users.map(u => `
-              <button type="button" onclick="loginAsUser('${esc(u.username)}')" class="w-full text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-pea-600 hover:bg-pea-50/70 dark:hover:bg-pea-950/30 transition flex items-center justify-between gap-3 active:scale-[0.99]">
-                <div class="min-w-0">
-                  <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${esc(u.fullName)}</div>
-                  <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(u.position || 'พชง.ผมต.กฟจ.เชียงใหม่')}</div>
-                </div>
-                <span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold shrink-0 ${u.role === 'Admin' ? 'bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}">${esc(u.role || 'ช่างตรวจมิเตอร์')}</span>
+              <button type="button" onclick="loginAsUser('${esc(u.username)}')" class="w-full text-center py-3.5 px-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-pea-600 hover:bg-pea-50/70 dark:hover:bg-pea-950/30 transition active:scale-[0.99]">
+                <div class="text-base font-extrabold text-slate-900 dark:text-white truncate">${esc(u.fullName)}</div>
               </button>
             `).join('')}
-          </div>
-          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-            <span>จำชื่อผู้ใช้งานไว้ในเครื่องนี้</span>
-            <button type="button" onclick="syncUsersFromSheet()" class="text-pea-700 dark:text-pea-300 font-bold underline">ซิงก์รายชื่อจากชีต</button>
           </div>
         </div>
       `;
@@ -1570,7 +1582,10 @@
                   <button type="button" onclick="decideCase('${c.id}', 'DEFECTIVE')" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold active:scale-95 transition">⚠️ ชำรุด → ปิดงาน</button>
                   <button type="button" onclick="decideCase('${c.id}', 'PINNED')" class="py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold active:scale-95 transition">📍 ปักหมุดเทพๆ</button>
                 </div>
-                <button type="button" onclick="openBoardImprovementModal('${c.id}')" class="w-full py-2 rounded-xl ${ai.boardDamaged ? 'bg-amber-600 text-white' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700'} text-xs font-extrabold active:scale-95 transition">🪵 ขออนุมัติปรับปรุงไม้แป้นชำรุด (มต.ตม.4 ป.58)</button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button type="button" onclick="openBoardImprovementModal('${c.id}')" class="w-full py-2 rounded-xl ${ai.boardDamaged ? 'bg-amber-600 text-white' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700'} text-xs font-extrabold active:scale-95 transition">🪵 ปรับปรุงไม้แป้น (มต.ตม.4 ป.58)</button>
+                  <button type="button" onclick="openGisLoad('${esc(c.peaNo)}', '${esc(c.ca)}')" class="w-full py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-xs font-extrabold active:scale-95 transition">🗺️ ค้นพิกัด GIS LOAD</button>
+                </div>
               </article>
             `;
           }).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ไม่มีเคสรอตรวจสอบในตัวกรองนี้</div>`}
@@ -1704,6 +1719,7 @@
                 <div class="flex flex-col gap-1.5 shrink-0 items-end">
                   ${state.closeSubTab === 'ready' ? `<button type="button" onclick="openCloseModal('${c.id}')" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold">ปิดงาน SCS</button>` : `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">ตัดจาก Ucube แล้ว</span>`}
                   <button type="button" onclick="openBoardImprovementModal('${c.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-[11px] font-bold">🪵 ใบปรับปรุงไม้แป้น</button>
+                  <button type="button" onclick="openGisLoad('${esc(c.peaNo)}', '${esc(c.ca)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[11px] font-bold">🗺️ GIS LOAD</button>
                 </div>
               </div>
               ${c.scsTag ? `<div class="text-[11px] font-mono bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 p-2 rounded-xl">${esc(c.scsTag)}</div>` : ''}
@@ -1801,7 +1817,10 @@
                   <div class="text-[11px] text-slate-500">PEA: <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo)}</strong> • CA: <strong class="font-mono">${esc(c.ca)}</strong></div>
                   <p class="text-[11px] text-slate-400 mt-0.5">${esc(c.address)}</p>
                 </div>
-                <a href="https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold shrink-0">นำทาง ↗</a>
+                <div class="flex flex-col gap-1.5 shrink-0 items-end">
+                  <a href="https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold">นำทาง ↗</a>
+                  <button type="button" onclick="openGisLoad('${esc(c.peaNo)}', '${esc(c.ca)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[11px] font-bold">🗺️ GIS LOAD</button>
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="decideCase('${c.id}', 'NORMAL')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">ตรวจแล้ว: ปกติ → ปิดงาน</button>
@@ -2377,14 +2396,18 @@
           <div class="rounded-xl p-2.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">
             สำหรับงานตรวจสอบมิเตอร์ที่ <strong>ไม่มีเลข PEA ใน SCS / Ucube</strong> (เปิดงานเอง) ระบบจะบันทึกลงแท็บ <strong>ข้อมูลมิเตอร์</strong> และ <strong>ตรวจสอบมิเตอร์</strong> พร้อมส่งคิวเปิดใบงาน
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-2">
             <div>
-              <label class="block text-xs font-bold mb-1">หมายเลขมิเตอร์ PEA * <span class="text-[10px] text-slate-400">(ไม่ใส่ 00)</span></label>
-              <input name="peaNo" required placeholder="เช่น 6500305554" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+              <label class="block text-xs font-bold mb-1">หมายเลขมิเตอร์ PEA * <span class="text-[10px] text-slate-400">(ไม่ใส่ 00 • กด Enter / Insert เพื่อดึงข้อมูล)</span></label>
+              <div class="flex gap-2">
+                <input id="selfJobPeaNo" name="peaNo" required placeholder="เช่น 6500305554" onkeydown="if(event.key==='Enter'||event.key==='Insert'){event.preventDefault();lookupPeaForSelfJob();}" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+                <button id="btnSelfJobLookup" type="button" onclick="lookupPeaForSelfJob()" class="px-3 py-2 rounded-xl bg-pea-700 hover:bg-pea-800 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">🔍 ค้นหา</button>
+              </div>
             </div>
+            <div id="selfJobLookupStatus" class="hidden rounded-xl px-3 py-2 text-[11px] font-bold"></div>
             <div>
               <label class="block text-xs font-bold mb-1">หมายเลข CA (คง 0 นำหน้า)</label>
-              <input name="ca" placeholder="เช่น 020012345678" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+              <input id="selfJobCa" name="ca" placeholder="เช่น 020012345678" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -2462,6 +2485,87 @@
         </form>
       `;
       openModal('เปิดงานตรวจสอบมิเตอร์เอง (นอก SCS / Ucube)', formHtml);
+    }
+
+    function applyMeterLookupToSelfForm(rec) {
+      const form = document.querySelector('#modalBody form');
+      if (!form || !rec) return;
+      const setVal = (name, val) => {
+        const el = form.querySelector(`[name="${name}"]`);
+        if (el && val !== undefined && val !== null && String(val).trim() !== '' && String(val).trim() !== '-') {
+          el.value = String(val).trim();
+        }
+      };
+      if (rec.ca) setVal('ca', rec.ca);
+      if (rec.customerName && !String(rec.customerName).startsWith('มิเตอร์ PEA ')) setVal('customerName', rec.customerName);
+      if (rec.feeder) {
+        const fNorm = normalizeFeeder(rec.feeder);
+        const fSel = form.querySelector('[name="feeder"]');
+        if (fSel && ALL_FEEDERS.includes(fNorm)) fSel.value = fNorm;
+      }
+      const rawSize = String(rec.meterSize || rec.meterModel || '').trim();
+      if (rawSize) {
+        const mSel = form.querySelector('[name="meterSize"]');
+        if (mSel) {
+          const opt = Array.from(mSel.options).find(o => rawSize.toUpperCase().includes(o.value.toUpperCase()) || o.value.toUpperCase() === rawSize.toUpperCase());
+          if (opt) mSel.value = opt.value;
+        }
+      }
+      if (rec.currentReading && String(rec.currentReading) !== '0') setVal('currentReading', rec.currentReading);
+      if (rec.lat && rec.lng && (Number(rec.lat) !== 18.7961 || Number(rec.lng) !== 98.9792)) {
+        setVal('coord', `${rec.lat},${rec.lng}`);
+      } else if (rec.coord && String(rec.coord).includes(',')) {
+        setVal('coord', rec.coord);
+      }
+    }
+
+    async function lookupPeaForSelfJob() {
+      const peaInput = document.getElementById('selfJobPeaNo');
+      const statusEl = document.getElementById('selfJobLookupStatus');
+      const btn = document.getElementById('btnSelfJobLookup');
+      if (!peaInput || !statusEl) return;
+      const peaNo = String(peaInput.value || '').trim().replace(/^00+/, '');
+      if (!peaNo) {
+        showToast('กรุณากรอกหมายเลขมิเตอร์ PEA ก่อนค้นหา', 'error');
+        peaInput.focus();
+        return;
+      }
+      peaInput.value = peaNo;
+      statusEl.className = 'rounded-xl px-3 py-2 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      statusEl.textContent = '⏳ กำลังค้นหาข้อมูลมิเตอร์ PEA ' + peaNo + '...';
+
+      // 1. ค้นหาในฐานข้อมูลแอป (ที่ซิงก์จากชีตปี 70 แล้ว)
+      let found = (state.cases || []).find(c => String(c.peaNo || '').replace(/^00+/, '') === peaNo);
+      if (!found && peaNo.length >= 6) {
+        found = (state.cases || []).find(c => String(c.peaNo || '').replace(/^00+/, '').endsWith(peaNo));
+      }
+      if (found) {
+        applyMeterLookupToSelfForm(found);
+        statusEl.className = 'rounded-xl px-3 py-2 text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
+        statusEl.textContent = '✅ พบข้อมูลในฐานข้อมูลปี 70 — ดึงชื่อผู้ใช้ไฟ, CA, หัวสาย, ขนาดมิเตอร์ และพิกัดให้อัตโนมัติแล้ว';
+        showToast('ดึงข้อมูล PEA ' + peaNo + ' สำเร็จ', 'success');
+        return;
+      }
+
+      // 2. ค้นหาสดจาก Google Sheets ผ่าน GAS (lookup_pea)
+      if (btn) btn.disabled = true;
+      try {
+        const res = await callGasApi('lookup_pea', { peaNo });
+        const rec = res && res.ok && res.data && res.data.found ? res.data.record : null;
+        if (rec) {
+          applyMeterLookupToSelfForm(rec);
+          statusEl.className = 'rounded-xl px-3 py-2 text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
+          statusEl.textContent = '✅ พบข้อมูลจาก Google Sheet — กรอกข้อมูลผู้ใช้ไฟและมิเตอร์ให้อัตโนมัติแล้ว';
+          showToast('ดึงข้อมูล PEA ' + peaNo + ' จากชีตสำเร็จ', 'success');
+          return;
+        }
+      } catch (err) {} finally {
+        if (btn) btn.disabled = false;
+      }
+
+      // 3. หากยังไม่พบในชีตปี 70 แสดงปุ่มเปิด GIS LOAD ช่วยค้นพิกัด/โหลดได้ทันที
+      statusEl.className = 'rounded-xl px-3 py-2 text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2';
+      statusEl.innerHTML = `<span>⚠️ ไม่พบ PEA ${esc(peaNo)} ในชีตปี 70 (กรอกข้อมูลใหม่เองได้)</span><button type="button" onclick="openGisLoad('${esc(peaNo)}','')" class="px-2 py-1 rounded-lg bg-sky-600 text-white text-[10px] font-extrabold shrink-0">🗺️ GIS LOAD</button>`;
     }
 
     async function submitSelfInspectionForm(e) {
