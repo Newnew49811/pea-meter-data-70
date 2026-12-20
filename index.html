@@ -43,32 +43,28 @@
       </div>
       <div class="min-w-0">
         <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">PEA Meter 70</div>
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v4.0</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v5.0</div>
       </div>
     </div>
     <div class="flex-1 p-3 space-y-1 overflow-y-auto">
       <button type="button" data-tab="home" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-        <span class="flex items-center gap-2.5"><i data-lucide="layout-grid" class="w-4 h-4"></i> เมนูหลัก</span>
+        <span class="flex items-center gap-2.5"><i data-lucide="layout-grid" class="w-4 h-4"></i> หน้าหลัก</span>
       </button>
-      <button type="button" data-tab="ucube" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-        <span class="flex items-center gap-2.5"><i data-lucide="layers" class="w-4 h-4"></i> Ucube SLA</span>
-        <span class="badge-ucube hidden min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
-      </button>
-      <button type="button" data-tab="all" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-        <span class="flex items-center gap-2.5"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ใบงานทั้งหมด</span>
-        <span class="badge-all hidden min-w-[20px] h-5 px-1.5 rounded-full bg-pea-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+      <button type="button" data-tab="open" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="folder-open" class="w-4 h-4"></i> เปิดงาน</span>
+        <span class="badge-open hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="inspect" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-        <span class="flex items-center gap-2.5"><i data-lucide="sparkles" class="w-4 h-4"></i> รอตรวจสอบ (AI)</span>
-        <span class="badge-inspect hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
-      </button>
-      <button type="button" data-tab="close" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-        <span class="flex items-center gap-2.5"><i data-lucide="clipboard-check" class="w-4 h-4"></i> ปิดงาน SCS</span>
-        <span class="badge-close hidden min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+        <span class="flex items-center gap-2.5"><i data-lucide="sparkles" class="w-4 h-4"></i> ตรวจงาน (AI)</span>
+        <span class="badge-inspect hidden min-w-[20px] h-5 px-1.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="pins" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
         <span class="flex items-center gap-2.5"><i data-lucide="map-pin" class="w-4 h-4"></i> หมุดเทพๆ</span>
-        <span class="badge-pins hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+        <span class="badge-pins hidden min-w-[20px] h-5 px-1.5 rounded-full bg-sky-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button type="button" data-tab="close" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="clipboard-check" class="w-4 h-4"></i> ปิดงาน</span>
+        <span class="badge-close hidden min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="settings" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
         <span class="flex items-center gap-2.5"><i data-lucide="settings" class="w-4 h-4"></i> ตั้งค่า & สกิล AI</span>
@@ -91,7 +87,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 id="headerTitle" class="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v4.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.0</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
@@ -124,35 +120,30 @@
   <main id="appMain" class="max-w-2xl lg:max-w-6xl mx-auto px-3.5 lg:px-6 pt-3.5 lg:pt-5 space-y-3.5 lg:space-y-4"></main>
 
   <nav aria-label="เมนูหลักแถบล่าง" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-lg">
-    <div class="max-w-2xl mx-auto px-1.5 py-1.5 grid grid-cols-6 gap-1">
+    <div class="max-w-2xl mx-auto px-1.5 py-1.5 grid grid-cols-5 gap-1">
       <button type="button" data-tab="home" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
-        <i data-lucide="layout-grid" class="w-[18px] h-[18px] mb-0.5"></i>
-        <span class="text-[10px] font-bold truncate max-w-full">เมนูหลัก</span>
+        <i data-lucide="layout-grid" class="w-[19px] h-[19px] mb-0.5"></i>
+        <span class="text-[10.5px] font-extrabold truncate max-w-full">หน้าหลัก</span>
       </button>
-      <button type="button" data-tab="ucube" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
-        <i data-lucide="layers" class="w-[18px] h-[18px] mb-0.5"></i>
-        <span class="text-[10px] font-bold truncate max-w-full">Ucube</span>
-        <span id="badge-ucube" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
-      </button>
-      <button type="button" data-tab="all" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
-        <i data-lucide="file-spreadsheet" class="w-[18px] h-[18px] mb-0.5"></i>
-        <span class="text-[10px] font-bold truncate max-w-full">ใบงานทั้งหมด</span>
-        <span id="badge-all" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-pea-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+      <button type="button" data-tab="open" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
+        <i data-lucide="folder-open" class="w-[19px] h-[19px] mb-0.5"></i>
+        <span class="text-[10.5px] font-extrabold truncate max-w-full">เปิดงาน</span>
+        <span id="badge-open" class="hidden absolute top-0.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="inspect" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
-        <i data-lucide="sparkles" class="w-[18px] h-[18px] mb-0.5"></i>
-        <span class="text-[10px] font-bold truncate max-w-full">รอตรวจสอบ</span>
-        <span id="badge-inspect" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
-      </button>
-      <button type="button" data-tab="close" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
-        <i data-lucide="clipboard-check" class="w-[18px] h-[18px] mb-0.5"></i>
-        <span class="text-[10px] font-bold truncate max-w-full">ปิดงาน</span>
-        <span id="badge-close" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+        <i data-lucide="sparkles" class="w-[19px] h-[19px] mb-0.5"></i>
+        <span class="text-[10.5px] font-extrabold truncate max-w-full">ตรวจงาน</span>
+        <span id="badge-inspect" class="hidden absolute top-0.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="pins" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
-        <i data-lucide="map-pin" class="w-[18px] h-[18px] mb-0.5"></i>
-        <span class="text-[10px] font-bold truncate max-w-full">หมุดเทพๆ</span>
-        <span id="badge-pins" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+        <i data-lucide="map-pin" class="w-[19px] h-[19px] mb-0.5"></i>
+        <span class="text-[10.5px] font-extrabold truncate max-w-full">หมุดเทพๆ</span>
+        <span id="badge-pins" class="hidden absolute top-0.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-sky-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button type="button" data-tab="close" class="tab-btn relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-slate-500 dark:text-slate-400 transition">
+        <i data-lucide="clipboard-check" class="w-[19px] h-[19px] mb-0.5"></i>
+        <span class="text-[10.5px] font-extrabold truncate max-w-full">ปิดงาน</span>
+        <span id="badge-close" class="hidden absolute top-0.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
       </button>
     </div>
   </nav>
@@ -317,7 +308,9 @@
         inspectFeederFilter: 'ALL',
         inspectCauseFilter: 'ALL',
         inspectSearch: '',
-        closeSubTab: 'bulk',
+        openSubTab: 'pbc',
+      openFeederFilter: 'ALL',
+      closeSubTab: 'bulk',
       closeCauseFilter: 'ALL',
       closeSelectedIds: [],
       closeBulkOutcome: 'NORMAL_DROP', // 'ready' | 'closed'
@@ -782,6 +775,7 @@
       setBadge('badge-inspect', s.pending.length);
       setBadge('badge-close', s.readyClose.length);
       setBadge('badge-ucube', s.nl1.length);
+      setBadge('badge-open', s.nl1.length);
       setBadge('badge-pins', s.pinned.length);
 
   
@@ -1307,7 +1301,7 @@
           });
 
           state.ucubeSubTab = 'NL1';
-          saveLocal();
+          saveState();
           render();
           showToast(`นำเข้า NL1 สำเร็จ: เพิ่มใหม่ ${added} | อัปเดต ${updated}` + (skippedClosed ? ` | ตัดปิดงานแล้ว ${skippedClosed}` : ''), 'success');
         } catch (err) {
@@ -1412,85 +1406,120 @@
       reader.readAsArrayBuffer(file);
     }
 
+    function jumpToOpenFeeder(fid, subTab) {
+      state.openFeederFilter = fid || 'ALL';
+      state.openSubTab = subTab || 'pbc_nl2';
+      switchTab('open');
+    }
+
+    function jumpToOpenCode(code, is2m) {
+      state.openFeederFilter = 'ALL';
+      state.openSubTab = 'nl2';
+      state.ucubeNl2CodeFilter = code || 'ALL';
+      switchTab('open');
+    }
+
     function renderHomeTab() {
       const s = getStats();
       const feeders = getAllFeeders();
+      const allOpen = s.all.filter(c => c.scsStatus !== 'CLOSED');
+      const pbcCount = allOpen.filter(c => String(c.dataSource || '').includes('ผบร') || String(c.problemCategory || '').includes('ผบร')).length;
+      const periodicCount = allOpen.filter(c => String(c.problemCategory || '').includes('ตามวาระ') || String(c.problemCategory || '').includes('ตามรอบ')).length;
+      const improveCount = allOpen.filter(c => {
+        const t = [c.problemCategory, c.causeDetail, c.scsCoding, c.aiResult && c.aiResult.boardReason].join(' ');
+        return /ไม้|แป้น|ปรับปรุง|มต\.ตม\.4/.test(t);
+      }).length;
+      const codeStats = ['06', '07', '09'].map(cd => {
+        const m1 = allOpen.filter(c => String(c.abnormalCode) === cd && Number(c.monthsAbnormal || 1) <= 1).length;
+        const m2 = allOpen.filter(c => String(c.abnormalCode) === cd && Number(c.monthsAbnormal || 1) >= 2).length;
+        const lbl = cd === '06' ? '06 มิเตอร์ชำรุด' : cd === '07' ? '07 PEA ไม่ตรง' : '09 หามิเตอร์ไม่พบ';
+        return { cd, lbl, m1, m2 };
+      });
+
       return `
-        <section class="pea-hero rounded-3xl p-4 text-white shadow-lg space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-[11px] font-bold text-amber-200">กฟจ.เชียงใหม่ (A011) • งานข้อมูลมิเตอร์ปี 70</div>
-              <h2 class="text-lg font-extrabold leading-tight mt-0.5">ระบบบริหารใบงาน SCS v4.0</h2>
-              <p class="text-[11px] text-fuchsia-100 mt-0.5">อัปเดตล่าสุด: ${esc(state.lastSync)}</p>
+        <section class="pea-hero rounded-3xl p-4 text-white shadow-sm space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-amber-200 uppercase tracking-wide">กฟจ.เชียงใหม่ (A011) • ภาพรวมมิเตอร์ประจำเดือน</div>
+              <h2 class="text-lg font-extrabold mt-0.5">ทั้งหมด ${s.all.length} เคส • เปิดอยู่ ${allOpen.length}</h2>
+              <p class="text-[11px] text-white/80 mt-0.5">ซิงก์ล่าสุด: ${esc(state.lastSyncText || 'พร้อมใช้งาน')}</p>
             </div>
-            <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-              <label class="cursor-pointer px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
-                <i data-lucide="upload" class="w-4 h-4 shrink-0"></i>
-                <span>นำเข้า SCS Excel</span>
-                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleScsExcelUpload(this)" />
-              </label>
-              <button type="button" onclick="exportCasesToExcel('all')" class="px-3 py-2 rounded-2xl bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
-                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
-                <span>Export Excel</span>
-              </button>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="copyBossDashboardLink()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-extrabold">👔 ลิงก์จอหัวหน้า</button>
+              <button type="button" onclick="copyBotCommand()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-[11px] font-extrabold">🤖 คำสั่งเลโอนาโด</button>
             </div>
           </div>
-          <div class="grid grid-cols-4 gap-2 text-center">
-            <button type="button" onclick="switchTab('all')" class="rounded-2xl bg-white/15 p-2.5 active:scale-95 transition">
-              <div class="text-lg font-extrabold">${s.all.length}</div>
-              <div class="text-[10px] text-fuchsia-100 font-bold">ใบงานทั้งหมด</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="jumpToOpenFeeder('ALL','pbc')" class="rounded-2xl bg-white/15 p-2.5 text-left active:scale-95 transition">
+              <div class="text-[10px] text-white/80 font-bold">ข้อร้องเรียน ผบร.</div>
+              <div class="text-lg font-extrabold text-amber-300">${pbcCount}</div>
             </button>
-            <button type="button" onclick="switchTab('inspect')" class="rounded-2xl bg-white/15 p-2.5 active:scale-95 transition">
-              <div class="text-lg font-extrabold text-amber-200">${s.pending.length}</div>
-              <div class="text-[10px] text-fuchsia-100 font-bold">รอตรวจสอบ</div>
+            <button type="button" onclick="jumpToOpenFeeder('ALL','nl1')" class="rounded-2xl bg-white/15 p-2.5 text-left active:scale-95 transition">
+              <div class="text-[10px] text-white/80 font-bold">Ucube NL1/NL2</div>
+              <div class="text-lg font-extrabold">${s.nl1.length}<span class="text-[10px] font-bold text-white/75">/${s.nl2.length}</span></div>
             </button>
-            <button type="button" onclick="switchTab('close')" class="rounded-2xl bg-white/15 p-2.5 active:scale-95 transition">
-              <div class="text-lg font-extrabold text-emerald-200">${s.readyClose.length}</div>
-              <div class="text-[10px] text-fuchsia-100 font-bold">รอปิดงาน</div>
+            <button type="button" onclick="jumpToOpenFeeder('ALL','scs1')" class="rounded-2xl bg-white/15 p-2.5 text-left active:scale-95 transition">
+              <div class="text-[10px] text-white/80 font-bold">ช่อง 1 SCS</div>
+              <div class="text-lg font-extrabold">${allOpen.length}</div>
             </button>
-            <button type="button" onclick="switchTab('ucube')" class="rounded-2xl bg-white/15 p-2.5 active:scale-95 transition">
-              <div class="text-lg font-extrabold text-rose-200">${s.nl1Urgent.length}</div>
-              <div class="text-[10px] text-fuchsia-100 font-bold">NL1 ≥7 วัน</div>
+            <button type="button" onclick="jumpToOpenFeeder('ALL','scs1')" class="rounded-2xl bg-white/15 p-2.5 text-left active:scale-95 transition">
+              <div class="text-[10px] text-white/80 font-bold">ตรวจตามวาระ</div>
+              <div class="text-lg font-extrabold">${periodicCount}</div>
+            </button>
+            <button type="button" onclick="switchTab('inspect')" class="rounded-2xl bg-white/15 p-2.5 text-left active:scale-95 transition">
+              <div class="text-[10px] text-white/80 font-bold">งานปรับปรุง/แป้น</div>
+              <div class="text-lg font-extrabold text-amber-200">${improveCount}</div>
+            </button>
+            <button type="button" onclick="switchTab('close')" class="rounded-2xl bg-white/15 p-2.5 text-left active:scale-95 transition">
+              <div class="text-[10px] text-white/80 font-bold">รอปิด / ปิดแล้ว</div>
+              <div class="text-lg font-extrabold text-emerald-300">${s.readyClose.length}<span class="text-[10px] font-bold text-white/75">/${s.closed.length}</span></div>
             </button>
           </div>
         </section>
 
-        ${isDemoModeActive() ? `
-          <section class="rounded-2xl p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs text-amber-900 dark:text-amber-200">
-              <strong>โหมดข้อมูลตัวอย่าง:</strong> กดล้างข้อมูลตัวอย่างก่อนนำเข้าไฟล์ Excel จริงจาก SCS ช่อง 1
-            </div>
-            <button type="button" onclick="clearDemoData()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold shrink-0">ล้างข้อมูลตัวอย่าง (เริ่มงานจริง)</button>
-          </section>
-        ` : ''}
-
-        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div class="space-y-0.5">
-            <div class="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <i data-lucide="monitor-smartphone" class="w-4 h-4 text-pea-700 dark:text-pea-200"></i>
-              <span>สถานะคิวบอทคอมสำนักงาน (BotQueue)</span>
-            </div>
-            <p class="text-[11px] text-slate-500">รอส่งปิดงาน SCS: <strong class="text-pea-700 dark:text-pea-200">${s.readyClose.length}</strong> • ส่งเข้าคิวปิดงานแล้ว: <strong class="text-emerald-600">${s.closed.length}</strong></p>
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">📊 สรุปรหัสผิดปกติ 06 / 07 / 09 (1 ด. vs 2 ด.+)</h3>
+            <span class="text-[10px] font-bold text-slate-400">แตะเพื่อดูรายการ</span>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="copyBossDashboardLink()" class="px-2.5 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold">👔 ลิงก์จอหัวหน้า</button>
-            <button type="button" onclick="copyBotCommand()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold">คัดลอกคำสั่งบอท</button>
-            <button type="button" onclick="switchTab('close')" class="px-2.5 py-1.5 rounded-xl bg-pea-700 text-white text-[11px] font-bold">ดูหน้าปิดงาน</button>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                  <th class="py-2 font-bold">ประเภทปัญหา</th>
+                  <th class="py-2 text-center font-bold">1 เดือน</th>
+                  <th class="py-2 text-center font-bold">2 เดือนขึ้นไป</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${codeStats.map(row => `
+                  <tr>
+                    <td class="py-2.5 font-extrabold text-slate-800 dark:text-slate-100">${row.lbl}</td>
+                    <td class="py-2.5 text-center">
+                      <button type="button" onclick="jumpToOpenCode('${row.cd}', false)" class="min-w-[42px] px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-extrabold">${row.m1}</button>
+                    </td>
+                    <td class="py-2.5 text-center">
+                      <button type="button" onclick="jumpToOpenCode('${row.cd}', true)" class="min-w-[42px] px-2.5 py-1 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-200 font-extrabold">${row.m2}</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
           </div>
         </section>
 
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <i data-lucide="git-branch" class="w-4 h-4 text-pea-600"></i> แยกตามหัวสาย (งานรอตรวจสอบ)
+              <i data-lucide="git-branch" class="w-4 h-4 text-pea-600"></i> แยกตามหัวสาย ACHM00–ACHM09
             </h3>
-            <span class="text-[11px] font-bold text-slate-400">แตะเพื่อคัดกรอง</span>
+            <span class="text-[11px] font-bold text-slate-400">แตะเพื่อเปิดงาน</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             ${feeders.map(fid => {
-              const cnt = s.pending.filter(c => c.feeder === fid).length;
+              const cnt = allOpen.filter(c => c.feeder === fid).length;
               return `
-                <button type="button" onclick="jumpToInspectFeeder('${esc(fid)}')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between active:scale-95 transition">
+                <button type="button" onclick="jumpToOpenFeeder('${esc(fid)}','pbc')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between active:scale-95 transition">
                   <div class="text-left">
                     <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${esc(fid)}</div>
                     <div class="text-[10px] text-slate-500">${esc(getFeederLabel(fid))}</div>
@@ -1501,22 +1530,113 @@
             }).join('')}
           </div>
         </section>
+      `;
+    }
 
-        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
-          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i> สรุป SLA Ucube (NL1 & NL2)
-          </h3>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="state.ucubeSubTab='NL1';switchTab('ucube')" class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-left">
-              <div class="text-[11px] font-bold text-rose-700 dark:text-rose-300">NL1 คงค้าง (ห้ามเกิน 7 วัน)</div>
-              <div class="text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">${s.nl1.length} <span class="text-xs font-bold">เคส (ด่วน ${s.nl1Urgent.length})</span></div>
-            </button>
-            <button type="button" onclick="state.ucubeSubTab='NL2';switchTab('ucube')" class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-left">
-              <div class="text-[11px] font-bold text-amber-800 dark:text-amber-300">NL2 รหัส 06/07/09 >1 ด.</div>
-              <div class="text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">${s.nl2.length} <span class="text-xs font-bold">เคส</span></div>
+    function setOpenSubTab(t) { state.openSubTab = t; saveState(); render(); }
+    function setOpenFeederFilter(f) { state.openFeederFilter = f || 'ALL'; saveState(); render(); }
+
+    function runAgentTriageAndSendToInspect() {
+      const f = state.openFeederFilter || 'ALL';
+      const targets = (state.cases || []).filter(c => c.scsStatus !== 'CLOSED' && (f === 'ALL' || c.feeder === f));
+      if (!targets.length) {
+        showToast('ไม่พบรายการค้างในหัวสายที่เลือก', 'info');
+        return;
+      }
+      targets.forEach(c => {
+        if (typeof runAiSkillAnalysis === 'function') {
+          c.aiResult = runAiSkillAnalysis(c);
+        }
+      });
+      state.inspectFeederFilter = f;
+      saveState();
+      showToast(`✨ Agent AI วิเคราะห์เบื้องต้นแล้ว ${targets.length} เคส — ส่งไปแท็บตรวจงานเรียบร้อย`, 'success');
+      switchTab('inspect');
+    }
+
+    function renderOpenTab() {
+      const s = getStats();
+      const feeders = getAllFeeders();
+      const f = state.openFeederFilter || 'ALL';
+      const sub = state.openSubTab === 'pbc_nl2' ? 'pbc' : (state.openSubTab || 'pbc');
+      const q = (state.ucubeSearch || '').toLowerCase().trim();
+
+      const allOpen = s.all.filter(c => c.scsStatus !== 'CLOSED' && (f === 'ALL' || c.feeder === f));
+      const pbcList = allOpen.filter(c => String(c.dataSource || '').includes('ผบร') || String(c.problemCategory || '').includes('ผบร') || String(c.id || '').startsWith('TASK_'));
+      const nl2List = allOpen.filter(c => ['06', '07', '09'].includes(String(c.abnormalCode || '')) && Number(c.monthsAbnormal || 0) > 1 && !pbcList.includes(c));
+      const activePool = sub === 'pbc' ? pbcList : nl2List;
+
+      const filtered = activePool.filter(c => {
+        if (sub === 'nl2' && state.ucubeNl2CodeFilter !== 'ALL' && String(c.abnormalCode) !== state.ucubeNl2CodeFilter) return false;
+        if (!q) return true;
+        return [c.peaNo, c.ca, c.customerName, c.feeder, c.causeDetail].join(' ').toLowerCase().includes(q);
+      });
+
+      return `
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">🔌 กรองหัวสาย (เลือกพื้นที่ลงตรวจ)</span>
+            <button type="button" onclick="runAgentTriageAndSendToInspect()" class="px-3.5 py-2 rounded-2xl pea-hero text-white text-xs font-extrabold shadow-xs active:scale-95 transition">
+              ✨ วิเคราะห์ Agent AI → แท็บ 3
             </button>
           </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setOpenFeederFilter('ALL')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border ${f === 'ALL' ? 'bg-pea-700 text-white border-pea-700' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">ทุกหัวสาย</button>
+            ${feeders.map(fid => {
+              const active = f === fid;
+              const cnt = s.all.filter(c => c.scsStatus !== 'CLOSED' && c.feeder === fid).length;
+              return `<button type="button" onclick="setOpenFeederFilter('${esc(fid)}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border ${active ? 'bg-pea-700 text-white border-pea-700' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">${esc(fid)} (${cnt})</button>`;
+            }).join('')}
+          </div>
         </section>
+
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="setOpenSubTab('pbc')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'pbc' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ข้อร้องเรียน (${pbcList.length})</button>
+          <button type="button" onclick="setOpenSubTab('nl2')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'nl2' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL2 (${nl2List.length})</button>
+          <button type="button" onclick="setOpenSubTab('nl1')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'nl1' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL1 ≤7 วัน (${s.nl1.length})</button>
+          <button type="button" onclick="setOpenSubTab('scs1')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'scs1' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ช่อง 1 (${s.all.length})</button>
+        </div>
+
+        ${sub === 'scs1' ? renderAllTab() : sub === 'nl1' ? renderUcubeTab() : `
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${sub === 'pbc' ? `
+              <button type="button" onclick="openAddPendingModal()" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-[11px] font-extrabold">+ เพิ่มงานคงค้าง</button>
+              <button type="button" onclick="copyPendingFormLink()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold">🔗 ลิงก์ฟอร์ม</button>
+            ` : `
+              <label class="cursor-pointer px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1">
+                <span>📥 นำเข้า NL1/NL2</span>
+                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleUcubeNl1ExcelUpload(this)" />
+              </label>
+            `}
+          </div>
+          <section class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 space-y-2">
+            <input type="search" value="${esc(state.ucubeSearch)}" oninput="setUcubeSearch(this.value)" placeholder="ค้นหา PEA / CA / ชื่อ / สาเหตุ..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            ${sub === 'nl2' ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${['ALL', '06', '07', '09'].map(cd => `<button type="button" onclick="setUcubeNl2Code('${cd}')" class="px-3 py-1 rounded-lg text-[11px] font-bold ${state.ucubeNl2CodeFilter === cd ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${cd === 'ALL' ? 'ทุกรหัส' : 'รหัส ' + cd}</button>`).join('')}
+              </div>
+            ` : ''}
+          </section>
+          <div class="space-y-2.5">
+            ${filtered.length ? filtered.map(c => `
+              <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap gap-1">
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${sub === 'pbc' ? 'bg-rose-100 text-rose-800' : 'bg-indigo-100 text-indigo-800'}">${sub === 'pbc' ? 'ข้อร้องเรียน ผบร.' : 'Ucube NL2'}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">รหัส ${esc(c.abnormalCode || '06')} • ${c.monthsAbnormal || 1} ด.</span>
+                      <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${esc(c.feeder)}</span>
+                    </div>
+                    <h3 class="text-sm font-extrabold mt-1 truncate">${esc(c.customerName)}</h3>
+                    <div class="text-[11px] text-slate-500">PEA: <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo)}</strong> • CA: <strong class="font-mono">${esc(c.ca)}</strong></div>
+                    ${c.causeDetail && c.causeDetail !== '-' ? `<div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${esc(c.causeDetail)}</div>` : ''}
+                  </div>
+                  <button type="button" onclick="jumpToInspectCase('${esc(c.peaNo)}')" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-[11px] font-extrabold shrink-0">ตรวจ AI</button>
+                </div>
+              </article>
+            `).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">${sub === 'pbc' ? 'ไม่มีข้อร้องเรียน ผบร. (สถานะค้าง) ในหัวสายที่เลือก' : 'ไม่มีรายการ NL2 ในหัวสายที่เลือก'}</div>`}
+          </div>
+        `}
       `;
     }
 
@@ -1903,15 +2023,20 @@
       }
 
       state.closeSelectedIds = [];
-      saveLocal();
+      saveState();
       render();
       showToast(`ปิดงานแบบชุดสำเร็จ ${selected.length} รายการ (ซิงก์ชีต ${okCount}` + (localOnly ? ` | บันทึกในเครื่อง ${localOnly}` : '') + ')', 'success');
+    }
+
+    function updatePinNoteInClose(id, val) {
+      const c = (state.cases || []).find(x => x.id === id);
+      if (c) { c.pinNote = val; saveState(); }
     }
 
     function renderCloseTab() {
       const s = getStats();
       const openAll = (state.cases || []).filter(c => c.scsStatus !== 'CLOSED');
-      const rawList = state.closeSubTab === 'bulk' ? openAll : (state.closeSubTab === 'ready' ? s.readyClose : s.closed);
+      const rawList = state.closeSubTab === 'bulk' ? openAll : (state.closeSubTab === 'ready' ? s.readyClose : (state.closeSubTab === 'pins_close' ? s.pinned : s.closed));
 
       // Build cause filter options dynamically + standard PEA causes
       const causeCounts = {};
@@ -1933,14 +2058,18 @@
 
       return `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="grid grid-cols-3 gap-1.5 flex-1 min-w-[260px]">
-            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('bulk')" class="py-2.5 px-1.5 rounded-2xl text-[11px] font-extrabold ${state.closeSubTab === 'bulk' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดงานเป็นชุด (${openAll.length})</button>
-            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('ready')" class="py-2.5 px-1.5 rounded-2xl text-[11px] font-extrabold ${state.closeSubTab === 'ready' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">รอส่ง SCS (${s.readyClose.length})</button>
-            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('closed')" class="py-2.5 px-1.5 rounded-2xl text-[11px] font-extrabold ${state.closeSubTab === 'closed' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดงานแล้ว (${s.closed.length})</button>
+          <div class="grid grid-cols-4 gap-1.5 flex-1 min-w-[280px]">
+            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('bulk')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${state.closeSubTab === 'bulk' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดเป็นชุด (${openAll.length})</button>
+            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('ready')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${state.closeSubTab === 'ready' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">รอส่ง SCS (${s.readyClose.length})</button>
+            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('pins_close')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${state.closeSubTab === 'pins_close' ? 'bg-sky-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดผลหมุด (${s.pinned.length})</button>
+            <button type="button" onclick="state.closeSelectedIds=[];setCloseSubTab('closed')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${state.closeSubTab === 'closed' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ปิดแล้ว (${s.closed.length})</button>
           </div>
-          <button type="button" onclick="exportCasesToExcel('closed')" class="px-3 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0">
-            <i data-lucide="download" class="w-4 h-4"></i> Export งานที่ปิดแล้ว
-          </button>
+          <div class="flex flex-wrap gap-1.5 shrink-0">
+            <button type="button" onclick="openSelfInspectionModal()" class="px-3 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold active:scale-95 transition">+ เปิดงานตรวจ</button>
+            <button type="button" onclick="exportCasesToExcel('closed')" class="px-3 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i> Export
+            </button>
+          </div>
         </div>
 
         <section class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 space-y-2.5">
@@ -2011,6 +2140,15 @@
                   <button type="button" onclick="openGisLoad('${esc(c.peaNo)}', '${esc(c.ca)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[11px] font-bold">🗺️ GIS LOAD</button>
                 </div>
               </div>
+              ${state.closeSubTab === 'pins_close' ? `
+                <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <input type="text" value="${esc(c.pinNote || '')}" onchange="updatePinNoteInClose('${c.id}', this.value)" placeholder="บันทึกหมายเหตุหลังลงพื้นที่ซ้ำ..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="decideCase('${c.id}', 'NORMAL')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">ตรวจแล้ว: ปกติ → ปิดงาน</button>
+                    <button type="button" onclick="decideCase('${c.id}', 'DEFECTIVE')" class="py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">ตรวจแล้ว: ชำรุด → ปิดงาน</button>
+                  </div>
+                </div>
+              ` : ''}
               ${c.scsTag ? `<div class="text-[11px] font-mono bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 p-2 rounded-xl">${esc(c.scsTag)}</div>` : ''}
             </article>
           `;
@@ -2090,6 +2228,7 @@
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold">เลือกหัวสายลงพื้นที่ (เลือกได้หลายหัวสาย)</span>
+            <a href="${esc(state.settings.appSheetUrl || 'https://docs.google.com/spreadsheets/d/17ZPOJ_BkbQ6tr5D2ihx-wMbweNQ7IIoDGkpK29ahRmM/edit')}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl bg-sky-600 text-white text-[11px] font-extrabold">📱 AppSheet ↗</a>
             ${state.pinsFeederFilters.length ? `<button type="button" onclick="clearPinFeeders()" class="text-[11px] font-bold text-rose-600">ล้างตัวกรอง</button>` : ''}
           </div>
           <div class="flex flex-wrap gap-1.5">
@@ -2116,9 +2255,9 @@
                   <button type="button" onclick="openGisLoad('${esc(c.peaNo)}', '${esc(c.ca)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[11px] font-bold">🗺️ GIS LOAD</button>
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="decideCase('${c.id}', 'NORMAL')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">ตรวจแล้ว: ปกติ → ปิดงาน</button>
-                <button type="button" onclick="decideCase('${c.id}', 'DEFECTIVE')" class="py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">ตรวจแล้ว: ชำรุด → ปิดงาน</button>
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+                <span class="font-mono text-slate-500">พิกัด: ${Number(c.lat || 18.7961).toFixed(5)}, ${Number(c.lng || 98.9792).toFixed(5)}</span>
+                <button type="button" onclick="state.closeSubTab='pins_close';switchTab('close')" class="font-extrabold text-pea-700 dark:text-pea-200">ไปบันทึกผลที่แท็บปิดงาน →</button>
               </div>
             </article>
           `).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ยังไม่มีรายการปักหมุดหน้างาน</div>`}
@@ -3031,12 +3170,27 @@
         mobileStrip.classList.remove('hidden');
         mobileStripName.textContent = activeUser.fullName;
       }
+      const hTitle = document.getElementById('headerTitle');
+      const hSub = document.getElementById('headerSubtitle');
+      const metaMap = {
+        home: ['หน้าหลัก', 'ภาพรวมมิเตอร์ประจำเดือน • 06/07/09 • 10 หัวสาย'],
+        open: ['เปิดงาน', 'กรองหัวสาย • ผบร. / NL2 / NL1 / ช่อง 1 SCS → Agent AI'],
+        inspect: ['ตรวจงาน (AI)', 'รูป MRM 5.1 • สถิติ 3 เดือน • ปกติ / ชำรุด / ลงหมุด'],
+        pins: ['หมุดเทพๆ', 'เคสต้องวนไปตรวจ • นำทาง Maps • GIS LOAD • AppSheet'],
+        close: ['ปิดงาน SCS', 'ปิดเป็นชุด • ปิดผลหมุด • เปิดงานตรวจ • Export'],
+        settings: ['การตั้งค่า & สกิล AI', 'เชื่อมต่อ Google Sheets • Gemini AI • ผู้ดูแลระบบ']
+      };
+      if (state.activeTab === 'ucube') { state.activeTab = 'open'; state.openSubTab = 'nl1'; }
+      if (state.activeTab === 'all') { state.activeTab = 'open'; state.openSubTab = 'scs1'; }
+      const tm = metaMap[state.activeTab] || metaMap.home;
+      if (hTitle) hTitle.textContent = tm[0];
+      if (hSub) hSub.textContent = tm[1];
+
       if (state.activeTab === 'home') m.innerHTML = renderHomeTab();
-      else if (state.activeTab === 'all') m.innerHTML = renderAllTab();
+      else if (state.activeTab === 'open') m.innerHTML = renderOpenTab();
       else if (state.activeTab === 'inspect') m.innerHTML = renderInspectTab();
-      else if (state.activeTab === 'close') m.innerHTML = renderCloseTab();
-      else if (state.activeTab === 'ucube') m.innerHTML = renderUcubeTab();
       else if (state.activeTab === 'pins') m.innerHTML = renderPinsTab();
+      else if (state.activeTab === 'close') m.innerHTML = renderCloseTab();
       else if (state.activeTab === 'settings') m.innerHTML = renderSettingsTab();
       if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
     }
