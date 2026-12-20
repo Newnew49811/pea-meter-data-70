@@ -34,7 +34,7 @@
   </style>
 </head>
 <body class="bg-[#F4F2F7] dark:bg-[#090D16] text-slate-800 dark:text-slate-100 min-h-screen overflow-x-hidden pb-24 lg:pb-8 lg:pl-64 transition-colors duration-200">
-  <aside aria-label="เมนูหลักด้านซ้ายสำหรับคอมพิวเตอร์" class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
+  <aside id="desktopSidebar" aria-label="เมนูหลักด้านซ้ายสำหรับคอมพิวเตอร์" class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
     <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
       <div class="w-10 h-10 rounded-2xl pea-hero flex items-center justify-center shadow-sm shrink-0">
         <i data-lucide="zap" class="w-5 h-5 text-amber-300 fill-amber-300"></i>
@@ -80,25 +80,25 @@
     </div>
   </aside>
 
-  <header class="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs">
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t-2 border-pea-700 border-b border-slate-200/80 dark:border-slate-800 shadow-xs">
     <div class="max-w-2xl lg:max-w-6xl mx-auto px-3.5 lg:px-6 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
         <div class="w-10 h-10 rounded-2xl pea-hero flex items-center justify-center shadow-sm shrink-0">
           <i data-lucide="zap" class="w-5 h-5 text-amber-300 fill-amber-300"></i>
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 id="headerTitle" class="text-[15px] font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300 shrink-0">v4.0</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h1 id="headerTitle" class="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v4.0</span>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
             <p id="headerSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">SCS ช่อง 1 (Excel) → ตรวจสอบ AI → ปิดงาน → Ucube</p>
           </div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <div id="btnActiveUserBadge" title="ผู้ใช้งานเริ่มต้นของเครื่องนี้" class="hidden px-2.5 h-9 rounded-xl bg-pea-50 dark:bg-pea-950/50 border border-pea-200 dark:border-pea-800 text-pea-800 dark:text-pea-200 text-[11px] font-extrabold flex items-center gap-1.5 max-w-[155px]">
+        <div id="btnActiveUserBadge" title="ผู้ใช้งานเริ่มต้นของเครื่องนี้" class="hidden sm:flex px-2.5 h-9 rounded-xl bg-pea-50 dark:bg-pea-950/50 border border-pea-200 dark:border-pea-800 text-pea-800 dark:text-pea-200 text-[11px] font-extrabold items-center gap-1.5 max-w-[165px]">
           <i data-lucide="user-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
           <span id="activeUserBadgeName" class="truncate"></span>
         </div>
@@ -112,6 +112,10 @@
           <i data-lucide="moon" class="w-4 h-4"></i>
         </button>
       </div>
+    </div>
+    <div id="mobileUserStrip" class="hidden sm:hidden border-t border-slate-100 dark:border-slate-800/80 bg-pea-50/70 dark:bg-pea-950/30 px-3.5 py-1 flex items-center justify-between text-[11px]">
+      <span class="font-bold text-pea-800 dark:text-pea-200 flex items-center gap-1.5 truncate"><i data-lucide="user-circle-2" class="w-3.5 h-3.5 shrink-0"></i><span id="mobileUserStripName" class="truncate"></span></span>
+      <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">กฟจ.เชียงใหม่ (A011)</span>
     </div>
   </header>
 
@@ -1304,20 +1308,20 @@
       const feeders = getAllFeeders();
       return `
         <section class="pea-hero rounded-3xl p-4 text-white shadow-lg space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="min-w-0">
               <div class="text-[11px] font-bold text-amber-200">กฟจ.เชียงใหม่ (A011) • งานข้อมูลมิเตอร์ปี 70</div>
               <h2 class="text-lg font-extrabold leading-tight mt-0.5">ระบบบริหารใบงาน SCS v4.0</h2>
               <p class="text-[11px] text-fuchsia-100 mt-0.5">อัปเดตล่าสุด: ${esc(state.lastSync)}</p>
             </div>
-            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-              <label class="cursor-pointer px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
-                <i data-lucide="upload" class="w-4 h-4"></i>
+            <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+              <label class="cursor-pointer px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="upload" class="w-4 h-4 shrink-0"></i>
                 <span>นำเข้า SCS Excel</span>
                 <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleScsExcelUpload(this)" />
               </label>
-              <button type="button" onclick="exportCasesToExcel('all')" class="px-3 py-2 rounded-2xl bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
-                <i data-lucide="download" class="w-4 h-4"></i>
+              <button type="button" onclick="exportCasesToExcel('all')" class="px-3 py-2 rounded-2xl bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
                 <span>Export Excel</span>
               </button>
             </div>
@@ -2709,9 +2713,15 @@
       const activeUser = getLoggedInUser();
       const userBadge = document.getElementById('btnActiveUserBadge');
       const userBadgeName = document.getElementById('activeUserBadgeName');
+      const mobileStrip = document.getElementById('mobileUserStrip');
+      const mobileStripName = document.getElementById('mobileUserStripName');
+      const sidebar = document.getElementById('desktopSidebar');
+      const bottomNavs = document.querySelectorAll('nav');
       if (!activeUser) {
-        if (userBadge) userBadge.classList.add('hidden');
-        document.querySelectorAll('nav, aside').forEach(el => el.classList.add('hidden'));
+        if (userBadge) userBadge.style.display = 'none';
+        if (mobileStrip) mobileStrip.classList.add('hidden');
+        if (sidebar) sidebar.style.display = 'none';
+        bottomNavs.forEach(el => el.style.display = 'none');
         document.body.classList.remove('lg:pl-64');
         m.innerHTML = renderUserLoginGate();
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
@@ -2719,11 +2729,16 @@
       }
       state.defaultSigner = formatUserSigner(activeUser);
       if (state.settings) state.settings.defaultSigner = state.defaultSigner;
-      document.querySelectorAll('nav, aside').forEach(el => el.classList.remove('hidden'));
+      if (sidebar) sidebar.style.display = '';
+      bottomNavs.forEach(el => el.style.display = '');
       document.body.classList.add('lg:pl-64');
       if (userBadge && userBadgeName) {
-        userBadge.classList.remove('hidden');
+        userBadge.style.display = '';
         userBadgeName.textContent = activeUser.fullName;
+      }
+      if (mobileStrip && mobileStripName) {
+        mobileStrip.classList.remove('hidden');
+        mobileStripName.textContent = activeUser.fullName;
       }
       if (state.activeTab === 'home') m.innerHTML = renderHomeTab();
       else if (state.activeTab === 'all') m.innerHTML = renderAllTab();
