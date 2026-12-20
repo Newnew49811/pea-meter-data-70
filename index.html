@@ -33,7 +33,7 @@
     .nav-active { background: linear-gradient(135deg, #74045f 0%, #9d174d 100%); color: #ffffff !important; box-shadow: 0 4px 12px -2px rgba(116, 4, 95, 0.4); }
   </style>
 </head>
-<body class="bg-[#F4F2F7] dark:bg-[#090D16] text-slate-800 dark:text-slate-100 min-h-screen pb-24 lg:pb-8 lg:pl-64 transition-colors duration-200">
+<body class="bg-[#F4F2F7] dark:bg-[#090D16] text-slate-800 dark:text-slate-100 min-h-screen overflow-x-hidden pb-24 lg:pb-8 lg:pl-64 transition-colors duration-200">
   <aside aria-label="เมนูหลักด้านซ้ายสำหรับคอมพิวเตอร์" class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
     <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
       <div class="w-10 h-10 rounded-2xl pea-hero flex items-center justify-center shadow-sm shrink-0">
@@ -173,8 +173,10 @@
       { id: 'pea-meter-data-70', name: 'SOP งานข้อมูลมิเตอร์ปี 70 (กฟจ.เชียงใหม่ A011)', enabled: true, summary: 'คัดซ้ำด้วยเลข PEA มิเตอร์ (ไม่มี 00 นำหน้า), คงเลข 0 นำหน้า CA/6 หลัก, ล็อกคอลัมน์รูปภาพ G/H/I' },
       { id: 'pea-esisx-meter-inspection', name: 'SCS & ESISx Work Order + รหัส ZWD/ZWC/ZW5', enabled: true, summary: 'จัดกลุ่มรหัส ZWD00001–ZWD00005, ZWC00000–ZWC00003, ZW500000–ZW500002 และสถานะปรับปรุงค่าไฟ' },
       { id: 'pea-e1008-qd-meter-manual', name: 'คู่มือมิเตอร์อิเล็กทรอนิกส์ E1008-QD', enabled: true, summary: 'วิเคราะห์อาการ LCD ดับ และรหัส Alarm 218/221/234/238/240' },
-      { id: 'pea-meter-field-verification', name: 'คำนวณกำลังไฟฟ้า & ตรวจภาคสนาม (มต.ทม.5)', enabled: true, summary: 'คัดแยกเคสเลขคาบ/โหลด Clamp Meter และส่งเคสไม่ชัดเจนไปหมุดเทพๆ' }
+      { id: 'pea-meter-field-verification', name: 'คำนวณกำลังไฟฟ้า & ตรวจภาคสนาม (มต.ทม.5)', enabled: true, summary: 'คัดแยกเคสเลขคาบ/โหลด Clamp Meter และส่งเคสไม่ชัดเจนไปหมุดเทพๆ' },
+      { id: 'pea-wooden-board-detection', name: 'ตรวจจับไม้แป้นชำรุด (ไม้เก่า → แป้นพลาสติก) + ใบ มต.ตม.4 ป.58', enabled: true, summary: 'เกณฑ์วิเคราะห์รูป MRM/SCS: 1) แป้นยังเป็นวัสดุไม้ (กฟภ. ใช้แป้นพลาสติกแล้ว) 2) ผุ/แตก/เอียง/หลุดห้อย/เถาวัลย์พัน → เสนอออกใบขออนุมัติปรับปรุงไม้แป้นชำรุด (มต.ตม.4 ป.58)' }
     ];
+    const PEA_LOGO_DATA_URI = 'data:image/png;base64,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977hO1/54e7duy+/9LIVq1aWWpqHhgbGJkauffWVv7jn/k1bNnd0tkDCJZiaqP7ff/nJnq6eJUuWrF69uqurq6U1vP37d+3etWvLli2vuenVn/zkP5SnJz/4wQ9+5atfDUK/o6PDU97o4OiWLVvy+fza9ec88uhDTz311Pnnn79ixfInn37q2LEjWmsvDF71quvb29uPnzh27tZNTS0BM06dGL799ts/9t9++8477rnkoksnJyaefOLpwcHBwcHBvsULL7300tVrVj784EOvuuaav/iz/xlH6Xvf+14pxKc+/enzL9i+fuOGoaGhU2dOvnDohfb2dmb6449/9Kufu+11b3pt68K8E1kiVACEzJUpixEBnBOCJF342q1a+9/54vemByq7duy87Xu33fXYd06eGvvhnT/6wG998C8//one7oVkMBGPwdDKFStueeMff+Nrt05MTLClnNda8AokZZIkhZxXtRWvqMYrY0dOH91+1cUPP32fUupNb7n5dP9pU8fC3t4FhW7ENjX1VCaf/uI/tq0oJHX2milmy+QECLAEUJagKIKCf97mC2vLaof3Hpkcmvz4X/z39777Q0/97NlN67dcd91ld9zx811P7O7u7i4Wi0cP9reWOvY/d/An37/P1tyTP9+TU4VPfvqvnrp399jIOCAOHz7a339s5cpVQ2dGeaPIGKhQqFdqCvodt7zDWu7vP7agtac6YRXrD/zmB/oWdfzpn/z1xz/+P+LYCiH/8KN/8NnPfv433/nuB+99fNu6bbVq9PSTT8fV1If/1x//02PHz/T397/qmuuLxTf+4Ec/fPvb3/rAAw99+Qtfef+HP9DUHECALP73574wdGYUEiOnRuvlGqVy3cp161esS53tW9T78COPhNIfOTnyuX/48u/81kfaevO//7t/ds0117zzbe8UQnz/299//etff+Vll9933/033HTVzh37PvFHn/R9v7Uzj8aiJBr07oizlPAZM6vHMXlAim3XrH//776vb23vlJnoXdL9f330b279/Lcu2X5pMVd4/4ff/5u/8+5r3nTlZTdfPK6G4lL1cz/49BgPlXni9NTJj/zRRw4OHRzGmbi1crR2MC5UD48cWnHu8k/+3d+mcfKmX3u9Z/xXX3rTC08eWFZa+Xd/9I8d3JmOu/Xr13/yH/+mbVkBBK9IcWwVaQUl0cidBiBNLXxYNg89/uDg2OCm8zcamf7Rn378be/9dadtc1fTTJI0dzUtXbPkgcfvTyjeetGWqqlc95prhycH73v4figuNOch0LdsccLp4WOHh0YG63Ht5OmTzC5JImsahiwdeMOTgwOTA0NTQ1PxlNXWenZkeuThZx4+PjAcUVRnm++VFCJo8Y0yNZOcGDh66/e+LkJccOm2EwNHq6aaAD1Le72iv2PvLudB56RuRfeS7suvu3zD+SuTFCDMTEdC8Jat537/1h+FxSBO6+XKeOrqUNYiDnJeuTp14tQxQ6aWVNizaQxWqV+Q37vje4/vfPzd739POZo+0H+45qKJ6crWK87Zf3T/hz76oTk9vZrLPsovFhB936vWonwYwGLV5Ys+tugj3/7ad+6/+8H4TKKEXrp42aMPP0Ye3XjTpVY4oeVHln6ktal1z649Sd08v3vv5m2bh8YHe5Z1rzpnJUne3rTND71arbZ06dInn3xy+/bt3/z6ba+/6Q1nTgze+rVvtxVaV6xY4Zy78cYbrn/PVflVEhHgwzoo3TAyChIevCiKSQd+IF0CFaorrrl86+aNAFZtWPWO33zze9/2wX/8x7//1Kc+c3zgqDHubW974+GTh1VeKKhUxOlM+pZ3vWX33l0XXLb5rz7xydGpkcHhoUsuuWTfwee3n7+tra31zNCZ4bHhn/z0rhUrVlxxxWXGGO2Ljp6OU4P9TU3Nlah89/13tbW1FloCKWlo/PQtb3vjN277yujoyNve9vbOzo6OnpaIa4tWLXrtLa99/vl9R48evuGmG+69/747fvavz+199pZbbuldtqASlWVOsIPKy9auZhC8HED415/86Krrrjhv63l/8eefeOfb3/WjH/9wyaLF119//ZEjRwwnk9Pj287btHz58n+9445bbrjlC1/7wqZNW8677LxCe+E3f/s3xsfHf3b/Xeedd15bV3PKfTGi6bJeuX5FoUOnMauQgNm06XOnO8yu9CQgnOW0ZnIy4AQyABx+/q0HH/v5k3t37i82FbTWl191+fr16621x44de93rXj02Vn722WdXrlz585///P3vf48EvvuDf21tbV28ePHp06dXr121d+/efD5fqVeDIOg/evzwwSN79uxZ1LuILRYvWvrmN71p9VXdaIJLIUJAIkmcF4jUOkdOSRXFUc4PACSRVeJsEJNNkKYOcEGgIGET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';
 
     const FEEDERS = [
       { id: 'ACHM01', label: 'หัวสาย 1 (ACHM01)' },
@@ -189,7 +191,8 @@
       'หน่วยลดผิดปกติ >50%',
       'เลขคาบ / จานหมุนติดขัด',
       'ภาพไม่ชัด / เข้าพื้นที่ไม่ได้',
-      'ตรวจสอบตามรอบ (รหัส 09)'
+      'ตรวจสอบตามรอบ (รหัส 09)',
+      'ไม้แป้นชำรุด / ยังเป็นแป้นไม้'
     ];
 
     const SIGNERS = [
@@ -218,7 +221,7 @@
         pinsFeederFilters: [],
         pinsSearch: '',
         settings: {
-          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycbyBj_QVoTEbLiROyfjCr9mrTf7vn8AJ_ts-ol4hye4_BZ3xHpbZT6EZe7zZGp17SktHDA/exec',
+          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycbzkzuvWZ2I72SoI-sH_wBVUqpVqx7-CLwpTObHilZkS1TZAyxmIrA5bDRTM_9f3DPzBXA/exec',
           syncApiToken: '',
           geminiModel: 'gemini-2.5-flash',
           geminiApiKey: '',
@@ -308,8 +311,21 @@
     function runAiSkillAnalysis(c) {
       const avg3 = Math.round((c.usage[0] + c.usage[1] + c.usage[2]) / 3);
       const curr = c.usage[3];
-      const text = (c.problemCategory + ' ' + c.causeDetail).toLowerCase();
+      const text = (c.problemCategory + ' ' + c.causeDetail + ' ' + (c.pinNote || '')).toLowerCase();
       const reasons = [];
+      const hasWoodenCue = c.boardDamaged === true || c.boardMaterial === 'ไม้' || text.includes('ไม้แป้น') || text.includes('แป้นไม้') || text.includes('แป้นชำรุด') || text.includes('แป้นผุ') || text.includes('หลุดห้อย') || text.includes('เถาวัลย์');
+      const boardMeta = hasWoodenCue ? {
+        boardDamaged: true,
+        boardMaterial: c.boardMaterial || 'ไม้',
+        recommendedBoardType: (Number(c.meterCountOnBoard || 1) >= 3) ? 'M4' : 'M2',
+        boardReason: 'ตรวจพบไม้แป้นเก่า/ชำรุด (วัสดุไม้) — ปัจจุบัน กฟภ. เปลี่ยนเป็นแป้นพลาสติก แนะนำออกใบขออนุมัติปรับปรุงไม้แป้นชำรุด (มต.ตม.4 ป.58)'
+      } : {
+        boardDamaged: false,
+        boardMaterial: c.boardMaterial || 'รอตรวจจากรูป MRM/SCS',
+        recommendedBoardType: 'M2',
+        boardReason: ''
+      };
+      if (hasWoodenCue) reasons.push(boardMeta.boardReason);
       if (text.includes('ดับ') || text.includes('alarm') || (curr === 0 && avg3 > 80)) {
         if (curr === 0 && avg3 > 80) reasons.push(`หน่วยปัจจุบันเป็น 0 kWh ทั้งที่เฉลี่ย 3 เดือนอยู่ที่ ${avg3.toLocaleString()} kWh`);
         if (text.includes('ดับ') || text.includes('alarm')) reasons.push('เข้าเกณฑ์จอ LCD ดับ / ชำรุดตามคู่มือ E1008-QD');
@@ -317,7 +333,8 @@
           verdict: 'DEFECTIVE', label: 'ชำรุด → ส่งแท็บปิดงาน (ออกใบสับเปลี่ยน)', confidence: 96,
           suggestedCoding: 'ZWD00003 (WD04) / ZWC00001 / ZW500001',
           summary: 'AI แนะนำตัดสินใจ "ชำรุด" เพื่อส่งไปแท็บปิดงาน ออกใบขออนุมัติสับเปลี่ยน PDF และปิดใบงาน SCS',
-          reasons
+          reasons,
+          ...boardMeta
         };
       }
       if (text.includes('เบลอ') || text.includes('ล็อก') || text.includes('ค้าง') || text.includes('เอียง') || (curr === 0 && avg3 === 0)) {
@@ -327,15 +344,17 @@
           verdict: 'PINNED', label: 'ต้องวนไปตรวจ → ปักหมุดเทพๆ', confidence: 90,
           suggestedCoding: 'รอผลตรวจภาคสนาม (มต.ทม.5)',
           summary: 'AI แนะนำส่งไป "หมุดเทพๆ" เพื่อตรวจหน้างานและถ่ายรูปยืนยันก่อนปิดใบงาน SCS',
-          reasons
+          reasons,
+          ...boardMeta
         };
       }
       reasons.push(`หน่วยใช้ไฟสม่ำเสมอ (ปัจจุบัน ${curr.toLocaleString()} vs เฉลี่ย ${avg3.toLocaleString()} kWh)`);
       return {
         verdict: 'NORMAL', label: 'ปกติ → ส่งแท็บปิดงาน SCS', confidence: 94,
         suggestedCoding: 'ZWD00001 (WD01) / ZWC00000 / ZW500000',
-        summary: 'AI ประเมินว่ามิเตอร์ปกติ สามารถส่งไปแท็บปิดงานเพื่อปิดใบงาน SCS อัตโนมัติได้ทันที',
-        reasons
+        summary: hasWoodenCue ? 'มิเตอร์อาจปกติแต่พบไม้แป้นชำรุด (ยังเป็นแป้นไม้) แนะนำออกใบขออนุมัติปรับปรุงไม้แป้นชำรุด (มต.ตม.4 ป.58)' : 'AI ประเมินว่ามิเตอร์ปกติ สามารถส่งไปแท็บปิดงานเพื่อปิดใบงาน SCS อัตโนมัติได้ทันที',
+        reasons,
+        ...boardMeta
       };
     }
 
@@ -345,6 +364,8 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.cases)) {
+            if (!Array.isArray(parsed.skills)) parsed.skills = [];
+            AGENT_SKILLS.forEach(sk => { if (!parsed.skills.some(x => x.id === sk.id)) parsed.skills.push(JSON.parse(JSON.stringify(sk))); });
             parsed.cases.forEach(c => { if (!c.aiResult) c.aiResult = runAiSkillAnalysis(c); });
             return parsed;
           }
@@ -657,7 +678,355 @@
       setBadge('badge-ucube', s.nl1.length);
       setBadge('badge-pins', s.pinned.length);
 
-      document.querySelectorAll('.tab-btn').forEach(b => {
+  
+    // === AI VISION PHOTO ANALYSIS (MRM/SCS METER + WOODEN BOARD DETECTION) ===
+    async function analyzePhotoWithGeminiVision(id) {
+      const c = state.cases.find(x => x.id === id);
+      if (!c) return;
+      const apiKey = (state.settings.geminiApiKey || '').trim();
+      const model = state.settings.geminiModel || 'gemini-2.5-flash';
+      const hasDataImg = c.photoUrl && c.photoUrl.startsWith('data:image/');
+
+      if (!apiKey || !hasDataImg) {
+        c.aiResult = runAiSkillAnalysis(c);
+        saveState();
+        render();
+        if (!hasDataImg) {
+          showToast('ℹ️ กรุณาดึงรูปจาก Drive หรือแนบรูปจาก MRM/SCS ก่อน เพื่อให้ AI ตรวจภาพไม้แป้นและมิเตอร์');
+        } else {
+          showToast('ℹ️ วิเคราะห์ด้วยกฎเกณฑ์แล้ว (ใส่ Gemini API Key ในตั้งค่าเพื่อเปิด AI Vision ตรวจรูปอัตโนมัติ)');
+        }
+        return;
+      }
+
+      showToast('🤖 AI กำลังตรวจรูปมิเตอร์และไม้แป้น (เกณฑ์ กฟภ.)...');
+      try {
+        const mimeMatch = c.photoUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (!mimeMatch) throw new Error('รูปแบบรูปภาพไม่รองรับ');
+        const promptText = `คุณคือ AI Agent ตรวจสอบมิเตอร์และอุปกรณ์ของการไฟฟ้าส่วนภูมิภาค (กฟภ. เชียงใหม่) จากรูปภาพ MRM/SCS
+วิเคราะห์รูปภาพนี้ตามเกณฑ์ต่อไปนี้แล้วตอบเป็น JSON เท่านั้น:
+1. เกณฑ์วิเคราะห์แป้นชำรุด (สำคัญที่สุด):
+   - หากแป้นรองมิเตอร์ยังคงมีลักษณะเป็น "ไม้" (ไม้แป้นเก่า) ให้ถือว่า "แป้นชำรุด = true" ทันที เพราะปัจจุบัน กฟภ. เปลี่ยนมาใช้แป้นชนิดพลาสติกแล้ว
+   - ตรวจสภาพเพิ่มเติม: ผุ, แตกเป็นเสี้ยน, เอียง/หักตกจากเสา, มิเตอร์หลุดห้อย/เอน, ฝาครอบเทอร์มินอลหลุด, เถาวัลย์/วัชพืชพัน
+2. นับจำนวนมิเตอร์ที่ติดตั้งบนแป้นเดียวกัน: 1-2 เครื่อง แนะนำ "M2", 3-4 เครื่อง แนะนำ "M4"
+3. อ่านค่าหน้าปัดมิเตอร์ (ถ้าเห็นชัดเจน): เลข PEA, หน่วยที่อ่าน (kWh), ยี่ห้อ/ผลิตภัณฑ์, ขนาดแอมป์, สภาพมิเตอร์ (ปกติ/ชำรุด/ต้องวนไปตรวจ)
+ตอบเป็น JSON format:
+{"boardMaterial":"ไม้|พลาสติก|ไม่ชัดเจน","boardDamaged":true,"meterCountOnBoard":1,"recommendedBoardType":"M2|M4","boardReason":"สรุปสั้นๆ","meterVerdict":"NORMAL|DEFECTIVE|PINNED","meterReason":"สรุปอาการมิเตอร์","ocrReading":"","product":""}`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: mimeMatch[1], data: mimeMatch[2] } }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+          })
+        });
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+
+        c.boardMaterial = parsed.boardMaterial || 'ไม้';
+        c.boardDamaged = Boolean(parsed.boardDamaged || c.boardMaterial === 'ไม้');
+        c.meterCountOnBoard = Math.max(1, Number(parsed.meterCountOnBoard || 1));
+        if (parsed.ocrReading) c.currentReading = String(parsed.ocrReading);
+        if (parsed.product) c.meterModel = String(parsed.product);
+        if (c.boardDamaged && !String(c.causeDetail || '').includes('ไม้แป้น')) {
+          c.causeDetail = (c.causeDetail ? c.causeDetail + ' | ' : '') + `AI ตรวจรูปพบไม้แป้นชำรุด (${c.boardMaterial}): ${parsed.boardReason || 'ยังเป็นแป้นไม้ ขอเปลี่ยนเป็นแป้นพลาสติก'}`;
+        }
+        const baseAi = runAiSkillAnalysis(c);
+        c.aiResult = {
+          ...baseAi,
+          verdict: parsed.meterVerdict || baseAi.verdict,
+          boardDamaged: c.boardDamaged,
+          boardMaterial: c.boardMaterial,
+          recommendedBoardType: parsed.recommendedBoardType || (c.meterCountOnBoard >= 3 ? 'M4' : 'M2'),
+          boardReason: parsed.boardReason || baseAi.boardReason,
+          reason: [parsed.meterReason, parsed.boardReason].filter(Boolean).join(' • ') || baseAi.summary,
+          summary: [parsed.meterReason, parsed.boardReason].filter(Boolean).join(' • ') || baseAi.summary
+        };
+        saveState();
+        render();
+        showToast(c.boardDamaged ? `🪵 AI ตรวจพบไม้แป้นชำรุด (${c.boardMaterial}) → แนะนำแป้นพลาสติก ${c.aiResult.recommendedBoardType}` : '✅ AI ตรวจรูปมิเตอร์และแป้นเรียบร้อย');
+      } catch (err) {
+        c.aiResult = runAiSkillAnalysis(c);
+        saveState();
+        render();
+        showToast('⚠️ ตรวจรูปด้วย Gemini ไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    // === BOARD IMPROVEMENT APPROVAL FORM (มต.ตม.4 ป.58) ===
+    function formatThaiDateBE(d = new Date()) {
+      const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+    }
+
+    function openBoardImprovementModal(id) {
+      const c = state.cases.find(x => x.id === id);
+      if (!c) return;
+      const mCount = Math.max(1, Number(c.meterCountOnBoard || 1));
+      const recBoard = (c.aiResult && c.aiResult.recommendedBoardType) || (mCount >= 3 ? 'M4' : 'M2');
+      const defTape = Math.max(1, Math.ceil(mCount / 4));
+      const defWire = mCount;
+      const defSigner = state.settings.defaultSigner || SIGNERS[0];
+      const defReason = (c.aiResult && c.aiResult.boardReason) ? c.aiResult.boardReason : 'ไม้แป้นเดิมยังเป็นวัสดุไม้และชำรุดเสื่อมสภาพ ขออนุมัติปรับปรุงเปลี่ยนเป็นแป้นพลาสติกตามมาตรฐาน กฟภ.';
+
+      openModal(`
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-amber-50 dark:bg-amber-950/30">
+          <div>
+            <h3 class="text-sm font-extrabold text-amber-900 dark:text-amber-200">🪵 ใบฟอร์มขออนุมัติปรับปรุงไม้แป้นชำรุด</h3>
+            <p class="text-[11px] text-amber-700 dark:text-amber-300">แบบฟอร์ม มต.ตม.4 ป.58 • PEA ${esc(c.peaNo)} • CA ${esc(c.ca)}</p>
+          </div>
+          <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-white dark:bg-slate-800 font-bold text-slate-600">✕</button>
+        </div>
+        <form id="boardImproveForm" onsubmit="submitBoardImprovementForm(event, '${c.id}')" class="p-4 space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block font-bold mb-1">วันที่ (พ.ศ.)</label><input name="docDate" value="${esc(formatThaiDateBE())}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">หมายเลขผู้ใช้ไฟ (CA)</label><input name="ca" value="${esc(c.ca || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono"></div>
+          </div>
+          <div><label class="block font-bold mb-1">ชื่อ-สกุล ผู้ใช้ไฟ</label><input name="customerName" value="${esc(c.customerName || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block font-bold mb-1">บ้านเลขที่</label><input name="houseNo" value="${esc((c.address || '').split(' ')[0] || '')}" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">ถนน/ซอย</label><input name="road" value="" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">ตำบล</label><input name="subdistrict" value="" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block font-bold mb-1">อำเภอ</label><input name="district" value="เมืองเชียงใหม่" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">จังหวัด</label><input name="province" value="เชียงใหม่" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block font-bold mb-1">พีอีเอ (PEA)</label><input name="peaNo" value="${esc(c.peaNo || '')}" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono"></div>
+            <div><label class="block font-bold mb-1">ผลิตภัณฑ์</label><input name="product" value="${esc(c.meterModel || 'Mitsubishi')}" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">ชนิด / เลขเครื่อง</label><input name="meterKind" value="${esc(c.meterType || 'M010')}" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <div><label class="block font-bold mb-1">แอมป์</label><input name="amp" value="15(45)" class="w-full px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">เฟส</label><input name="phase" value="1" class="w-full px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">สาย</label><input name="wire" value="2" class="w-full px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">โวลท์</label><input name="volt" value="220" class="w-full px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block font-bold mb-1">หน่วยที่อ่าน</label><input name="reading" value="${esc(c.currentReading || '')}" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono"></div>
+            <div><label class="block font-bold mb-1">LAT</label><input name="lat" value="${esc(c.lat || '')}" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono"></div>
+            <div><label class="block font-bold mb-1">LONG</label><input name="lng" value="${esc(c.lng || '')}" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono"></div>
+          </div>
+          <div><label class="block font-bold mb-1">เนื่องจาก (สาเหตุ)</label><textarea name="reason" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800">${esc(defReason)}</textarea></div>
+          <div class="p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2">
+            <div class="font-extrabold text-amber-900 dark:text-amber-200">📦 อุปกรณ์ที่ใช้งาน (มต.ตม.4 ป.58)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div><label class="block font-bold mb-1">มิเตอร์บนแป้น (เครื่อง)</label><input name="meterCount" type="number" min="1" max="12" value="${mCount}" oninput="autoCalcBoardMaterials(this.form)" class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 font-bold"></div>
+              <div><label class="block font-bold mb-1">แป้น M2 (แป้น)</label><input name="boardM2" type="number" min="0" value="${recBoard === 'M2' ? 1 : 0}" class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800"></div>
+              <div><label class="block font-bold mb-1">แป้น M4 (แป้น)</label><input name="boardM4" type="number" min="0" value="${recBoard === 'M4' ? 1 : 0}" class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block font-bold mb-1">สายลงทุนขนาด (ตร.มม.)</label><input name="cableSize" value="16" class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800"></div>
+              <div><label class="block font-bold mb-1">จำนวนสายลงทุน (เมตร)</label><input name="cableMeters" type="number" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div><label class="block font-bold mb-1">คอนเน็คเตอร์ (ตัว)</label><input name="connectors" type="number" min="0" value="${mCount * 2}" class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800"></div>
+              <div><label class="block font-bold mb-1">เทปดำ (ม้วน)</label><input name="tapeRolls" type="number" min="0" value="${defTape}" class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800"></div>
+              <div><label class="block font-bold mb-1">ลวดอลูฯแบน (เมตร)</label><input name="aluWireMeters" type="number" min="0" value="${defWire}" class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800"></div>
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">ผู้ลงชื่อเสนอขออนุมัติ</label>
+            <select name="signer" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+              ${SIGNERS.map(s => `<option value="${esc(s)}" ${s === defSigner ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button type="button" onclick="printBoardImprovementForm()" class="py-2.5 rounded-xl bg-slate-800 text-white font-extrabold active:scale-95 transition">🖨️ พิมพ์ / บันทึก PDF</button>
+            <button type="submit" class="py-2.5 rounded-xl bg-amber-600 text-white font-extrabold active:scale-95 transition">☁️ สร้าง PDF เก็บ Drive</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function autoCalcBoardMaterials(f) {
+      const n = Math.max(1, Number(f.meterCount.value || 1));
+      f.boardM2.value = n <= 2 ? 1 : 0;
+      f.boardM4.value = n >= 3 ? Math.ceil(n / 4) : 0;
+      f.connectors.value = n * 2;
+      f.tapeRolls.value = Math.max(1, Math.ceil(n / 4));
+      f.aluWireMeters.value = n;
+    }
+
+    function collectBoardFormData() {
+      const f = document.getElementById('boardImproveForm');
+      if (!f) return null;
+      const signerRaw = f.signer.value || '';
+      const m = signerRaw.match(/^([^(]+)\(([^)]+)\)$/);
+      return {
+        docDate: f.docDate.value.trim(),
+        ca: f.ca.value.trim(),
+        customerName: f.customerName.value.trim(),
+        houseNo: f.houseNo.value.trim(),
+        road: f.road.value.trim(),
+        subdistrict: f.subdistrict.value.trim(),
+        district: f.district.value.trim(),
+        province: f.province.value.trim(),
+        peaNo: f.peaNo.value.trim(),
+        product: f.product.value.trim(),
+        meterKind: f.meterKind.value.trim(),
+        amp: f.amp.value.trim(),
+        phase: f.phase.value.trim(),
+        wire: f.wire.value.trim(),
+        volt: f.volt.value.trim(),
+        reading: f.reading.value.trim(),
+        lat: f.lat.value.trim(),
+        lng: f.lng.value.trim(),
+        reason: f.reason.value.trim(),
+        meterCount: f.meterCount.value.trim(),
+        boardM2: f.boardM2.value.trim(),
+        boardM4: f.boardM4.value.trim(),
+        cableSize: f.cableSize.value.trim(),
+        cableMeters: f.cableMeters.value.trim(),
+        connectors: f.connectors.value.trim(),
+        tapeRolls: f.tapeRolls.value.trim(),
+        aluWireMeters: f.aluWireMeters.value.trim(),
+        signerName: m ? m[1].trim() : signerRaw,
+        signerPos: m ? m[2].trim() : 'พชง.ผมต.กฟจ.เชียงใหม่'
+      };
+    }
+
+    function buildBoardFormPrintableHtml(d) {
+      return `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ใบฟอร์มการขออนุมัติงานปรับปรุงมิเตอร์_${esc(d.peaNo)}</title>
+      <style>
+        @page{size:A4 portrait;margin:11mm 16mm}
+        *{box-sizing:border-box}body{margin:0;font-family:'Sarabun','Noto Sans Thai',sans-serif;font-size:10.5pt;line-height:1.5;color:#111}
+        .header{text-align:center;padding-bottom:7px;border-bottom:1.2pt solid #111;margin-bottom:10px}
+        .pea-logo{height:54px;width:auto;display:block;margin:0 auto 4px}
+        .org-th{font-size:14pt;font-weight:700}.org-en{font-size:8.5pt;font-weight:600}
+        .title-wrap{text-align:center;font-size:13pt;font-weight:700;margin:6px 0 6px}
+        .date-wrap{width:44%;margin:0 auto 8px}
+        .row{display:table;width:100%;margin-bottom:4.5px}.indent{padding-left:34px}
+        .lbl{display:table-cell;white-space:nowrap;width:1%;padding-right:5px;vertical-align:bottom}
+        .pad{padding-left:8px}.dots{display:table-cell;border-bottom:1px dotted #222;padding:0 4px 1px;vertical-align:bottom}
+        .two-col{display:table;width:100%;table-layout:fixed;margin:12px 0 8px}
+        .col-cmd{display:table-cell;width:48%;vertical-align:bottom;padding-right:16px}
+        .col-sig{display:table-cell;width:52%;vertical-align:bottom;padding-left:8px}
+        hr{border:none;border-top:1pt solid #111;margin:9px 0}
+        .specs{display:table;width:100%;table-layout:fixed}.s-l{display:table-cell;width:58%;padding-right:16px;vertical-align:top}.s-r{display:table-cell;width:42%;vertical-align:top}
+        table.eq{width:100%;border-collapse:collapse;font-size:10pt;margin-top:4px}
+        table.eq th,table.eq td{border:0.9pt solid #111;padding:4px 7px;vertical-align:middle}
+        table.eq th{background:#f4f4f4;font-weight:700}
+        .no{width:9%;text-align:center}.qty{width:20%;text-align:right}.blank td{height:21px}
+        .code{margin-top:8px;font-size:9.5pt}
+      </style></head><body>
+      <div class="header"><img class="pea-logo" src="${PEA_LOGO_DATA_URI}"><div class="org-th">การไฟฟ้าส่วนภูมิภาค</div><div class="org-en">PROVINCIAL ELECTRICITY AUTHORITY</div></div>
+      <div class="title-wrap">ใบฟอร์มการขออนุมัติงานปรับปรุงมิเตอร์</div>
+      <div class="date-wrap"><div class="row"><span class="lbl">วันที่</span><span class="dots" style="text-align:center">${esc(d.docDate)}</span></div></div>
+      <div class="row"><span class="lbl">เรียน ผจก.</span><span class="dots">ผ่าน รจก(ท.) ผ่าน หผ.มต.</span></div>
+      <div class="row indent"><span class="lbl">จากการตรวจสอบมิเตอร์ของนาย, นาง, น.ส.</span><span class="dots">${esc(d.customerName)}</span></div>
+      <div class="row"><span class="lbl">หมายเลขผู้ใช้ไฟ</span><span class="dots" style="width:30%">${esc(d.ca)}</span><span class="lbl pad">ติดตั้งบ้านเลขที่</span><span class="dots" style="width:18%">${esc(d.houseNo)}</span><span class="lbl pad">ถนน</span><span class="dots" style="width:20%">${esc(d.road)}</span></div>
+      <div class="row"><span class="lbl">ตำบล</span><span class="dots" style="width:28%">${esc(d.subdistrict)}</span><span class="lbl pad">อำเภอ</span><span class="dots" style="width:28%">${esc(d.district)}</span><span class="lbl pad">จังหวัด</span><span class="dots" style="width:28%">${esc(d.province)}</span></div>
+      <div class="row"><span class="lbl">มิเตอร์ผลิตภัณฑ์</span><span class="dots" style="width:26%">${esc(d.product)}</span><span class="lbl pad">ขนาด</span><span class="dots" style="width:12%">${esc(d.amp)}</span><span class="lbl pad">แอมป์</span><span class="dots" style="width:8%">${esc(d.phase)}</span><span class="lbl pad">เฟส</span><span class="dots" style="width:8%">${esc(d.wire)}</span><span class="lbl pad">สาย</span><span class="dots" style="width:12%">${esc(d.volt)}</span><span class="lbl pad">โวลท์</span></div>
+      <div class="row"><span class="lbl">เนื่องจาก</span><span class="dots">${esc(d.reason)}</span></div>
+      <div class="row indent" style="margin-top:6px"><span class="lbl">จึงเรียนมาเพื่อโปรดทราบและพิจารณาอนุมัติต่อไป</span></div>
+      <div class="two-col">
+        <div class="col-cmd"><div class="row"><span class="lbl">คำสั่ง ผจก.</span><span class="dots">&nbsp;</span></div></div>
+        <div class="col-sig">
+          <div class="row"><span class="lbl">(ลงชื่อ)</span><span class="dots">&nbsp;</span></div>
+          <div class="row"><span class="lbl" style="padding-left:32px">(</span><span class="dots" style="text-align:center">${esc(d.signerName)}</span><span class="lbl" style="padding:0 0 0 4px">)</span></div>
+          <div class="row"><span class="lbl">ตำแหน่ง</span><span class="dots" style="text-align:center">${esc(d.signerPos)}</span></div>
+        </div>
+      </div>
+      <hr>
+      <div class="specs">
+        <div class="s-l">
+          <div class="row"><span class="lbl">ผลิตภัณฑ์</span><span class="dots" style="width:42%">${esc(d.product)}</span><span class="lbl pad">ชนิด</span><span class="dots" style="width:42%">${esc(d.meterKind)}</span></div>
+          <div class="row"><span class="lbl">พีอีเอ</span><span class="dots" style="width:44%">${esc(d.peaNo)}</span><span class="lbl pad">เลขเครื่อง</span><span class="dots" style="width:40%">&nbsp;</span></div>
+          <div class="row"><span class="lbl">แอมป์</span><span class="dots" style="width:40%">${esc(d.amp)}</span><span class="lbl pad">หน่วยที่อ่าน</span><span class="dots" style="width:44%">${esc(d.reading)}</span></div>
+          <div class="row"><span class="lbl">เฟส</span><span class="dots" style="width:20%">${esc(d.phase)}</span><span class="lbl pad">สาย</span><span class="dots" style="width:20%">${esc(d.wire)}</span><span class="lbl pad">โวลท์</span><span class="dots" style="width:36%">${esc(d.volt)}</span></div>
+        </div>
+        <div class="s-r">
+          <div class="row"><span class="lbl" style="font-weight:700">พิกัดติดตั้งมิเตอร์</span></div>
+          <div class="row"><span class="lbl">LAT</span><span class="dots">${esc(d.lat)}</span></div>
+          <div class="row"><span class="lbl">LONG</span><span class="dots">${esc(d.lng)}</span></div>
+        </div>
+      </div>
+      <hr>
+      <div style="font-weight:700;margin-bottom:4px">อุปกรณ์ที่ใช้งาน</div>
+      <table class="eq">
+        <thead><tr><th class="no">ลำดับ</th><th style="text-align:left">รายการ</th><th class="qty" style="text-align:center">จำนวน</th></tr></thead>
+        <tbody>
+          <tr><td class="no">1</td><td>สายลงทุนมิเตอร์ขนาด ${esc(d.cableSize || '........')} ตร.มม. มิเตอร์จำนวน ${esc(d.meterCount || '....')} เครื่อง</td><td class="qty">${d.cableMeters && d.cableMeters !== '0' ? esc(d.cableMeters) + ' ' : ''}เมตร</td></tr>
+          <tr><td class="no">2</td><td>ไม้แป้น M2 (พลาสติก)</td><td class="qty">${d.boardM2 && d.boardM2 !== '0' ? esc(d.boardM2) + ' ' : ''}แป้น</td></tr>
+          <tr><td class="no">3</td><td>ไม้แป้น M4 (พลาสติก)</td><td class="qty">${d.boardM4 && d.boardM4 !== '0' ? esc(d.boardM4) + ' ' : ''}แป้น</td></tr>
+          <tr><td class="no">4</td><td>คอนเน็คเตอร์</td><td class="qty">${d.connectors && d.connectors !== '0' ? esc(d.connectors) + ' ' : ''}ตัว</td></tr>
+          <tr><td class="no">5</td><td>เทปพันสายไฟสีดำ (1 ม้วนสำหรับปรับปรุงมิเตอร์ 4 เครื่อง)</td><td class="qty">${d.tapeRolls && d.tapeRolls !== '0' ? esc(d.tapeRolls) + ' ' : ''}ม้วน</td></tr>
+          <tr><td class="no">6</td><td>ลวดอลูมิเนียมแบน (1 เมตรต่อมิเตอร์ 1 เครื่อง)</td><td class="qty">${d.aluWireMeters && d.aluWireMeters !== '0' ? esc(d.aluWireMeters) + ' ' : ''}เมตร</td></tr>
+          <tr class="blank"><td class="no">7</td><td></td><td class="qty"></td></tr>
+          <tr class="blank"><td class="no">8</td><td></td><td class="qty"></td></tr>
+          <tr class="blank"><td class="no">9</td><td></td><td class="qty"></td></tr>
+          <tr class="blank"><td class="no"></td><td></td><td class="qty"></td></tr>
+          <tr class="blank"><td class="no"></td><td></td><td class="qty"></td></tr>
+        </tbody>
+      </table>
+      <div class="code">มต.ตม.4 ป.58</div>
+      <script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script>
+      </body></html>`;
+    }
+
+    function printBoardImprovementForm() {
+      const d = collectBoardFormData();
+      if (!d) return;
+      const w = window.open('', '_blank');
+      if (!w) { showToast('⚠️ กรุณาอนุญาต Pop-up เพื่อพิมพ์แบบฟอร์ม'); return; }
+      w.document.open();
+      w.document.write(buildBoardFormPrintableHtml(d));
+      w.document.close();
+    }
+
+    async function submitBoardImprovementForm(e, id) {
+      e.preventDefault();
+      const d = collectBoardFormData();
+      const c = state.cases.find(x => x.id === id);
+      if (!d || !c) return;
+      c.boardDamaged = true;
+      c.boardMaterial = 'ไม้';
+      c.meterCountOnBoard = Number(d.meterCount || 1);
+      saveState();
+
+      if (state.settings.gasWebAppUrl) {
+        showToast('☁️ กำลังสร้าง PDF มต.ตม.4 ป.58 เก็บใน Google Drive...');
+        try {
+          const res = await fetch(state.settings.gasWebAppUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'create_board_improvement_pdf',
+              token: state.settings.syncApiToken || '',
+              payload: { ...d, boardType: Number(d.boardM4) > 0 ? 'M4' : 'M2', printableHtml: buildBoardFormPrintableHtml(d).replace(/<script>[\s\S]*?<\/script>/g, '') }
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            c.boardPdfUrl = data.pdfUrl || '';
+            saveState();
+            closeModal();
+            render();
+            showToast('✅ สร้าง PDF ใบปรับปรุงไม้แป้นเก็บ Drive และอัปเดตชีทเรียบร้อย');
+            if (data.pdfUrl) window.open(data.pdfUrl, '_blank');
+            return;
+          }
+          throw new Error((data && data.error) || 'สร้าง PDF ไม่สำเร็จ');
+        } catch (err) {
+          showToast('⚠️ ส่งเข้า Drive ไม่สำเร็จ (' + err.message + ') — เปิดหน้าพิมพ์ PDF แทน');
+          printBoardImprovementForm();
+          return;
+        }
+      }
+      closeModal();
+      printBoardImprovementForm();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(b => {
         const active = b.dataset.tab === state.activeTab;
         b.classList.toggle('nav-active', active);
       });
@@ -893,8 +1262,9 @@
             </div>
             <p class="text-[11px] text-slate-500">รอส่งปิดงาน SCS: <strong class="text-pea-700 dark:text-pea-200">${s.readyClose.length}</strong> • ส่งเข้าคิวปิดงานแล้ว: <strong class="text-emerald-600">${s.closed.length}</strong></p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="copyBotCommand()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold">คัดลอกคำสั่งรันบอท</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="copyBossDashboardLink()" class="px-2.5 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold">👔 ลิงก์จอหัวหน้า</button>
+            <button type="button" onclick="copyBotCommand()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold">คัดลอกคำสั่งบอท</button>
             <button type="button" onclick="switchTab('close')" class="px-2.5 py-1.5 rounded-xl bg-pea-700 text-white text-[11px] font-bold">ดูหน้าปิดงาน</button>
           </div>
         </section>
@@ -951,23 +1321,23 @@
 
       return `
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div class="min-w-0">
               <h2 class="text-sm font-extrabold">นำเข้าข้อมูล SCS ช่อง 1 (Excel)</h2>
               <p class="text-[11px] text-slate-500">รองรับ .xlsx / .xls / .csv • คงเลข 0 นำหน้า CA และรหัส 6 หลัก</p>
             </div>
-            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-              <button type="button" onclick="openSelfInspectionModal()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center gap-1 active:scale-95 transition">
-                <span>+ เปิดงานเอง (นอก SCS)</span>
+            <div class="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:shrink-0">
+              <button type="button" onclick="openSelfInspectionModal()" class="px-2 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition">
+                <span class="truncate">+ เปิดงานเอง</span>
               </button>
-              <label class="cursor-pointer px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
-                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                <span>นำเข้า Excel</span>
+              <label class="cursor-pointer px-2 py-2 rounded-xl bg-pea-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
+                <span class="truncate">นำเข้า Excel</span>
                 <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleScsExcelUpload(this)" />
               </label>
-              <button type="button" onclick="exportCasesToExcel('all')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1 active:scale-95 transition">
-                <i data-lucide="download" class="w-4 h-4"></i>
-                <span>Export</span>
+              <button type="button" onclick="exportCasesToExcel('all')" class="px-2 py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                <span class="truncate">Export</span>
               </button>
             </div>
           </div>
@@ -1103,7 +1473,11 @@
                     <span class="text-xs font-extrabold text-pea-700 dark:text-amber-300">${ai.confidence}%</span>
                   </div>
                   <p class="text-[11px] text-slate-700 dark:text-slate-300">${esc(ai.reason)}</p>
-                  <button type="button" onclick="reanalyzeCase('${c.id}')" class="text-[11px] font-bold text-pea-700 dark:text-pea-300 underline">วิเคราะห์ใหม่</button>
+                  <div class="flex flex-wrap items-center gap-2 mt-1">
+                    <button type="button" onclick="analyzePhotoWithGeminiVision('${c.id}')" class="px-2.5 py-1 rounded-lg bg-pea-700 text-white text-[11px] font-bold active:scale-95 transition">🤖 AI ตรวจรูป (มิเตอร์+ไม้แป้น)</button>
+                    <button type="button" onclick="reanalyzeCase('${c.id}')" class="text-[11px] font-bold text-pea-700 dark:text-pea-300 underline">วิเคราะห์ใหม่</button>
+                  </div>
+                  ${ai.boardDamaged ? `<div class="mt-2 p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-[11px] text-amber-900 dark:text-amber-200 font-bold">🪵 ตรวจพบไม้แป้นชำรุด (${esc(ai.boardMaterial || 'ไม้')}) → แนะนำเปลี่ยนเป็นแป้นพลาสติก ${esc(ai.recommendedBoardType || 'M2')}</div>` : ''}
                 </div>
 
                 <div class="grid grid-cols-3 gap-2">
@@ -1111,6 +1485,7 @@
                   <button type="button" onclick="decideCase('${c.id}', 'DEFECTIVE')" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold active:scale-95 transition">⚠️ ชำรุด → ปิดงาน</button>
                   <button type="button" onclick="decideCase('${c.id}', 'PINNED')" class="py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold active:scale-95 transition">📍 ปักหมุดเทพๆ</button>
                 </div>
+                <button type="button" onclick="openBoardImprovementModal('${c.id}')" class="w-full py-2 rounded-xl ${ai.boardDamaged ? 'bg-amber-600 text-white' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700'} text-xs font-extrabold active:scale-95 transition">🪵 ขออนุมัติปรับปรุงไม้แป้นชำรุด (มต.ตม.4 ป.58)</button>
               </article>
             `;
           }).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ไม่มีเคสรอตรวจสอบในตัวกรองนี้</div>`}
@@ -1241,7 +1616,10 @@
                   <h3 class="text-sm font-extrabold mt-1">${esc(c.customerName)}</h3>
                   <div class="text-[11px] text-slate-500">PEA: <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo)}</strong> • CA: <strong class="font-mono">${esc(c.ca)}</strong></div>
                 </div>
-                ${state.closeSubTab === 'ready' ? `<button type="button" onclick="openCloseModal('${c.id}')" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold shrink-0">ปิดงาน SCS</button>` : `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">ตัดจาก Ucube แล้ว</span>`}
+                <div class="flex flex-col gap-1.5 shrink-0 items-end">
+                  ${state.closeSubTab === 'ready' ? `<button type="button" onclick="openCloseModal('${c.id}')" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold">ปิดงาน SCS</button>` : `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">ตัดจาก Ucube แล้ว</span>`}
+                  <button type="button" onclick="openBoardImprovementModal('${c.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-[11px] font-bold">🪵 ใบปรับปรุงไม้แป้น</button>
+                </div>
               </div>
               ${c.scsTag ? `<div class="text-[11px] font-mono bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 p-2 rounded-xl">${esc(c.scsTag)}</div>` : ''}
             </article>
@@ -1676,6 +2054,149 @@
 
     function resetDemoData() { state = createInitialData(); state.cases.forEach(c => { c.aiResult = runAiSkillAnalysis(c); }); saveState(); render(); showToast('รีเซ็ตข้อมูลตัวอย่าง v4.0 แล้ว'); }
 
+    let bossFilter = 'ALL';
+    let bossSearch = '';
+
+    function isBossDashboardMode() {
+      try { return new URLSearchParams(window.location.search).get('mode') === 'boss'; } catch (e) { return false; }
+    }
+
+    function isComplaintCase(c) {
+      const txt = [c.dataSource, c.problemCategory, c.causeDetail, c.scsWorkOrder].join(' ');
+      return txt.includes('ขอร้องเรียน ผบร') || txt.includes('ข้อมูลจากเช็คเกอร์') || String(c.id || '').startsWith('TASK_');
+    }
+
+    function copyBossDashboardLink() {
+      const base = (window.location.origin && window.location.origin !== 'null') ? (window.location.origin + window.location.pathname) : 'https://newnew49811.github.io/pea-meter-data-70/';
+      const url = base + '?mode=boss';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('คัดลอกลิงก์หน้าจอหัวหน้าแล้ว ส่งให้หัวหน้าดูได้เลย', 'success')).catch(() => showToast(url, 'info'));
+      } else {
+        showToast(url, 'info');
+      }
+    }
+
+    function setBossFilter(f) { bossFilter = f; render(); }
+    function setBossSearch(v) { bossSearch = v; render(); }
+
+    function renderBossDashboard() {
+      const s = getStats();
+      const all = state.cases || [];
+      const complaints = all.filter(c => c.scsStatus !== 'CLOSED' && isComplaintCase(c));
+      const selfOpened = all.filter(c => String(c.scsWorkOrder || '').includes('เปิดงานเอง') || String(c.id || '').startsWith('SELF_'));
+      const q = (bossSearch || '').toLowerCase().trim();
+
+      const filtered = all.filter(c => {
+        if (bossFilter === 'COMPLAINT' && !(c.scsStatus !== 'CLOSED' && isComplaintCase(c))) return false;
+        if (bossFilter === 'URGENT' && !(c.scsStatus !== 'CLOSED' && Number(c.daysPending || 0) >= 7)) return false;
+        if (bossFilter === 'CLOSED' && c.scsStatus !== 'CLOSED') return false;
+        if (bossFilter === 'SELF' && !(String(c.scsWorkOrder || '').includes('เปิดงานเอง') || String(c.id || '').startsWith('SELF_'))) return false;
+        if (!q) return true;
+        return [c.peaNo, c.ca, c.customerName, c.feeder, c.problemCategory, c.causeDetail].join(' ').toLowerCase().includes(q);
+      });
+
+      const feederCounts = ALL_FEEDERS.map(f => ({
+        feeder: f,
+        open: all.filter(c => c.scsStatus !== 'CLOSED' && normalizeFeeder(c.feeder) === f).length,
+        closed: all.filter(c => c.scsStatus === 'CLOSED' && normalizeFeeder(c.feeder) === f).length
+      }));
+      const maxF = Math.max(1, ...feederCounts.map(x => x.open + x.closed));
+
+      return `
+        <section class="pea-hero rounded-3xl p-4 sm:p-5 text-white shadow-lg space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-amber-200">กฟจ.เชียงใหม่ (A011) • หน้าจอผู้บริหาร / หัวหน้างาน (ดูอย่างเดียว)</div>
+              <h2 class="text-lg sm:text-xl font-extrabold mt-0.5">รายงานภาพรวมงานตรวจสอบมิเตอร์ ปี 70</h2>
+              <p class="text-[11px] text-fuchsia-100 mt-0.5">อัปเดตล่าสุด: ${esc(state.lastSync)}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="syncFromGas(false)" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-extrabold">↻ อัปเดตข้อมูล</button>
+              <button type="button" onclick="exportCasesToExcel('all')" class="px-3 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold">⬇ Export Excel</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+            <button type="button" onclick="setBossFilter('ALL')" class="rounded-2xl bg-white/15 p-2.5 text-left sm:text-center">
+              <div class="text-xl font-extrabold">${s.all.length}</div>
+              <div class="text-[10px] font-bold text-fuchsia-100">งานทั้งหมด</div>
+            </button>
+            <button type="button" onclick="setBossFilter('COMPLAINT')" class="rounded-2xl bg-amber-500/30 border border-amber-300/40 p-2.5 text-left sm:text-center">
+              <div class="text-xl font-extrabold text-amber-200">${complaints.length}</div>
+              <div class="text-[10px] font-extrabold text-amber-100">ขอร้องเรียน ผบร</div>
+            </button>
+            <button type="button" onclick="setBossFilter('URGENT')" class="rounded-2xl bg-rose-500/35 border border-rose-300/40 p-2.5 text-left sm:text-center">
+              <div class="text-xl font-extrabold text-rose-100">${s.nl1Urgent.length}</div>
+              <div class="text-[10px] font-extrabold text-rose-100">เกิน SLA ≥ 7 วัน</div>
+            </button>
+            <button type="button" onclick="setBossFilter('CLOSED')" class="rounded-2xl bg-emerald-500/30 border border-emerald-300/40 p-2.5 text-left sm:text-center">
+              <div class="text-xl font-extrabold text-emerald-200">${s.closed.length}</div>
+              <div class="text-[10px] font-bold text-emerald-100">ปิดงานแล้ว</div>
+            </button>
+            <button type="button" onclick="setBossFilter('SELF')" class="rounded-2xl bg-white/15 p-2.5 text-left sm:text-center col-span-2 sm:col-span-1">
+              <div class="text-xl font-extrabold">${selfOpened.length}</div>
+              <div class="text-[10px] font-bold text-fuchsia-100">เปิดงานเอง (นอก SCS)</div>
+            </button>
+          </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-extrabold text-slate-700 dark:text-slate-200">สรุปปริมาณงานรายหัวสาย (ACHM00 – ACHM09)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            ${feederCounts.map(fc => {
+              const total = fc.open + fc.closed;
+              const pct = Math.round((total / maxF) * 100);
+              return `
+                <div class="rounded-xl p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-1">
+                  <div class="flex items-center justify-between text-[11px] font-extrabold">
+                    <span class="font-mono text-pea-700 dark:text-pea-200">${fc.feeder}</span>
+                    <span>${total}</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div class="h-full bg-pea-600 rounded-full" style="width:${pct}%"></div>
+                  </div>
+                  <div class="text-[10px] text-slate-500">ค้าง ${fc.open} • ปิด ${fc.closed}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setBossFilter('ALL')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold ${bossFilter==='ALL'?'bg-pea-700 text-white':'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">ทั้งหมด (${all.length})</button>
+              <button type="button" onclick="setBossFilter('COMPLAINT')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold ${bossFilter==='COMPLAINT'?'bg-amber-600 text-white':'bg-amber-50 text-amber-900'}">ขอร้องเรียน ผบร (${complaints.length})</button>
+              <button type="button" onclick="setBossFilter('URGENT')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold ${bossFilter==='URGENT'?'bg-rose-600 text-white':'bg-rose-50 text-rose-800'}">เกิน SLA ≥7 วัน (${s.nl1Urgent.length})</button>
+              <button type="button" onclick="setBossFilter('CLOSED')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold ${bossFilter==='CLOSED'?'bg-emerald-600 text-white':'bg-emerald-50 text-emerald-800'}">ปิดงานแล้ว (${s.closed.length})</button>
+            </div>
+            <input type="search" value="${esc(bossSearch)}" oninput="setBossSearch(this.value)" placeholder="ค้นหา PEA / CA / หัวสาย / อาการ..." class="sm:w-64 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+            ${filtered.length ? filtered.map(c => {
+              const isComp = isComplaintCase(c);
+              const urgent = c.scsStatus !== 'CLOSED' && Number(c.daysPending || 0) >= 7;
+              return `
+                <article class="rounded-2xl p-3 border ${urgent ? 'border-rose-400 bg-rose-50/30 dark:bg-rose-950/10' : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40'} space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-1">
+                    <div class="flex flex-wrap items-center gap-1">
+                      ${isComp ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold">ขอร้องเรียน ผบร</span>` : ''}
+                      <span class="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-700 text-[10px] font-mono font-bold">${esc(normalizeFeeder(c.feeder))}</span>
+                      ${c.scsStatus === 'CLOSED'
+                        ? `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">ปิดงานแล้ว</span>`
+                        : `<span class="px-2 py-0.5 rounded-md ${urgent ? 'bg-rose-600 text-white' : 'bg-blue-100 text-blue-800'} text-[10px] font-extrabold">ค้าง ${c.daysPending || 0} วัน</span>`}
+                    </div>
+                    <span class="text-[10px] font-mono text-slate-400">PEA ${esc(c.peaNo)}</span>
+                  </div>
+                  <div class="text-xs font-extrabold text-slate-900 dark:text-white">${esc(c.customerName)} <span class="font-normal text-slate-500">• CA: ${esc(c.ca)}</span></div>
+                  <div class="text-[11px] text-slate-600 dark:text-slate-300">${esc(c.causeDetail || c.problemCategory || '-')}</div>
+                </article>
+              `;
+            }).join('') : `<div class="col-span-full py-8 text-center text-xs text-slate-400">ไม่พบรายการในหมวดนี้</div>`}
+          </div>
+        </section>
+      `;
+    }
+
     function isStandalonePendingForm() {
       try { return new URLSearchParams(window.location.search).get('mode') === 'pending-form'; } catch (e) { return false; }
     }
@@ -1927,7 +2448,7 @@
         meterModel: '15(45)A', meterType: 'M010', scsWorkOrder: 'TASK-NEW',
         scsStatus: 'OPEN', scsTag: '', scsCoding: status,
         daysPending: 1, abnormalCode: ((taskDesc + ' ' + extra).match(/\b(06|07|09)\b/) || ['06'])[0],
-        monthsAbnormal: 2, problemCategory: isStandalone ? ('ข้อมูลจากเช็คเกอร์: ' + taskDesc) : taskDesc, dataSource: isStandalone ? 'ข้อมูลจากเช็คเกอร์' : 'หน้าแอปหลัก', usage: [0, 0, 0, 0], currentReading: '0',
+        monthsAbnormal: 2, problemCategory: isStandalone ? ('ขอร้องเรียน ผบร: ' + taskDesc) : taskDesc, dataSource: isStandalone ? 'ขอร้องเรียน ผบร' : 'หน้าแอปหลัก', usage: [0, 0, 0, 0], currentReading: '0',
         causeDetail: [taskDesc, note !== '-' ? ('หมายเหตุ: ' + note) : '', extra].filter(Boolean).join(' | '),
         photoUrl: '', photoFileId: '', lat: 18.7961, lng: 98.9792, decision: 'PENDING', pdfGenerated: false, pinNote: ''
       };
@@ -1956,7 +2477,7 @@
       return `
         <section class="pea-hero rounded-3xl p-4 text-white shadow-lg space-y-1">
           <div class="text-[11px] font-bold text-amber-200">กฟจ.เชียงใหม่ (A011) • งานข้อมูลมิเตอร์ปี 70</div>
-          <h2 class="text-lg font-extrabold">ฟอร์มแจ้งงานคงค้าง (ข้อมูลจากเช็คเกอร์)</h2>
+          <h2 class="text-lg font-extrabold">ฟอร์มแจ้งงานคงค้าง (ขอร้องเรียน ผบร)</h2>
           <p class="text-[11px] text-fuchsia-100">ข้อมูลจะบันทึกลงชีตงานคงค้าง (แท็บ Tasks) และแสดงบนแอปหลักทันที</p>
         </section>
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800">
@@ -1973,6 +2494,17 @@
       updateChrome();
       const m = document.getElementById('appMain');
       if (!m) return;
+      if (isBossDashboardMode()) {
+        document.querySelectorAll('nav, aside, #btnOpenSettings').forEach(el => el.classList.add('hidden'));
+        document.body.classList.remove('lg:pl-64');
+        const hTitle = document.getElementById('headerTitle');
+        const hSub = document.getElementById('headerSubtitle');
+        if (hTitle) hTitle.textContent = 'รายงานผู้บริหาร (Read-Only)';
+        if (hSub) hSub.textContent = 'ภาพรวมงานมิเตอร์ปี 70 • ขอร้องเรียน ผบร • SLA';
+        m.innerHTML = renderBossDashboard();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        return;
+      }
       if (isStandalonePendingForm()) {
         document.querySelectorAll('nav, aside').forEach(el => el.classList.add('hidden'));
         m.innerHTML = renderStandalonePendingForm();
@@ -1997,7 +2529,7 @@
     document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
 
     render();
-    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbyBj_QVoTEbLiROyfjCr9mrTf7vn8AJ_ts-ol4hye4_BZ3xHpbZT6EZe7zZGp17SktHDA/exec';
+    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbzkzuvWZ2I72SoI-sH_wBVUqpVqx7-CLwpTObHilZkS1TZAyxmIrA5bDRTM_9f3DPzBXA/exec';
     if (state.settings && state.settings.autoUpdateOnOpen && state.settings.gasWebAppUrl) syncFromGas(true);
   </script>
 </body>
