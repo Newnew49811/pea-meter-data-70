@@ -956,7 +956,10 @@
               <h2 class="text-sm font-extrabold">นำเข้าข้อมูล SCS ช่อง 1 (Excel)</h2>
               <p class="text-[11px] text-slate-500">รองรับ .xlsx / .xls / .csv • คงเลข 0 นำหน้า CA และรหัส 6 หลัก</p>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+              <button type="button" onclick="openSelfInspectionModal()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center gap-1 active:scale-95 transition">
+                <span>+ เปิดงานเอง (นอก SCS)</span>
+              </button>
               <label class="cursor-pointer px-3 py-2 rounded-xl bg-pea-700 text-white text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                 <span>นำเข้า Excel</span>
@@ -1401,9 +1404,84 @@
       showToast(res.ok ? ('ลบผู้ใช้ ' + username + ' แล้ว') : ('ลบในแอปแล้ว'), 'info');
     }
 
+    const ADMIN_SESSION_KEY = 'pea70_admin_unlocked';
+    let adminUnlocked = false;
+    try { adminUnlocked = sessionStorage.getItem(ADMIN_SESSION_KEY) === '1'; } catch (e) {}
+
+    function lockAdminSettings() {
+      adminUnlocked = false;
+      try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
+      render();
+      showToast('ล็อกหน้าตั้งค่าเรียบร้อยแล้ว', 'info');
+    }
+
+    async function unlockAdminSettings(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const passcode = String(fd.get('passcode') || '').trim();
+      if (!passcode) { showToast('กรุณากรอกรหัสผู้ดูแลระบบ', 'error'); return; }
+
+      const savedToken = String((state.settings && state.settings.syncApiToken) || '').trim();
+      const hasGas = !!(state.settings && state.settings.gasWebAppUrl);
+
+      if (hasGas) {
+        const res = await callGasApi('verify_admin', { passcode });
+        if (res.ok && res.data && res.data.admin) {
+          adminUnlocked = true;
+          try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (err) {}
+          if (!savedToken) { state.settings.syncApiToken = passcode; saveState(); }
+          render();
+          showToast('ยืนยันตัวตนผู้ดูแลระบบสำเร็จ', 'success');
+          return;
+        }
+        // Fallback if GAS hasn't been redeployed with verify_admin yet: accept exact saved SYNC_API_TOKEN
+        if (savedToken && passcode === savedToken && String((res.data && res.data.error) || '').includes('Unknown action')) {
+          adminUnlocked = true;
+          try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (err) {}
+          render();
+          showToast('ปลดล็อกหน้าตั้งค่าด้วย SYNC_API_TOKEN สำเร็จ', 'success');
+          return;
+        }
+        showToast((res.data && res.data.error) || 'รหัสผ่านไม่ถูกต้อง — เฉพาะผู้ดูแลระบบเท่านั้น', 'error');
+        return;
+      }
+
+      if (savedToken && passcode === savedToken) {
+        adminUnlocked = true;
+        try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (err) {}
+        render();
+        showToast('ปลดล็อกหน้าตั้งค่าสำเร็จ', 'success');
+      } else {
+        showToast('รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง', 'error');
+      }
+    }
+
     function renderSettingsTab() {
+      if (!adminUnlocked) {
+        return `
+          <section class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 max-w-md mx-auto">
+            <div class="text-center space-y-1.5">
+              <div class="w-14 h-14 mx-auto rounded-2xl pea-hero text-amber-300 flex items-center justify-center text-2xl font-extrabold shadow-md">🔒</div>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">หน้าตั้งค่าเฉพาะผู้ดูแลระบบ</h2>
+              <p class="text-xs text-slate-500">สงวนสิทธิ์เฉพาะเจ้าของระบบในการแก้ไขการเชื่อมต่อ, จัดการผู้ใช้งาน และตั้งค่า AI</p>
+            </div>
+            <form onsubmit="unlockAdminSettings(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold mb-1">รหัสผ่านผู้ดูแลระบบ (ADMIN_PASSCODE หรือ SYNC_API_TOKEN)</label>
+                <input name="passcode" type="password" required autocomplete="off" placeholder="กรอกรหัสผ่านเพื่อเข้าถึงหน้าตั้งค่า..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-pea-700 hover:bg-pea-800 text-white text-xs font-extrabold active:scale-95 transition">ปลดล็อกเข้าสู่หน้าตั้งค่า</button>
+            </form>
+            <p class="text-[10px] text-slate-400 text-center">ระบบจะล็อกอัตโนมัติทุกครั้งที่ปิดเบราว์เซอร์ เพื่อป้องกันผู้อื่นแก้ไขข้อมูล</p>
+          </section>
+        `;
+      }
       const st = state.settings || {};
       return `
+        <section class="rounded-2xl p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-emerald-800 dark:text-emerald-200">🔓 โหมดผู้ดูแลระบบ (เฉพาะคุณเท่านั้น)</div>
+          <button type="button" onclick="lockAdminSettings()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-extrabold active:scale-95 transition">🔒 ล็อกหน้าตั้งค่า</button>
+        </section>
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
           <h2 class="text-sm font-extrabold">การเชื่อมต่อ Google Sheets & AI</h2>
           <form onsubmit="saveAppSettings(event)" class="space-y-3">
@@ -1663,6 +1741,168 @@
           <button type="submit" class="w-full py-2.5 rounded-xl bg-pea-700 hover:bg-pea-800 text-white text-xs font-extrabold active:scale-95 transition">บันทึกงานคงค้างลงชีต Tasks</button>
         </form>
       `;
+    }
+
+    function fillCurrentGpsForSelfJob(btnEl) {
+      if (!navigator.geolocation) { showToast('อุปกรณ์ไม่รองรับ GPS', 'error'); return; }
+      if (btnEl) btnEl.textContent = 'กำลังจับพิกัด...';
+      navigator.geolocation.getCurrentPosition(pos => {
+        const val = pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6);
+        const inp = document.getElementById('selfJobCoord');
+        if (inp) inp.value = val;
+        if (btnEl) btnEl.textContent = '📍 ดึง GPS สำเร็จ';
+        showToast('ดึงพิกัด GPS ปัจจุบันแล้ว: ' + val, 'success');
+      }, () => {
+        if (btnEl) btnEl.textContent = '📍 ดึงพิกัด GPS';
+        showToast('ไม่สามารถดึง GPS ได้ กรุณาเปิดสิทธิ์ตำแหน่ง', 'error');
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    }
+
+    function openSelfInspectionModal() {
+      const signer = (state.settings && state.settings.defaultSigner) || 'นายอานนท์ ธนดี (พชง.ผมต.กฟจ.เชียงใหม่)';
+      const formHtml = `
+        <form onsubmit="submitSelfInspectionForm(event)" class="space-y-3">
+          <div class="rounded-xl p-2.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">
+            สำหรับงานตรวจสอบมิเตอร์ที่ <strong>ไม่มีเลข PEA ใน SCS / Ucube</strong> (เปิดงานเอง) ระบบจะบันทึกลงแท็บ <strong>ข้อมูลมิเตอร์</strong> และ <strong>ตรวจสอบมิเตอร์</strong> พร้อมส่งคิวเปิดใบงาน
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">หมายเลขมิเตอร์ PEA * <span class="text-[10px] text-slate-400">(ไม่ใส่ 00)</span></label>
+              <input name="peaNo" required placeholder="เช่น 6500305554" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">หมายเลข CA (คง 0 นำหน้า)</label>
+              <input name="ca" placeholder="เช่น 020012345678" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">ชื่อ-สกุลผู้ใช้ไฟ *</label>
+              <input name="customerName" required placeholder="ระบุชื่อผู้ใช้ไฟ" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">หัวสาย (ACHM00–09)</label>
+              <select name="feeder" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold font-mono">
+                ${ALL_FEEDERS.map(f => `<option value="${f}">${f}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">ขนาดมิเตอร์</label>
+              <select name="meterSize" class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="15(45)A">15(45)A</option>
+                <option value="5(15)A">5(15)A</option>
+                <option value="30(100)A">30(100)A</option>
+                <option value="5(100)A">5(100)A</option>
+                <option value="3P 15(45)A">3P 15(45)A</option>
+                <option value="3P 30(100)A">3P 30(100)A</option>
+                <option value="CT">CT</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">หน่วยอ่าน</label>
+              <input name="currentReading" placeholder="0" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">ผลตรวจ</label>
+              <select name="inspectResult" class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="รอตรวจสอบ">รอตรวจสอบ</option>
+                <option value="ชำรุด">ชำรุด</option>
+                <option value="ปกติ">ปกติ</option>
+                <option value="ต้องวนไปตรวจ">ต้องวนไปตรวจ</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">สาเหตุที่ชำรุด / อาการที่พบ *</label>
+            <input name="causeDetail" required placeholder="เช่น หน้าจอดับ / ไหม้ / น้ำเข้า / หน่วยไม่เดิน" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">แป้นชำรุด</label>
+              <select name="boardDamaged" class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <option value="ไม่ชำรุด">ไม่ชำรุด</option>
+                <option value="ชำรุด">ชำรุด</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">ชนิดไม้แป้น</label>
+              <input name="boardType" placeholder="ไม้/พลาสติก/เหล็ก" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">ลงสายใหม่</label>
+              <select name="rewire" class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <option value="ไม่ลง">ไม่ลง</option>
+                <option value="ลงสายใหม่">ลงสายใหม่</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-2 items-end">
+            <div class="flex-1">
+              <label class="block text-xs font-bold mb-1">พิกัด GPS (Lat,Lng)</label>
+              <input id="selfJobCoord" name="coord" value="18.7961,98.9792" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            </div>
+            <button type="button" onclick="fillCurrentGpsForSelfJob(this)" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shrink-0">📍 ดึงพิกัด GPS</button>
+          </div>
+          <input type="hidden" name="signer" value="${esc(signer)}" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold active:scale-95 transition">บันทึกเปิดงานตรวจสอบเอง ลงชีตปี 70</button>
+        </form>
+      `;
+      openModal('เปิดงานตรวจสอบมิเตอร์เอง (นอก SCS / Ucube)', formHtml);
+    }
+
+    async function submitSelfInspectionForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const peaNo = String(fd.get('peaNo') || '').trim().replace(/^00+/, '');
+      const ca = String(fd.get('ca') || '-').trim() || '-';
+      const customerName = String(fd.get('customerName') || '').trim() || ('มิเตอร์ PEA ' + peaNo);
+      const feeder = normalizeFeeder(fd.get('feeder') || 'ACHM00');
+      const meterSize = String(fd.get('meterSize') || '15(45)A').trim();
+      const currentReading = String(fd.get('currentReading') || '0').trim() || '0';
+      const inspectResult = String(fd.get('inspectResult') || 'รอตรวจสอบ').trim();
+      const causeDetail = String(fd.get('causeDetail') || '').trim();
+      const boardDamaged = String(fd.get('boardDamaged') || 'ไม่ชำรุด').trim();
+      const boardType = String(fd.get('boardType') || '-').trim();
+      const rewire = String(fd.get('rewire') || 'ไม่ลง').trim();
+      const coord = String(fd.get('coord') || '18.7961,98.9792').trim();
+      const signer = String(fd.get('signer') || '').trim();
+
+      if (!peaNo || !causeDetail) { showToast('กรุณากรอกเลข PEA และสาเหตุที่พบ', 'error'); return; }
+
+      let lat = 18.7961, lng = 98.9792;
+      if (coord.includes(',')) {
+        const p = coord.split(',');
+        if (!isNaN(parseFloat(p[0])) && !isNaN(parseFloat(p[1]))) { lat = parseFloat(p[0]); lng = parseFloat(p[1]); }
+      }
+      let decision = 'PENDING';
+      if (inspectResult === 'ชำรุด') decision = 'DEFECTIVE';
+      else if (inspectResult === 'ปกติ') decision = 'NORMAL';
+      else if (inspectResult === 'ต้องวนไปตรวจ') decision = 'PINNED';
+
+      const newCase = {
+        id: 'SELF_' + Date.now(), peaNo, sixDigitCode: '-', ca, customerName,
+        address: 'กฟจ.เชียงใหม่ (A011) • เปิดงานเอง (นอก SCS)', feeder,
+        meterModel: meterSize, meterType: meterSize.includes('3P') ? 'M030' : (meterSize === 'CT' ? 'M060' : 'M010'),
+        scsWorkOrder: 'เปิดงานเอง (นอก SCS)', scsStatus: 'OPEN', scsTag: '', scsCoding: inspectResult,
+        daysPending: 0, abnormalCode: '09', monthsAbnormal: 1,
+        problemCategory: 'เปิดงานเอง (นอก SCS): ' + causeDetail,
+        usage: [0, 0, 0, parseInt(currentReading, 10) || 0], currentReading, causeDetail,
+        photoUrl: '', photoFileId: '', lat, lng, decision, pdfGenerated: false, pinNote: ''
+      };
+      newCase.aiResult = runAiSkillAnalysis(newCase);
+      state.cases.unshift(newCase);
+      saveState();
+
+      const res = await callGasApi('open_new_scs', {
+        peaNo, ca, customerName, feeder, meterSize, meterType: newCase.meterType,
+        currentReading, inspectResult, causeDetail, boardDamaged, boardType, rewire, coord, signer
+      });
+      closeModal();
+      render();
+      if (res.ok) showToast('บันทึกเปิดงานเอง PEA ' + peaNo + ' ลงชีตข้อมูลมิเตอร์ปี 70 สำเร็จ', 'success');
+      else showToast('บันทึกในแอปแล้ว (ซิงก์ชีต: ' + (res.error || 'ตรวจสอบ Token') + ')', 'info');
     }
 
     function openAddPendingModal() {
