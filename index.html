@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PEA Meter Data 70 App v4.0 — กฟจ.เชียงใหม่ (A011)</title>
+  <title>PEA Meter Data 70 App v5.0 — กฟจ.เชียงใหม่ (A011)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script>
     if (typeof tailwind !== 'undefined') {
       tailwind.config = {
         darkMode: 'class',
         theme: {
           extend: {
-            fontFamily: { sans: ['"Noto Sans Thai"', 'Inter', 'system-ui', 'sans-serif'] },
+            fontFamily: { sans: ['"IBM Plex Sans Thai"', '"IBM Plex Sans"', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] },
             colors: {
               pea: { 50: '#fdf2fa', 100: '#fce7f6', 200: '#f9cfee', 500: '#a8188b', 600: '#8a0672', 700: '#74045f', 800: '#580349', 900: '#3b0231' }
             }
@@ -26,7 +26,23 @@
     }
   </script>
   <style>
-    body { font-family: 'Noto Sans Thai', 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html { font-size: 16px; }
+    body {
+      font-family: 'IBM Plex Sans Thai', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      letter-spacing: -0.005em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* ปรับน้ำหนักตัวอักษรภาษาไทยให้สมส่วน คมชัด สระไม่เบียดกัน */
+    .font-extrabold { font-weight: 700 !important; letter-spacing: -0.01em; }
+    .font-bold { font-weight: 600 !important; }
+    .font-mono, table td, table th { font-variant-numeric: tabular-nums; }
+    .font-mono { font-family: 'JetBrains Mono', 'IBM Plex Sans', ui-monospace, monospace !important; letter-spacing: -0.01em; }
+    h1, h2, h3 { line-height: 1.32; letter-spacing: -0.012em; }
+    button, input, select, textarea { font-family: inherit; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .pea-hero { background: linear-gradient(135deg, #4a044e 0%, #74045f 55%, #9d174d 100%); }
@@ -2541,6 +2557,26 @@
             `).join('')}
           </div>
         </section>
+      
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">🤖 สถานะบอท & ผู้ปฏิบัติงาน (ข้อมูลชุดเดียวกับแอปเดิม)</h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-3 space-y-1">
+            <div>• <strong>Telegram Bot:</strong> <span class="text-amber-700 dark:text-amber-300 font-bold">ปิดไว้ (รอคำสั่ง "เริ่มทำงาน telegram bot")</span></div>
+            <div>• <strong>เลโอนาโด (pea_office_bot_v3.py):</strong> โฟลเดอร์ <code>browser_session</code> • <code>headless=False</code></div>
+            <div>• <strong>GAS Endpoint:</strong> <span class="font-mono text-[11px] break-all">${esc((state.settings && state.settings.gasWebAppUrl) || '-')}</span></div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200">👥 รายชื่อผู้ปฏิบัติงาน (${ensureUsersList().length} คน)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${ensureUsersList().map(u => `
+                <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                  <div class="font-extrabold text-slate-900 dark:text-white">${esc(u.fullName)}</div>
+                  <div class="text-[11px] text-slate-500">${esc(u.position || '')} • ${esc(u.role || '')}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </section>
       `;
     }
 
@@ -2877,7 +2913,63 @@
       }, { enableHighAccuracy: true, timeout: 10000 });
     }
 
+    window._selfJobPhotos = { 1: '', 2: '' };
+
+    function compressImageFileToDataUrl(file, maxSide = 1280, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => resolve(String(reader.result || ''));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+              else { w = Math.round(w * maxSide / h); h = maxSide; }
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(cv.toDataURL('image/jpeg', quality));
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function previewSelfJobPhoto(slot, inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFileToDataUrl(file, 1280, 0.78);
+        window._selfJobPhotos[slot] = dataUrl;
+        const prev = document.getElementById('selfPhotoPrev' + slot);
+        const empty = document.getElementById('selfPhotoEmpty' + slot);
+        const clr = document.getElementById('selfPhotoClear' + slot);
+        if (prev) { prev.src = dataUrl; prev.classList.remove('hidden'); }
+        if (empty) empty.classList.add('hidden');
+        if (clr) clr.classList.remove('hidden');
+      } catch (err) {
+        showToast('ไม่สามารถโหลดรูปที่ ' + slot + ': ' + err.message, 'error');
+      }
+    }
+
+    function clearSelfJobPhoto(slot) {
+      window._selfJobPhotos[slot] = '';
+      const prev = document.getElementById('selfPhotoPrev' + slot);
+      const empty = document.getElementById('selfPhotoEmpty' + slot);
+      const clr = document.getElementById('selfPhotoClear' + slot);
+      const inp = document.getElementById('selfPhotoInput' + slot);
+      if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+      if (empty) empty.classList.remove('hidden');
+      if (clr) clr.classList.add('hidden');
+      if (inp) inp.value = '';
+    }
+
     function openSelfInspectionModal() {
+      window._selfJobPhotos = { 1: '', 2: '' };
       const signer = getActiveSignerString();
       const formHtml = `
         <form onsubmit="submitSelfInspectionForm(event)" class="space-y-3">
@@ -2959,6 +3051,31 @@
                 <option value="ไม่ลง">ไม่ลง</option>
                 <option value="ลงสายใหม่">ลงสายใหม่</option>
               </select>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold">📷 รูปภาพประกอบ (สูงสุด 2 รูป — ถ่ายสดหรือเลือกจากเครื่อง)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-2 text-center">
+                <label class="cursor-pointer block">
+                  <img id="selfPhotoPrev1" class="hidden w-full h-24 object-cover rounded-xl mb-1" alt="รูปที่ 1" />
+                  <div id="selfPhotoEmpty1" class="py-4 text-[11px] font-bold text-slate-500">
+                    <div class="text-xl mb-0.5">📸</div>รูปที่ 1: หน้ามิเตอร์
+                  </div>
+                  <input id="selfPhotoInput1" type="file" accept="image/*" capture="environment" class="hidden" onchange="previewSelfJobPhoto(1, this)" />
+                </label>
+                <button id="selfPhotoClear1" type="button" onclick="clearSelfJobPhoto(1)" class="hidden absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 text-white text-[11px] font-extrabold shadow">✕</button>
+              </div>
+              <div class="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-2 text-center">
+                <label class="cursor-pointer block">
+                  <img id="selfPhotoPrev2" class="hidden w-full h-24 object-cover rounded-xl mb-1" alt="รูปที่ 2" />
+                  <div id="selfPhotoEmpty2" class="py-4 text-[11px] font-bold text-slate-500">
+                    <div class="text-xl mb-0.5">🪵</div>รูปที่ 2: แป้น/เครื่องวัด
+                  </div>
+                  <input id="selfPhotoInput2" type="file" accept="image/*" capture="environment" class="hidden" onchange="previewSelfJobPhoto(2, this)" />
+                </label>
+                <button id="selfPhotoClear2" type="button" onclick="clearSelfJobPhoto(2)" class="hidden absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 text-white text-[11px] font-extrabold shadow">✕</button>
+              </div>
             </div>
           </div>
           <div class="flex gap-2 items-end">
@@ -3093,7 +3210,7 @@
         daysPending: 0, abnormalCode: '09', monthsAbnormal: 1,
         problemCategory: 'เปิดงานเอง (นอก SCS): ' + causeDetail,
         usage: [0, 0, 0, parseInt(currentReading, 10) || 0], currentReading, causeDetail,
-        photoUrl: '', photoFileId: '', lat, lng, decision, pdfGenerated: false, pinNote: ''
+        photoUrl: (window._selfJobPhotos && window._selfJobPhotos[1]) || '', photoUrl2: (window._selfJobPhotos && window._selfJobPhotos[2]) || '', photoFileId: '', lat, lng, decision, pdfGenerated: false, pinNote: ''
       };
       newCase.aiResult = runAiSkillAnalysis(newCase);
       state.cases.unshift(newCase);
@@ -3103,9 +3220,25 @@
         peaNo, ca, customerName, feeder, meterSize, meterType: newCase.meterType,
         currentReading, inspectResult, causeDetail, boardDamaged, boardType, rewire, coord, signer
       });
+      let uploadedPhotos = 0;
+      for (const slot of [1, 2]) {
+        const dataUrl = window._selfJobPhotos && window._selfJobPhotos[slot];
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) continue;
+        try {
+          const b64 = dataUrl.split(',')[1] || '';
+          const upRes = await callGasApi('upload_photo_base64', {
+            peaNo,
+            filename: `PEA_${peaNo}_self_${slot}_${Date.now()}.jpg`,
+            mimeType: 'image/jpeg',
+            base64: b64
+          });
+          if (upRes && upRes.ok) uploadedPhotos++;
+        } catch (err) {}
+      }
+      window._selfJobPhotos = { 1: '', 2: '' };
       closeModal();
       render();
-      if (res.ok) showToast('บันทึกเปิดงานเอง PEA ' + peaNo + ' ลงชีตข้อมูลมิเตอร์ปี 70 สำเร็จ', 'success');
+      if (res.ok) showToast('บันทึกเปิดงานเอง PEA ' + peaNo + ' ลงชีตสำเร็จ' + (uploadedPhotos ? ` (อัปโหลดรูป ${uploadedPhotos} รูปขึ้น Drive)` : ''), 'success');
       else showToast('บันทึกในแอปแล้ว (ซิงก์ชีต: ' + (res.error || 'ตรวจสอบ Token') + ')', 'info');
     }
 
