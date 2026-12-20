@@ -221,7 +221,7 @@
         pinsFeederFilters: [],
         pinsSearch: '',
         settings: {
-          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycbzkzuvWZ2I72SoI-sH_wBVUqpVqx7-CLwpTObHilZkS1TZAyxmIrA5bDRTM_9f3DPzBXA/exec',
+          gasWebAppUrl: 'https://script.google.com/macros/s/AKfycby8AqDU419zonZ6J44zPGymZ8-ad-c000iv52EvnJfFoHpKPn3_q7EI-GsKysp5hwXG7Q/exec',
           syncApiToken: '',
           geminiModel: 'gemini-2.5-flash',
           geminiApiKey: '',
@@ -2529,7 +2529,7 @@
     document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
 
     render();
-    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbzkzuvWZ2I72SoI-sH_wBVUqpVqx7-CLwpTObHilZkS1TZAyxmIrA5bDRTM_9f3DPzBXA/exec';
+    if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec','https://script.google.com/macros/s/AKfycbzkzuvWZ2I72SoI-sH_wBVUqpVqx7-CLwpTObHilZkS1TZAyxmIrA5bDRTM_9f3DPzBXA/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycby8AqDU419zonZ6J44zPGymZ8-ad-c000iv52EvnJfFoHpKPn3_q7EI-GsKysp5hwXG7Q/exec';
     if (state.settings && state.settings.autoUpdateOnOpen && state.settings.gasWebAppUrl) syncFromGas(true);
   </script>
 </body>
