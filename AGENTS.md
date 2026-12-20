@@ -1,26 +1,50 @@
-# กติกากลางและบทเรียนที่บันทึกไว้ — งานข้อมูลมิเตอร์ กฟภ. ปี 70 (`pea-mrm-automation`)
+# AGENTS.md — PEA Meter Data 70 (กฟจ.เชียงใหม่ / A011)
 
-## 1. สภาพแวดล้อมการทำงาน (Cloud vs คอมพิวเตอร์สำนักงาน)
-- ก่อนรันคำสั่งติดตั้งบนเครื่อง (เช่น `npx skills ...`, `pip install ...`) หรือรัน Playwright เข้าเว็บ กฟภ. ให้ตรวจสอบก่อนเสมอว่าเซสชันปัจจุบันอยู่ที่ **คอมพิวเตอร์สำนักงาน (Remote Control / Desktop App)** หรืออยู่ที่ **คลาวด์ (Remote Conversations)**
-- งานเข้าเว็บ กฟภ. (`ucube.pea.co.th`, `mrm.pea.co.th`, `scs.pea.co.th`) ต้องรันบน **คอมพิวเตอร์สำนักงาน** เท่านั้น เพื่อให้ผู้ใช้ Login เองและเข้าถึงเครือข่าย/เบราว์เซอร์บนเครื่องได้
+> **Project Context & Iron Rules Handoff (`pea-mrm-automation` + PEA Meter Data 70 App v4.0)**
+> Timezone: `Asia/Bangkok` | Language: ภาษาไทยสมบูรณ์ | Office PC: `n1chmme50-roving-luna`
 
-## 2. กติกาเหล็กที่ห้ามละเมิดทุกกรณี (PEA Year 70 Iron Rules)
-1. **ห้ามเขียนทับคอลัมน์รูปภาพ `G`, `H`, `I`** ในแท็บ `ข้อมูลมิเตอร์` (`ข้อมูลมิเตอร์ งานปี 70 (ใหม่)` / `งานตรวจสอบมิเตอร์ชำรุดปี 70`)
-2. **ห้ามฮาร์ดโค้ดข้อมูลลับ:** ห้ามเก็บ `Username`, `Password`, `Token`, `Spreadsheet ID`, `Chat ID` ในโค้ดหรือ Git ให้ใช้ `.env` (ฝั่ง Python) หรือ `PropertiesService` (ฝั่ง Google Apps Script) เท่านั้น
-3. **ป้องกันการทำงานซ้ำ (Idempotency):**
-   - ข้ามการออกใบขออนุมัติ PDF หากคอลัมน์ `C` มีข้อความ `"ออกใบขออนุมัติแล้ว"`
-   - ข้ามการลงผล/ปิดงาน SCS หากคอลัมน์ `N` มีข้อความ `"[SCS:"`
-4. **คงเลข `0` นำหน้าเสมอ:** จัดเก็บ `CA`, รหัส 6 หลัก (`SixDigit`), เลข `PEA` (`PEAMeter`), `Installation`, และ `TicketID` เป็น `String` (ฟอร์แมต Text `@` ใน Excel/Sheets) ทุกครั้ง
-5. **Browser Automation (Playwright + Chromium):**
-   - ใช้ `headless=False` (เห็นหน้าต่างจริง) และ Persistent Browser Context (`browser_session`) เสมอ
-   - ผู้ใช้เป็นผู้ Login ด้วยตนเองทุกครั้ง (ห้ามเก็บหรือกรอกรหัสผ่านอัตโนมัติ)
-   - ห้ามหลบ CAPTCHA หรือข้ามระบบรักษาความปลอดภัย หาก Session หมดอายุหรือพบ CAPTCHA ให้หยุดรอผู้ใช้จัดการเองอย่างปลอดภัย
-   - ต้องมี Timeout ทุกขั้นตอนสำคัญ และหน่วงเวลาอย่างน้อย **1 วินาที** ระหว่างการค้นหาแต่ละรายการ/เปลี่ยนหน้า
-6. **ห้ามกดปิดงาน/อนุมัติจริงอัตโนมัติ:** ในระบบ `scs.pea.co.th` (`scs_bot.py` / `scs_auto_agent.py`) ต้องหยุดรอผู้ใช้ตรวจและกดปุ่มยืนยันปิดใบสั่งงานจริงด้วยตนเองทุกใบ
-7. **เขตเวลาและภาษา:** ใช้เขตเวลา `Asia/Bangkok` และแสดงผล/รายงานเป็นภาษาไทยสมบูรณ์
+---
 
-## 3. โครงสร้างระบบและสกิลที่ใช้งานร่วมกัน
-- **สกิลปฏิบัติงานรายระบบ:** `pea-meter-data-70` (ครอบคลุม `ucube.pea.co.th` → `mrm.pea.co.th` หน้า 5.1 / รายงาน IM01 รหัส 06/07/09 → `scs.pea.co.th` + Google Sheets + Telegram)
-- **สกิลประสานงานหลาย Agent:** `pea-swarm` (เรียกด้วย `/swarm` เพื่อแบ่งงานขนาน 4 บทบาท: MRM Agent, GAS & Sheets Agent, SCS Agent, QA & Guardrail Agent)
-- **สกิลวิศวกรรมและตรวจรับคุณภาพ:** `meter-automation-toolkit` (คัดสรรจาก GitHub Skills: Resilient Playwright Locators, 4-Phase Root-Cause Debugging 5 ชั้น, Safe Excel Guardrails และสคริปต์ `validate_meter_excel.py`)
-- **ไฟล์ GAS หลักของงานปี 70:** `Code.gs`, `AgentBotManager.gs`, `ApprovalPdfService.gs`, `ScsQueueBridge.gs`, `Index.html`
+## 1. System Architecture (Hybrid Cloud + Local Office Bot)
+1. **Frontend Web App (GitHub Pages — `index.html`)**
+   - Main App: `https://newnew49811.github.io/pea-meter-data-70/`
+   - Boss Read-Only Dashboard: `?mode=boss`
+   - Checker Form (`ข้อร้องเรียน ผบร.`): `?mode=pending-form`
+   - External GIS Tool: `https://gisload.web.app/` (**GIS LOAD / MapBot AI v2.0**)
+2. **Cloud Backend (Google Apps Script — `Code_v4_GAS.js`)**
+   - อ่านค่า ID ชีตและ Token จาก **`PropertiesService` (Script Properties) เท่านั้น**
+   - Required Script Properties: `SPREADSHEET_ID`, `PENDING_SPREADSHEET_ID`, `DEFECT_SPREADSHEET_ID`, `SYNC_API_TOKEN`, `ADMIN_PASSCODE`
+   - Optional (ปิดไว้จนกว่าจะได้รับคำสั่ง): `TELEGRAM_BOT_ENABLED=FALSE`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
+3. **Local Office Bot — เลโอนาโด (`pea_office_bot_v3.py` v3.2)**
+   - รันบนคอมพิวเตอร์สำนักงานเท่านั้น (เข้าถึง `mrm.pea.co.th`, `scs.pea.co.th`, `ucube.pea.co.th`)
+   - ใช้ Persistent Browser Context โฟลเดอร์ **`browser_session`** และ **`headless=False` เสมอ**
+   - อ่าน `GAS_WEB_APP_URL` และ `SYNC_API_TOKEN` จากไฟล์ **`.env`** ในเครื่องเท่านั้น
+
+---
+
+## 2. Iron Rules (กติกาเหล็กที่ห้ามละเมิดทุกกรณี)
+1. **ห้ามเขียนทับคอลัมน์รูปภาพ `G, H, I`** ในแท็บ `ข้อมูลมิเตอร์`
+2. **ห้ามฮาร์ดโค้ดข้อมูลลับลงโค้ดหรือ Git** (`Username`, `Password`, `Token`, `Spreadsheet ID`, `Chat ID`) — ใช้ `.env` (Python) และ `PropertiesService` (GAS) เท่านั้น
+3. **Idempotency (ป้องกันทำซ้ำ)**: ข้ามออก PDF หากคอลัมน์ `C` มี `"ออกใบขออนุมัติแล้ว"` และข้ามปิดงาน SCS หากคอลัมน์ `N` มี `"[SCS:"`
+4. **Identifier Formatting**: คงเลข `0` นำหน้าสำหรับ `CA`, `SixDigit`, `Installation`, `TicketID` (Plain Text) ส่วน `peaNo` ตัด `00` นำหน้าและรองรับรหัสขึ้นต้นด้วย `MS` (`/^(?:MS)?\d{5,}$/i`)
+5. **Browser Automation**: ใช้ `headless=False` + Persistent Context (`browser_session`) เสมอ ผู้ใช้ Login เอง ห้ามเก็บรหัสผ่าน/ข้าม CAPTCHA และหน่วงเวลาอย่างน้อย 1 วินาทีระหว่างรายการ
+6. **ห้ามกดปิดงาน/อนุมัติจริงอัตโนมัติใน SCS**: ใน `scs.pea.co.th` ต้องหยุดรอผู้ใช้ตรวจและกดยืนยันปิดใบสั่งงานจริงด้วยตนเองทุกใบ
+7. **Telegram Bot ปิดไว้เป็นค่าเริ่มต้น**: ห้ามเปิดใช้งานจนกว่าผู้ใช้จะสั่งตรงๆ ว่า `"เริ่มทำงาน telegram bot"`
+8. **External `งานคงค้าง` (`Tasks`)**: แสดงเฉพาะรายการที่ `สถานะ === 'ค้าง'` เท่านั้น
+9. **10 Feeders**: `ACHM00–ACHM09` (`ACHM91→ACHM01`, `ACHM93→ACHM03`)
+10. **Mobile UI Lock**: คงกฎ `@media (max-width: 1023px) { #desktopSidebar { display: none !important; } }`
+
+---
+
+## 3. Field Meter Triage Experience Rules (เกณฑ์ตัดสินหน้างาน)
+- **หน่วยลดลง 25% หรือ 50% (ยังมีหน่วยใช้ไฟ > 0)**: ปิดงานเป็น **ปกติไปก่อน** เพื่อเฝ้าระวังรอบบิลหน้า (ใช้ฟีเจอร์กรองสาเหตุ + ปิดงานเป็นชุดในแท็บ `ปิดงาน SCS`)
+- **เดือนถัดไปสถิติการใช้ไฟเป็น 0 หน่วย**: พิจารณารูปถ่ายมิเตอร์คู่กับเครื่องวัด (Clamp Meter) — หากเครื่องวัดมีค่ากระแสไหล (> 0 A) ให้สรุปทันทีว่า **มิเตอร์ชำรุด (หมุนติดขัด)**
+- **แป้นไม้เก่า**: จัดเป็น **ชำรุด (แป้นชำรุด)** → เปลี่ยนเป็นแป้นพลาสติก (`M2`/`M4`) พร้อมออกใบขออนุมัติ **`มต.ตม.4 ป.58`**
+
+---
+
+## 4. Leonardo (`pea_office_bot_v3.py`) CLI Commands
+- ล็อกอินเก็บ Session ครั้งแรก: `python pea_office_bot_v3.py --mode login`
+- ดูดรูป MRM 5.1 ขึ้น Drive: `python pea_office_bot_v3.py --mode 5`
+- ดึงรายงาน IM01 (2 เดือน): `python pea_office_bot_v3.py --mode 3 --months 2`
+- ปิดงาน SCS (หยุดรอผู้ใช้ยืนยันทุกใบ): `python pea_office_bot_v3.py --mode 4`
