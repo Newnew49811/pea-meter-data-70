@@ -98,6 +98,10 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnActiveUserBadge" type="button" onclick="logoutCurrentUser()" title="แตะเพื่อสลับผู้ใช้งาน / ออกจากระบบ" class="hidden px-2.5 h-9 rounded-xl bg-pea-50 dark:bg-pea-950/50 border border-pea-200 dark:border-pea-800 text-pea-800 dark:text-pea-200 text-[11px] font-extrabold flex items-center gap-1.5 max-w-[155px] active:scale-95 transition">
+          <i data-lucide="user-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="activeUserBadgeName" class="truncate"></span>
+        </button>
         <button id="btnGlobalSync" type="button" title="ซิงก์ข้อมูล Google Sheets" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-xs active:scale-95 transition">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
@@ -195,11 +199,92 @@
       'ไม้แป้นชำรุด / ยังเป็นแป้นไม้'
     ];
 
-    const SIGNERS = [
-      'นายอานนท์ ธนดี (พชง.ผมต.กฟจ.เชียงใหม่)',
-      'นายวิทวัส คันถา (พชง.ผมต.กฟจ.เชียงใหม่)',
-      'นายวีระศักดิ์ มีสัตย์ (ชชง.ผมต.กฟจ.เชียงใหม่)'
+    const DEFAULT_USERS = [
+      { username: 'arnon', fullName: 'นายอานนท์ ธนดี', position: 'พชง.ผมต.กฟจ.เชียงใหม่', role: 'Admin' },
+      { username: 'withawat', fullName: 'นายวิทวัช คันนา', position: 'พชง.ผมต.กฟจ.เชียงใหม่', role: 'ช่างตรวจมิเตอร์' },
+      { username: 'weerasak', fullName: 'นายวีระศักดิ์ มีสัตย์', position: 'ชชง.ผมต.กฟจ.เชียงใหม่', role: 'หัวหน้างาน' },
+      { username: 'paphawit', fullName: 'นายปภาวิทย์ ไชยเสน', position: 'ชชง.ผมต.กฟจ.เชียงใหม่', role: 'ช่างตรวจมิเตอร์' }
     ];
+
+    const SIGNERS = DEFAULT_USERS.map(u => `${u.fullName} (${u.position})`);
+
+    const LOGGED_USER_KEY = 'pea70_logged_in_user_v1';
+
+    function formatUserSigner(u) {
+      if (!u) return SIGNERS[0];
+      const pos = String(u.position || 'พชง.ผมต.กฟจ.เชียงใหม่').trim();
+      return `${String(u.fullName || u.username || '').trim()} (${pos})`;
+    }
+
+    function getAllSigners() {
+      const list = ensureUsersList().map(formatUserSigner);
+      return list.length ? list : SIGNERS;
+    }
+
+    function getLoggedInUser() {
+      try {
+        const raw = localStorage.getItem(LOGGED_USER_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.username) return null;
+        const fresh = ensureUsersList().find(u => String(u.username || '').toLowerCase() === String(parsed.username).toLowerCase());
+        return fresh || parsed;
+      } catch (e) { return null; }
+    }
+
+    function getActiveSignerString() {
+      const u = getLoggedInUser();
+      if (u) return formatUserSigner(u);
+      return state.defaultSigner || getAllSigners()[0];
+    }
+
+    function loginAsUser(username) {
+      const u = ensureUsersList().find(x => String(x.username || '').toLowerCase() === String(username || '').toLowerCase());
+      if (!u) { showToast('ไม่พบชื่อผู้ใช้งานนี้', 'error'); return; }
+      try { localStorage.setItem(LOGGED_USER_KEY, JSON.stringify(u)); } catch (e) {}
+      state.defaultSigner = formatUserSigner(u);
+      if (state.settings) state.settings.defaultSigner = state.defaultSigner;
+      saveState();
+      render();
+      showToast('เข้าสู่ระบบในชื่อ ' + u.fullName + ' แล้ว', 'success');
+    }
+
+    function logoutCurrentUser() {
+      try { localStorage.removeItem(LOGGED_USER_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
+      render();
+      showToast('ออกจากระบบแล้ว เลือกชื่อผู้ใช้งานใหม่ได้เลย', 'info');
+    }
+
+    function renderUserLoginGate() {
+      const users = ensureUsersList();
+      return `
+        <div class="max-w-md mx-auto my-6 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-lg space-y-5">
+          <div class="text-center space-y-2">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-pea-700 to-fuchsia-700 text-white flex items-center justify-center shadow-md">
+              <i data-lucide="user-check" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">เลือกผู้ปฏิบัติงานเพื่อเข้าสู่ระบบ</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">ชื่อและตำแหน่งของคุณจะถูกกรอกอัตโนมัติในใบขออนุมัติสับเปลี่ยนมิเตอร์ชำรุด, ใบปรับปรุงมิเตอร์ (มต.ตม.4 ป.58) และบันทึกผลตรวจ</p>
+          </div>
+          <div class="space-y-2.5">
+            ${users.map(u => `
+              <button type="button" onclick="loginAsUser('${esc(u.username)}')" class="w-full text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-pea-600 hover:bg-pea-50/70 dark:hover:bg-pea-950/30 transition flex items-center justify-between gap-3 active:scale-[0.99]">
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${esc(u.fullName)}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(u.position || 'พชง.ผมต.กฟจ.เชียงใหม่')}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold shrink-0 ${u.role === 'Admin' ? 'bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}">${esc(u.role || 'ช่างตรวจมิเตอร์')}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+            <span>จำชื่อผู้ใช้งานไว้ในเครื่องนี้</span>
+            <button type="button" onclick="syncUsersFromSheet()" class="text-pea-700 dark:text-pea-300 font-bold underline">ซิงก์รายชื่อจากชีต</button>
+          </div>
+        </div>
+      `;
+    }
 
     function createInitialData() {
       return {
@@ -773,7 +858,7 @@
       const recBoard = (c.aiResult && c.aiResult.recommendedBoardType) || (mCount >= 3 ? 'M4' : 'M2');
       const defTape = Math.max(1, Math.ceil(mCount / 4));
       const defWire = mCount;
-      const defSigner = state.settings.defaultSigner || SIGNERS[0];
+      const defSigner = getActiveSignerString();
       const defReason = (c.aiResult && c.aiResult.boardReason) ? c.aiResult.boardReason : 'ไม้แป้นเดิมยังเป็นวัสดุไม้และชำรุดเสื่อมสภาพ ขออนุมัติปรับปรุงเปลี่ยนเป็นแป้นพลาสติกตามมาตรฐาน กฟภ.';
 
       openModal(`
@@ -836,7 +921,7 @@
           <div>
             <label class="block font-bold mb-1">ผู้ลงชื่อเสนอขออนุมัติ</label>
             <select name="signer" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800">
-              ${SIGNERS.map(s => `<option value="${esc(s)}" ${s === defSigner ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+              ${getAllSigners().map(s => `<option value="${esc(s)}" ${s === defSigner ? 'selected' : ''}>${esc(s)}</option>`).join('')}
             </select>
           </div>
           <div class="grid grid-cols-2 gap-2 pt-2">
@@ -1077,7 +1162,7 @@
           body: JSON.stringify({
             action,
             token: (state.settings && state.settings.syncApiToken || '').trim(),
-            defaultSigner: state.defaultSigner || SIGNERS[0],
+            defaultSigner: getActiveSignerString(),
             payload
           })
         });
@@ -1562,7 +1647,7 @@
           </div>
           <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900">
             <input type="checkbox" name="genPdf" ${isDef && !c.pdfGenerated ? 'checked' : ''} class="rounded" />
-            <span class="font-bold">ออกใบขออนุมัติสับเปลี่ยนมิเตอร์ PDF (${esc(state.defaultSigner)})</span>
+            <span class="font-bold">ออกใบขออนุมัติสับเปลี่ยนมิเตอร์ PDF (${esc(getActiveSignerString())})</span>
           </label>
           <button type="submit" class="w-full py-3 rounded-2xl bg-pea-700 hover:bg-pea-800 text-white font-extrabold text-sm">ยืนยันปิดงาน SCS & ตัดออกจาก Ucube</button>
         </form>
@@ -1589,7 +1674,7 @@
         peaNo: c.peaNo, ca: c.ca, currentReading: c.currentReading,
         decision: c.decision, scsCoding: c.scsCoding, scsTag: c.scsTag,
         meterType: c.meterType, zwd: f.zwd.value, zwc: f.zwc.value, zw5: f.zw5.value,
-        billAdj: f.billAdj.value, genPdf: !!f.genPdf.checked, closeScs: true
+        billAdj: f.billAdj.value, genPdf: !!f.genPdf.checked, pdfGenerated: !!f.genPdf.checked, scsStatus: 'CLOSED', closeScs: true, signer: getActiveSignerString()
       });
     }
 
@@ -1729,12 +1814,18 @@
     }
 
     function ensureUsersList() {
-      if (!Array.isArray(state.users)) {
-        state.users = [
-          { username: 'arnon', fullName: 'นายอานนท์ ธนดี', position: 'พชง.ผมต.กฟจ.เชียงใหม่', role: 'Admin' },
-          { username: 'withawat', fullName: 'นายวิทวัส คันถา', position: 'พชง.ผมต.กฟจ.เชียงใหม่', role: 'ช่างตรวจมิเตอร์' },
-          { username: 'weerasak', fullName: 'นายวีระศักดิ์ มีสัตย์', position: 'ชชง.ผมต.กฟจ.เชียงใหม่', role: 'หัวหน้างาน' }
-        ];
+      if (!Array.isArray(state.users) || !state.users.length) {
+        state.users = DEFAULT_USERS.map(u => ({ ...u }));
+      } else {
+        // อัปเดตชื่อที่สะกดใหม่และเติมผู้ปฏิบัติงานคนที่ 4 อัตโนมัติหากยังไม่มี
+        state.users = state.users.map(u => u.username === 'withawat' && u.fullName === 'นายวิทวัส คันถา'
+          ? { ...u, fullName: 'นายวิทวัช คันนา' } : u);
+        if (!state.users.some(u => u.username === 'paphawit')) {
+          state.users.push({ ...DEFAULT_USERS[3] });
+        } else {
+          state.users = state.users.map(u => u.username === 'paphawit' && u.position === 'พชง.ผมต.กฟจ.เชียงใหม่'
+            ? { ...u, position: 'ชชง.ผมต.กฟจ.เชียงใหม่' } : u);
+        }
       }
       return state.users;
     }
@@ -1929,7 +2020,7 @@
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
           <h3 class="text-sm font-extrabold">ผู้ลงนามเริ่มต้น (ใบขออนุมัติ PDF)</h3>
           <select onchange="setDefaultSigner(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-            ${SIGNERS.map(sg => `<option value="${esc(sg)}" ${state.defaultSigner === sg ? 'selected' : ''}>${esc(sg)}</option>`).join('')}
+            ${getAllSigners().map(sg => `<option value="${esc(sg)}" ${getActiveSignerString() === sg ? 'selected' : ''}>${esc(sg)}</option>`).join('')}
           </select>
           <h3 class="text-sm font-extrabold pt-2">ทักษะ AI Agent</h3>
           <div class="space-y-2">
@@ -2280,7 +2371,7 @@
     }
 
     function openSelfInspectionModal() {
-      const signer = (state.settings && state.settings.defaultSigner) || 'นายอานนท์ ธนดี (พชง.ผมต.กฟจ.เชียงใหม่)';
+      const signer = getActiveSignerString();
       const formHtml = `
         <form onsubmit="submitSelfInspectionForm(event)" class="space-y-3">
           <div class="rounded-xl p-2.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">
@@ -2510,6 +2601,25 @@
         m.innerHTML = renderStandalonePendingForm();
         if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
         return;
+      }
+      const activeUser = getLoggedInUser();
+      const userBadge = document.getElementById('btnActiveUserBadge');
+      const userBadgeName = document.getElementById('activeUserBadgeName');
+      if (!activeUser) {
+        if (userBadge) userBadge.classList.add('hidden');
+        document.querySelectorAll('nav, aside').forEach(el => el.classList.add('hidden'));
+        document.body.classList.remove('lg:pl-64');
+        m.innerHTML = renderUserLoginGate();
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        return;
+      }
+      state.defaultSigner = formatUserSigner(activeUser);
+      if (state.settings) state.settings.defaultSigner = state.defaultSigner;
+      document.querySelectorAll('nav, aside').forEach(el => el.classList.remove('hidden'));
+      document.body.classList.add('lg:pl-64');
+      if (userBadge && userBadgeName) {
+        userBadge.classList.remove('hidden');
+        userBadgeName.textContent = activeUser.fullName;
       }
       if (state.activeTab === 'home') m.innerHTML = renderHomeTab();
       else if (state.activeTab === 'all') m.innerHTML = renderAllTab();
