@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PEA Meter Data 70 App v5.9 — กฟจ.เชียงใหม่ (A011)</title>
+  <title>PEA Meter Data 70 App v6.0 — กฟจ.เชียงใหม่ (A011)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -61,7 +61,7 @@
       </div>
       <div class="min-w-0">
         <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">PEA Meter 70</div>
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v5.9</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v6.0</div>
       </div>
     </div>
     <div class="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -105,7 +105,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 id="headerTitle" class="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.9</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v6.0</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
@@ -1892,23 +1892,7 @@
             ` : ''}
           </section>
           <div class="space-y-2.5">
-            ${filtered.length ? filtered.map(c => `
-              <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex flex-wrap gap-1">
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${sub === 'pbc' ? 'bg-rose-100 text-rose-800' : 'bg-indigo-100 text-indigo-800'}">${sub === 'pbc' ? 'ข้อร้องเรียน ผบร.' : 'Ucube NL2'}</span>
-                      <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">รหัส ${esc(c.abnormalCode || '06')} • ${c.monthsAbnormal || 1} ด.</span>
-                      <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${esc(c.feeder)}</span>
-                    </div>
-                    <h3 class="text-sm font-extrabold mt-1 truncate">${esc(c.customerName)}</h3>
-                    <div class="text-[11px] text-slate-500">PEA: <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo)}</strong> • CA: <strong class="font-mono">${esc(c.ca)}</strong></div>
-                    ${c.causeDetail && c.causeDetail !== '-' ? `<div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${esc(c.causeDetail)}</div>` : ''}
-                  </div>
-                  <button type="button" onclick="jumpToInspectCase('${esc(c.peaNo)}')" class="px-3 py-2 rounded-xl bg-pea-700 text-white text-[11px] font-extrabold shrink-0">ตรวจ AI</button>
-                </div>
-              </article>
-            `).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">${sub === 'pbc' ? 'ไม่มีข้อร้องเรียน ผบร. (สถานะค้าง) ในหัวสายที่เลือก' : 'ไม่มีรายการ NL2 ในหัวสายที่เลือก'}</div>`}
+            ${filtered.length ? filtered.map(c => renderRichCaseCard(c)).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">${sub === 'pbc' ? 'ไม่มีข้อร้องเรียน ผบร. (สถานะค้าง) ในหัวสายที่เลือก' : 'ไม่มีรายการ NL2 ในหัวสายที่เลือก'}</div>`}
           </div>
         `}
       `;
@@ -2521,6 +2505,148 @@
       `;
     }
 
+    function getLeonardoPreAnalysis(c) {
+      const code = String(c.abnormalCode || '').trim();
+      const months = Number(c.monthsAbnormal || 1);
+      const u = Array.isArray(c.usage) ? c.usage.map(x => Number(x || 0)) : [0, 0, 0];
+      const u3 = u.slice(-3);
+      const hasUsage = u3.some(v => v > 0);
+      const last = u3[u3.length - 1] || 0;
+      const prev = u3[u3.length - 2] || 0;
+      const dropPct = prev > 0 ? Math.round(((last - prev) / prev) * 100) : 0;
+
+      let suggest = 'PINNED';
+      let label = 'แนะนำ: ปักหมุดลงพื้นที่';
+      let reason = 'ข้อมูลยังไม่ครบหรือมีเงื่อนไขต้องวนตรวจยืนยันหน้างานจริง';
+
+      if (code === '06' && months >= 2) {
+        suggest = 'DEFECTIVE';
+        label = 'แนะนำ: ชำรุด (เตรียมใบขออนุมัติ)';
+        reason = hasUsage
+          ? `รหัส 06 ค้าง ${months} เดือน (การใช้ไฟเปลี่ยน ${dropPct}%) ควรตรวจยืนยันสับเปลี่ยนมิเตอร์`
+          : `รหัส 06 ค้าง ${months} เดือน ควรเตรียมใบขออนุมัติสับเปลี่ยนมิเตอร์ชำรุด`;
+      } else if (code === '09') {
+        suggest = 'PINNED';
+        label = 'แนะนำ: ปักหมุด (หามิเตอร์ไม่พบ)';
+        reason = 'ต้องลงพื้นที่ค้นหาพิกัดและยืนยันจุดติดตั้งจริงด้วย GPS / GIS LOAD';
+      } else if (code === '07') {
+        suggest = 'PINNED';
+        label = 'แนะนำ: ปักหมุด (PEA ไม่ตรง)';
+        reason = 'ต้องถ่ายรูปหน้ามิเตอร์ยืนยันหมายเลข PEA และเทียบข้อมูลระบบ MRM/SCS';
+      } else if (code === '10') {
+        suggest = 'PINNED';
+        label = 'แนะนำ: ปักหมุด (รอ พบช. ฯ)';
+        reason = 'ติดตามผลตรวจของ พบช. และตรวจซ้ำกรณีหน่วยใช้ไฟผิดปกติ';
+      } else if (hasUsage && last === 0 && prev > 0) {
+        suggest = 'DEFECTIVE';
+        label = 'แนะนำ: ตรวจมิเตอร์หยุด/ชำรุด';
+        reason = `หน่วยใช้ไฟลดลงจาก ${prev} → 0 หน่วย ควรตรวจการหมุน/หน้าจอ LCD`;
+      } else if (hasUsage && Math.abs(dropPct) <= 20 && code === '00') {
+        suggest = 'NORMAL';
+        label = 'แนะนำ: ปกติ';
+        reason = `หน่วยใช้ไฟสม่ำเสมอ (${u3.join(' / ')} หน่วย) ไม่มีรหัสผิดปกติ`;
+      }
+      return { suggest, label, reason, u3, hasUsage, dropPct };
+    }
+
+    function setCaseDecisionQuick(peaNo, decision) {
+      const target = (state.cases || []).find(c => String(c.peaNo) === String(peaNo));
+      if (!target) return;
+      target.decision = target.decision === decision ? 'PENDING' : decision;
+      if (typeof saveState === 'function') saveState();
+      render();
+      const mapLabel = {
+        NORMAL: 'จัดกลุ่มเป็น ปกติ (ส่งไปแท็บปิดงาน)',
+        DEFECTIVE: 'จัดกลุ่มเป็น ชำรุด (ส่งไปแท็บปิดงาน)',
+        PINNED: 'ปักหมุดลงแผนที่ Google Maps (แท็บหมุดเทพๆ)',
+        PENDING: 'รีเซ็ตเป็น รอตรวจสอบ'
+      };
+      if (typeof showToast === 'function') {
+        showToast(`${target.peaNo}: ${mapLabel[target.decision] || target.decision}`, target.decision === 'PINNED' ? 'success' : 'info');
+      }
+    }
+
+    function renderRichCaseCard(c) {
+      const urgent = Number(c.daysPending || 0) >= 7;
+      const ai = getLeonardoPreAnalysis(c);
+      const dec = c.decision || 'PENDING';
+      const src = String(c.dataSource || 'Ucube NL1');
+      const srcBadgeClass = src.includes('ผบร')
+        ? 'bg-rose-100 text-rose-800'
+        : src.includes('NL2')
+        ? 'bg-indigo-100 text-indigo-800'
+        : src.includes('MRM')
+        ? 'bg-purple-100 text-purple-800'
+        : src.includes('SCS')
+        ? 'bg-emerald-100 text-emerald-800'
+        : 'bg-sky-100 text-sky-800';
+      const lat = Number(c.lat || 0);
+      const lng = Number(c.lng || 0);
+      const hasGeo = lat > 5 && lat < 25 && lng > 90 && lng < 110;
+      const mLabels = ['เดือน -3', 'เดือน -2', 'ล่าสุด'];
+
+      return `
+        <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border ${urgent ? 'border-rose-400 dark:border-rose-700' : 'border-slate-200 dark:border-slate-800'} space-y-2.5 shadow-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${srcBadgeClass}">${esc(src)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${urgent ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-800'}">ค้าง ${Number(c.daysPending || 0)} วัน ${urgent ? '(เกิน SLA 7 วัน!)' : ''}</span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-extrabold">รหัส ${esc(c.abnormalCode || '-')} • ${Number(c.monthsAbnormal || 1)} ด.</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${esc(c.feeder || 'ACHM00')}</span>
+              </div>
+              <h3 class="text-sm font-extrabold mt-1 text-slate-900 dark:text-white">${esc(c.customerName || ('มิเตอร์ PEA ' + c.peaNo))}</h3>
+              ${c.address && c.address !== '-' ? `<p class="text-[11px] text-slate-500 mt-0.5">${esc(c.address)}</p>` : ''}
+            </div>
+            <button type="button" onclick="jumpToInspectCase('${esc(c.peaNo)}')" class="px-2.5 py-1.5 rounded-xl bg-pea-700 hover:bg-pea-800 text-white text-[11px] font-extrabold shrink-0">ตรวจ AI →</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl">
+            <div><span class="text-slate-400">PEA:</span> <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo || '-')}</strong></div>
+            <div><span class="text-slate-400">CA:</span> <strong class="font-mono">${esc(c.ca || '-')}</strong></div>
+            <div><span class="text-slate-400">รุ่น/ขนาด:</span> <strong>${esc(c.meterModel || '-')}</strong></div>
+            <div><span class="text-slate-400">ติดตั้ง:</span> <strong class="font-mono">${esc(c.installation || '-')}</strong></div>
+            <div><span class="text-slate-400">รหัส 6 หลัก:</span> <strong class="font-mono">${esc(c.sixDigitCode || '-')}</strong></div>
+            <div class="truncate"><span class="text-slate-400">ใบงาน SCS:</span> <strong class="font-mono">${esc(c.scsWorkOrder || '-')}</strong></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="rounded-xl p-2.5 bg-sky-50/70 dark:bg-sky-950/25 border border-sky-200/80 dark:border-sky-800/60">
+              <div class="flex items-center justify-between text-[10px] font-extrabold text-sky-800 dark:text-sky-200 mb-1">
+                <span>สถิติการใช้ไฟย้อนหลัง 3 เดือน</span>
+                ${ai.hasUsage ? `<span>${ai.dropPct >= 0 ? '+' : ''}${ai.dropPct}%</span>` : `<span class="text-slate-400">รอไฟล์ MRM</span>`}
+              </div>
+              <div class="grid grid-cols-3 gap-1 text-center">
+                ${ai.u3.map((val, i) => `
+                  <div class="bg-white dark:bg-slate-900 rounded-lg py-1 px-1 border border-sky-100 dark:border-sky-900/60">
+                    <div class="text-[9px] text-slate-400">${mLabels[i]}</div>
+                    <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${ai.hasUsage ? val : '-'}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="rounded-xl p-2.5 bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/60 flex flex-col justify-between">
+              <div class="text-[10px] font-extrabold text-amber-800 dark:text-amber-200">🤖 AI เลโอนาโด วิเคราะห์เบื้องต้น</div>
+              <div class="text-[11px] font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">${esc(ai.label)}</div>
+              <div class="text-[10px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">${esc(ai.reason)}</div>
+            </div>
+          </div>
+
+          ${c.causeDetail && c.causeDetail !== '-' ? `<div class="text-[11px] text-slate-600 dark:text-slate-300 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/40"><strong>สาเหตุ/หมายเหตุ:</strong> ${esc(c.causeDetail)}</div>` : ''}
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+            <div class="grid grid-cols-3 gap-1.5 flex-1 min-w-[230px]">
+              <button type="button" onclick="setCaseDecisionQuick('${esc(c.peaNo)}','NORMAL')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition active:scale-95 ${dec === 'NORMAL' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}">✅ ปกติ</button>
+              <button type="button" onclick="setCaseDecisionQuick('${esc(c.peaNo)}','DEFECTIVE')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition active:scale-95 ${dec === 'DEFECTIVE' ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'}">⚠️ ชำรุด</button>
+              <button type="button" onclick="setCaseDecisionQuick('${esc(c.peaNo)}','PINNED')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition active:scale-95 ${dec === 'PINNED' ? 'bg-amber-500 text-slate-900 border-amber-500 shadow-sm' : 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'}">📍 ปักหมุด</button>
+            </div>
+            ${hasGeo ? `<a href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[10px] font-extrabold shrink-0">พิกัด ↗</a>` : ''}
+          </div>
+        </article>
+      `;
+    }
+
     function renderUcubeTab() {
       const s = getStats();
       const q = (state.ucubeSearch || '').toLowerCase().trim();
@@ -2528,7 +2654,7 @@
       const list = base.filter(c => {
         if (state.ucubeSubTab === 'NL2' && state.ucubeNl2CodeFilter !== 'ALL' && String(c.abnormalCode) !== state.ucubeNl2CodeFilter) return false;
         if (!q) return true;
-        return [c.peaNo, c.ca, c.customerName, c.feeder].join(' ').toLowerCase().includes(q);
+        return [c.peaNo, c.ca, c.customerName, c.feeder, c.address, c.causeDetail].join(' ').toLowerCase().includes(q);
       });
 
       return `
@@ -2538,7 +2664,7 @@
             <button type="button" onclick="setUcubeSubTab('NL2')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL2' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL2 06/07/09 >1 ด. (${s.nl2.length})</button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <label class="cursor-pointer px-3 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1 active:scale-95 transition" title="นำเข้าไฟล์ Excel รายงาน NL1 จาก Ucube (.xlsx, .xls, .csv)">
+            <label class="cursor-pointer px-3 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1 active:scale-95 transition" title="นำเข้าไฟล์ Excel รายงาน NL1/NL2 จาก Ucube (.xlsx, .xls, .csv)">
               <span>📥 นำเข้า NL1/NL2</span>
               <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleUcubeNl1ExcelUpload(this)" />
             </label>
@@ -2547,33 +2673,15 @@
           </div>
         </div>
         <section class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 space-y-2">
-          <input type="search" value="${esc(state.ucubeSearch)}" oninput="setUcubeSearch(this.value)" placeholder="ค้นหา PEA / CA / ชื่อใน Ucube..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          <input type="search" value="${esc(state.ucubeSearch)}" oninput="setUcubeSearch(this.value)" placeholder="ค้นหา PEA / CA / ชื่อ / ที่อยู่ / สาเหตุ..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
           ${state.ucubeSubTab === 'NL2' ? `
-            <div class="flex gap-1.5">
+            <div class="flex flex-wrap gap-1.5">
               ${['ALL', '06', '07', '09', '10'].map(cd => `<button type="button" onclick="setUcubeNl2Code('${cd}')" class="px-3 py-1 rounded-lg text-[11px] font-bold ${state.ucubeNl2CodeFilter === cd ? 'bg-pea-700 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${cd === 'ALL' ? 'ทุกรหัส' : 'รหัส ' + cd}</button>`).join('')}
             </div>
           ` : ''}
         </section>
-        <div class="space-y-2.5">
-          ${list.length ? list.map(c => {
-            const urgent = Number(c.daysPending || 0) >= 7;
-            return `
-              <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border ${urgent ? 'border-rose-400 dark:border-rose-700' : 'border-slate-200 dark:border-slate-800'} space-y-2">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="flex flex-wrap gap-1.5">
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${urgent ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-800'}">ค้าง ${c.daysPending} วัน ${urgent ? '(เกิน SLA 7 วัน!)' : ''}</span>
-                      <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-extrabold">รหัส ${esc(c.abnormalCode)} • ${c.monthsAbnormal} เดือน</span>
-                      <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${esc(c.feeder)}</span>
-                    </div>
-                    <h3 class="text-sm font-extrabold mt-1">${esc(c.customerName)}</h3>
-                    <div class="text-[11px] text-slate-500">PEA: <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo)}</strong> • CA: <strong class="font-mono">${esc(c.ca)}</strong></div>
-                  </div>
-                  <button type="button" onclick="jumpToInspectCase('${esc(c.peaNo)}')" class="px-2.5 py-1.5 rounded-xl bg-pea-700 text-white text-[11px] font-bold shrink-0">จัดการ</button>
-                </div>
-              </article>
-            `;
-          }).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ไม่มีรายการคงค้างใน Ucube</div>`}
+        <div class="space-y-3">
+          ${list.length ? list.map(c => renderRichCaseCard(c)).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ไม่มีรายการคงค้างใน Ucube</div>`}
         </div>
       `;
     }
