@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PEA Meter Data 70 App v6.0 — กฟจ.เชียงใหม่ (A011)</title>
+  <title>PEA Meter Data 70 App v6.3 — กฟจ.เชียงใหม่ (A011)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -61,7 +61,7 @@
       </div>
       <div class="min-w-0">
         <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">PEA Meter 70</div>
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v6.0</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v6.3</div>
       </div>
     </div>
     <div class="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -105,7 +105,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 id="headerTitle" class="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v6.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v6.3</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
@@ -1092,7 +1092,33 @@
       </table>
       <div class="code">มต.ตม.4 ป.58</div>
       <script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script>
-      </body></html>`;
+      
+<!-- v6.3 Agent Manager + 3 Sub-Agents & AgentQueue Panel -->
+<div id="agent-v63-widget" style="position:fixed;right:12px;bottom:76px;z-index:9999;font-family:system-ui,-apple-system,sans-serif;">
+  <button id="agent-v63-toggle" onclick="const p=document.getElementById('agent-v63-panel');p.style.display=p.style.display==='none'?'block':'none';"
+    style="background:#6b21a8;color:#fff;border:none;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">
+    🤖 Agents v6.3
+  </button>
+  <div id="agent-v63-panel" style="display:none;margin-top:8px;width:270px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:12px;box-shadow:0 10px 25px rgba(0,0,0,.2);font-size:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="color:#6b21a8;">1 Manager + 3 Sub-Agents</strong>
+      <span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;">v6.3</span>
+    </div>
+    <ul style="list-style:none;padding:0;margin:0 0 10px 0;line-height:1.7;">
+      <li>🧠 <b>Agent Manager</b> — Ready</li>
+      <li>📊 <b>Sub 1: U-Cube / NL1-NL2</b> — Standby</li>
+      <li>🔍 <b>Sub 2: MRM / AI Inspect</b> — Standby</li>
+      <li>⚡ <b>Sub 3: SCS Queue (HITL)</b> — Standby</li>
+    </ul>
+    <div style="display:flex;gap:6px;">
+      <button onclick="alert('คิว AgentQueue (GAS v4.2): พร้อมเชื่อมต่อแท็บ AgentQueue เมื่อกรอก GAS_WEBAPP_URL ในหน้า Settings');"
+        style="flex:1;background:#6b21a8;color:#fff;border:none;border-radius:8px;padding:6px 8px;font-size:11px;font-weight:600;cursor:pointer;">
+        สั่งงาน / ดูคิว AgentQueue
+      </button>
+    </div>
+  </div>
+</div>
+</body></html>`;
     }
 
     function printBoardImprovementForm() {
@@ -4068,5 +4094,31 @@
     if (state.settings && (!state.settings.gasWebAppUrl || ['https://script.google.com/macros/s/AKfycbyGKsoV09SUPJ-dnpPVYtzQ7AF5tkiEfdEEOdihe20vAnilvkXheGCEv8nREHeqDuGRTA/exec','https://script.google.com/macros/s/AKfycbxGo1zN05haxFNGdVIurcJRIsuTsoOefe9kkN3NGomMTgal33rKGP9jMBlSw-q6Ir0XDg/exec','https://script.google.com/macros/s/AKfycbwO-yqTzxNzkteASD165GVc8iuioesZw4Tcl9QsDLVlPj8-IdurvYfomX0pcbmW14IM8g/exec','https://script.google.com/macros/s/AKfycbzkzuvWZ2I72SoI-sH_wBVUqpVqx7-CLwpTObHilZkS1TZAyxmIrA5bDRTM_9f3DPzBXA/exec','https://script.google.com/macros/s/AKfycby8AqDU419zonZ6J44zPGymZ8-ad-c000iv52EvnJfFoHpKPn3_q7EI-GsKysp5hwXG7Q/exec','https://script.google.com/macros/s/AKfycby_WRCdhUP55ZYXrW3ap0E8wj9QGWnG9Z__b_bNLfmVoy06JeaUaeCq-v-ejAglta16Wg/exec','https://script.google.com/macros/s/AKfycbwFvUBJFcyCdXX7wsRulCagBMdXA3relR3NYsleLaRrusDQP9kfRbvrbyTwaDzXdv1O8A/exec','https://script.google.com/macros/s/AKfycbwuE_VZ84j7nZIPu3GSnAcqtri_4HcyEIF4DZ-FiqvkXhS37gShIkFV7czaG69-fXTjVw/exec'].includes(state.settings.gasWebAppUrl))) state.settings.gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbxQVfsmhpADmdEKcqybaiTYMT23eYQ77mQrD5IaXOLquKIzT_1bn5ndNtG7s2IR1mRuLg/exec';
     if (state.settings && state.settings.autoUpdateOnOpen && state.settings.gasWebAppUrl) syncFromGas(true);
   </script>
+
+<!-- v6.3 Agent Manager + 3 Sub-Agents & AgentQueue Panel -->
+<div id="agent-v63-widget" style="position:fixed;right:12px;bottom:76px;z-index:9999;font-family:system-ui,-apple-system,sans-serif;">
+  <button id="agent-v63-toggle" onclick="const p=document.getElementById('agent-v63-panel');p.style.display=p.style.display==='none'?'block':'none';"
+    style="background:#6b21a8;color:#fff;border:none;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">
+    🤖 Agents v6.3
+  </button>
+  <div id="agent-v63-panel" style="display:none;margin-top:8px;width:270px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:12px;box-shadow:0 10px 25px rgba(0,0,0,.2);font-size:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="color:#6b21a8;">1 Manager + 3 Sub-Agents</strong>
+      <span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;">v6.3</span>
+    </div>
+    <ul style="list-style:none;padding:0;margin:0 0 10px 0;line-height:1.7;">
+      <li>🧠 <b>Agent Manager</b> — Ready</li>
+      <li>📊 <b>Sub 1: U-Cube / NL1-NL2</b> — Standby</li>
+      <li>🔍 <b>Sub 2: MRM / AI Inspect</b> — Standby</li>
+      <li>⚡ <b>Sub 3: SCS Queue (HITL)</b> — Standby</li>
+    </ul>
+    <div style="display:flex;gap:6px;">
+      <button onclick="alert('คิว AgentQueue (GAS v4.2): พร้อมเชื่อมต่อแท็บ AgentQueue เมื่อกรอก GAS_WEBAPP_URL ในหน้า Settings');"
+        style="flex:1;background:#6b21a8;color:#fff;border:none;border-radius:8px;padding:6px 8px;font-size:11px;font-weight:600;cursor:pointer;">
+        สั่งงาน / ดูคิว AgentQueue
+      </button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
