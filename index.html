@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PEA Meter Data 70 App v5.0 — กฟจ.เชียงใหม่ (A011)</title>
+  <title>PEA Meter Data 70 App v5.5 — กฟจ.เชียงใหม่ (A011)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -59,7 +59,7 @@
       </div>
       <div class="min-w-0">
         <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">PEA Meter 70</div>
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v5.0</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v5.5</div>
       </div>
     </div>
     <div class="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -103,7 +103,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 id="headerTitle" class="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.3</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.5</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
@@ -316,7 +316,8 @@
         activeTab: 'home',
         darkMode: false,
         lastSync: '19/12/2569 06:00 น.',
-        ucubeLastUpdate: '19/12/2569 05:55 น. (ตรงตาม ucube.pea.co.th)',
+        ucubeLastUpdate: '21/12/2026 เวลา 06.00 น. (ตรงตาม ucube.pea.co.th)',
+        ucubeSnapshot: { asOfDate: '21/12/2026', asOfTime: '06.00 น.', nl1Wait7d: 148, nl1Over7d: 0 },
         defaultSigner: SIGNERS[0],
         allSearch: '',
         allStatusFilter: 'ALL',
@@ -1403,6 +1404,8 @@
         const failed = results.filter(r => !r.ok);
         state.ucubeSubTab = lastMode;
         state.ucubeLastUpdate = new Date().toLocaleString('th-TH') + ' (นำเข้าจากไฟล์ Ucube)';
+        if (!state.ucubeSnapshot) state.ucubeSnapshot = { asOfDate: '21/12/2026', asOfTime: '06.00 น.', nl1Wait7d: 148, nl1Over7d: 0 };
+        if (lastMode === 'NL1' && (totalAdded || totalUpdated)) state.ucubeSnapshot.imported = true;
         saveState();
         render();
         if (totalAdded || totalUpdated) {
@@ -1540,6 +1543,20 @@
         return { cd, lbl, m1, m2 };
       });
       const donePct = s.all.length ? Math.round((s.closed.length / s.all.length) * 100) : 0;
+      const ucubeSnap = state.ucubeSnapshot || { asOfDate: '21/12/2026', asOfTime: '06.00 น.', nl1Wait7d: 148, nl1Over7d: 0, imported: false };
+      const hasImportedNl1 = Boolean(ucubeSnap.imported) && s.nl1.some(c => String(c.dataSource || '') === 'Ucube NL1');
+      const liveNl1Wait7d = s.nl1.filter(c => String(c.dataSource || '') === 'Ucube NL1' && c.scsStatus !== 'CLOSED' && Number(c.daysPending || 0) <= 7).length;
+      const liveNl1Over7d = s.nl1.filter(c => String(c.dataSource || '') === 'Ucube NL1' && c.scsStatus !== 'CLOSED' && Number(c.daysPending || 0) > 7).length;
+      const nl1Wait7dVal = hasImportedNl1 ? liveNl1Wait7d : Number(ucubeSnap.nl1Wait7d ?? 148);
+      const nl1Over7dVal = hasImportedNl1 ? liveNl1Over7d : Number(ucubeSnap.nl1Over7d ?? 0);
+      const nl1SourceLabel = hasImportedNl1 ? 'ข้อมูลนำเข้าจากไฟล์ U-Cube NL1' : 'ข้อมูลล่าสุดจาก ucube.pea.co.th';
+      const nl2Over1mPool = allOpen.filter(c => {
+        const src = String(c.dataSource || '');
+        return src.includes('NL2') || src.includes('ชำรุด') || Number(c.monthsAbnormal || 1) >= 2;
+      });
+      const nl2Count06 = nl2Over1mPool.filter(c => String(c.abnormalCode) === '06' && Number(c.monthsAbnormal || 1) >= 2).length;
+      const nl2Count10 = nl2Over1mPool.filter(c => String(c.abnormalCode) === '10' && Number(c.monthsAbnormal || 1) >= 2).length;
+      const nl2Count09 = nl2Over1mPool.filter(c => String(c.abnormalCode) === '09' && Number(c.monthsAbnormal || 1) >= 2).length;
 
       return `
         <section class="pea-hero rounded-3xl p-4 text-white shadow-sm space-y-3">
@@ -1561,6 +1578,73 @@
             </div>
             <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">
               <div class="h-full bg-emerald-400 rounded-full transition-all" style="width:${donePct}%"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-sky-200 dark:border-sky-800/60 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200 text-[10px] font-extrabold">U-CUBE</span>
+                ข้อมูลติดตาม U-Cube (กฟจ.เชียงใหม่ • A01101)
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">ณ ${esc(ucubeSnap.asOfDate)} เวลา ${esc(ucubeSnap.asOfTime)} • ${esc(nl1SourceLabel)}</p>
+            </div>
+            <button type="button" onclick="jumpToOpenFeeder('ALL','nl1')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold shrink-0">เปิดดู / นำเข้าไฟล์ →</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="jumpToOpenFeeder('ALL','nl1')" class="rounded-2xl p-3.5 bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 text-left active:scale-95 transition">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-extrabold">NL1</span>
+                <span class="text-[10px] font-bold text-sky-700 dark:text-sky-300">ไม่เกิน 7 วัน</span>
+              </div>
+              <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-snug">ใบสั่งตรวจสอบ (รอผล)</div>
+              <div class="text-[10px] text-slate-500 mt-1">ณ ${esc(ucubeSnap.asOfDate)} • เวลา ${esc(ucubeSnap.asOfTime)}</div>
+              <div class="text-3xl font-extrabold text-rose-600 dark:text-rose-400 mt-1.5 leading-none">${nl1Wait7dVal}</div>
+            </button>
+
+            <button type="button" onclick="jumpToOpenFeeder('ALL','nl1')" class="rounded-2xl p-3.5 bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/60 text-left active:scale-95 transition">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold">NL1</span>
+                <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">คงค้างเกิน 7 วัน</span>
+              </div>
+              <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-snug">ใบสั่งตรวจสอบ (รอผล)</div>
+              <div class="text-[10px] text-slate-500 mt-1">ณ ${esc(ucubeSnap.asOfDate)} • เวลา ${esc(ucubeSnap.asOfTime)}</div>
+              <div class="text-3xl font-extrabold ${nl1Over7dVal > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'} mt-1.5 leading-none">${nl1Over7dVal}</div>
+            </button>
+          </div>
+
+          <div class="space-y-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">NL2 • ติดต่อเกิน 1 เดือน</span>
+              <span class="text-[10px] text-slate-400">แตะการ์ดเพื่อกรองรายการ</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" onclick="jumpToOpenCode('06', true)" class="rounded-2xl p-3 bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between text-left active:scale-95 transition">
+                <div>
+                  <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">ชำรุด (06)</div>
+                  <div class="text-[10px] text-rose-700/80 dark:text-rose-300">ติดต่อเกิน 1 เดือน</div>
+                </div>
+                <span class="text-2xl font-extrabold text-rose-600 dark:text-rose-400">${nl2Count06}</span>
+              </button>
+
+              <button type="button" onclick="jumpToOpenCode('10', true)" class="rounded-2xl p-3 bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between text-left active:scale-95 transition">
+                <div>
+                  <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">รอ พบช. ฯ (10)</div>
+                  <div class="text-[10px] text-amber-800/80 dark:text-amber-300">ติดต่อเกิน 1 เดือน</div>
+                </div>
+                <span class="text-2xl font-extrabold text-amber-600 dark:text-amber-400">${nl2Count10}</span>
+              </button>
+
+              <button type="button" onclick="jumpToOpenCode('09', true)" class="rounded-2xl p-3 bg-purple-50/70 dark:bg-purple-950/25 border border-purple-200 dark:border-purple-800/60 flex items-center justify-between text-left active:scale-95 transition">
+                <div>
+                  <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">หามิเตอร์ไม่พบ (09)</div>
+                  <div class="text-[10px] text-purple-800/80 dark:text-purple-300">ติดต่อเกิน 1 เดือน</div>
+                </div>
+                <span class="text-2xl font-extrabold text-purple-700 dark:text-purple-300">${nl2Count09}</span>
+              </button>
             </div>
           </div>
         </section>
@@ -1747,7 +1831,7 @@
             <input type="search" value="${esc(state.ucubeSearch)}" oninput="setUcubeSearch(this.value)" placeholder="ค้นหา PEA / CA / ชื่อ / สาเหตุ..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
             ${sub === 'nl2' ? `
               <div class="flex flex-wrap gap-1.5">
-                ${['ALL', '06', '07', '09'].map(cd => `<button type="button" onclick="setUcubeNl2Code('${cd}')" class="px-3 py-1 rounded-lg text-[11px] font-bold ${state.ucubeNl2CodeFilter === cd ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${cd === 'ALL' ? 'ทุกรหัส' : 'รหัส ' + cd}</button>`).join('')}
+                ${['ALL', '06', '07', '09', '10'].map(cd => `<button type="button" onclick="setUcubeNl2Code('${cd}')" class="px-3 py-1 rounded-lg text-[11px] font-bold ${state.ucubeNl2CodeFilter === cd ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${cd === 'ALL' ? 'ทุกรหัส' : 'รหัส ' + cd}</button>`).join('')}
               </div>
             ` : ''}
           </section>
@@ -2374,7 +2458,7 @@
           <input type="search" value="${esc(state.ucubeSearch)}" oninput="setUcubeSearch(this.value)" placeholder="ค้นหา PEA / CA / ชื่อใน Ucube..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
           ${state.ucubeSubTab === 'NL2' ? `
             <div class="flex gap-1.5">
-              ${['ALL', '06', '07', '09'].map(cd => `<button type="button" onclick="setUcubeNl2Code('${cd}')" class="px-3 py-1 rounded-lg text-[11px] font-bold ${state.ucubeNl2CodeFilter === cd ? 'bg-pea-700 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${cd === 'ALL' ? 'ทุกรหัส' : 'รหัส ' + cd}</button>`).join('')}
+              ${['ALL', '06', '07', '09', '10'].map(cd => `<button type="button" onclick="setUcubeNl2Code('${cd}')" class="px-3 py-1 rounded-lg text-[11px] font-bold ${state.ucubeNl2CodeFilter === cd ? 'bg-pea-700 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${cd === 'ALL' ? 'ทุกรหัส' : 'รหัส ' + cd}</button>`).join('')}
             </div>
           ` : ''}
         </section>
