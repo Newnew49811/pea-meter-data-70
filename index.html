@@ -103,7 +103,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 id="headerTitle" class="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.3</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
@@ -1210,11 +1210,15 @@
       const r = await callGasApi('sync_all', {});
       if (r.ok && r.data && Array.isArray(r.data.cases)) {
         if (r.data.cases.length > 0) {
-          state.cases = r.data.cases.map(c => {
+          const prevUcube = (state.cases || []).filter(c => String(c.dataSource || '').startsWith('Ucube') && c.scsStatus !== 'CLOSED');
+          const synced = r.data.cases.map(c => {
             c.peaNo = String(c.peaNo || '').replace(/^00+/, '');
             c.aiResult = runAiSkillAnalysis(c);
             return c;
           });
+          const syncedPeas = new Set(synced.map(c => c.peaNo));
+          const keptUcube = prevUcube.filter(u => !syncedPeas.has(String(u.peaNo || '').replace(/^00+/, '')));
+          state.cases = synced.concat(keptUcube);
         }
         state.lastSync = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
         saveState();
@@ -2398,6 +2402,18 @@
       `;
     }
 
+    function selectPinOnMap(peaNo) {
+      state.pinsMapSelectedPea = peaNo;
+      render();
+      const mapEl = document.getElementById('pinsGoogleMapCard');
+      if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function setPinsMapType(mapType) {
+      state.pinsMapType = mapType === 'k' ? 'k' : 'm';
+      render();
+    }
+
     function renderPinsTab() {
       const feeders = getAllFeeders();
       const s = getStats();
@@ -2408,12 +2424,25 @@
         return [c.peaNo, c.ca, c.customerName, c.address].join(' ').toLowerCase().includes(q);
       });
 
+      const selectedPin = list.find(c => c.peaNo === state.pinsMapSelectedPea) || list[0] || null;
+      const mapLat = Number(selectedPin && selectedPin.lat ? selectedPin.lat : 18.7961);
+      const mapLng = Number(selectedPin && selectedPin.lng ? selectedPin.lng : 98.9792);
+      const mapType = state.pinsMapType === 'k' ? 'k' : 'm';
+      const mapZoom = selectedPin ? 17 : 13;
+      const embedUrl = `https://maps.google.com/maps?q=${mapLat.toFixed(6)},${mapLng.toFixed(6)}&z=${mapZoom}&t=${mapType}&hl=th&output=embed`;
+      const multiRoutePins = list.slice(0, 10);
+      const multiRouteUrl = multiRoutePins.length >= 2
+        ? 'https://www.google.com/maps/dir/' + multiRoutePins.map(c => `${Number(c.lat || 18.7961).toFixed(6)},${Number(c.lng || 98.9792).toFixed(6)}`).join('/')
+        : '';
+
       return `
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-extrabold">เลือกหัวสายลงพื้นที่ (เลือกได้หลายหัวสาย)</span>
-            <a href="${esc(state.settings.appSheetUrl || 'https://docs.google.com/spreadsheets/d/17ZPOJ_BkbQ6tr5D2ihx-wMbweNQ7IIoDGkpK29ahRmM/edit')}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl bg-sky-600 text-white text-[11px] font-extrabold">📱 AppSheet ↗</a>
-            ${state.pinsFeederFilters.length ? `<button type="button" onclick="clearPinFeeders()" class="text-[11px] font-bold text-rose-600">ล้างตัวกรอง</button>` : ''}
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="${esc(state.settings.appSheetUrl || 'https://docs.google.com/spreadsheets/d/17ZPOJ_BkbQ6tr5D2ihx-wMbweNQ7IIoDGkpK29ahRmM/edit')}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl bg-sky-600 text-white text-[11px] font-extrabold">📱 AppSheet ↗</a>
+              ${state.pinsFeederFilters.length ? `<button type="button" onclick="clearPinFeeders()" class="text-[11px] font-bold text-rose-600">ล้างตัวกรอง</button>` : ''}
+            </div>
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${feeders.map(f => {
@@ -2424,18 +2453,75 @@
           <input type="search" value="${esc(state.pinsSearch)}" oninput="setPinsSearch(this.value)" placeholder="ค้นหาหมุด PEA / ชื่อ / ที่อยู่..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
         </section>
 
+        <section id="pinsGoogleMapCard" class="bg-white dark:bg-slate-900 rounded-3xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold">🗺️ แผนที่พิกัด Google Maps</span>
+              <span class="px-2 py-0.5 rounded-full bg-pea-100 dark:bg-pea-900/40 text-pea-700 dark:text-pea-200 text-[10px] font-extrabold">${list.length} หมุด</span>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[11px] font-bold">
+              <button type="button" onclick="setPinsMapType('m')" class="px-2.5 py-1 rounded-lg ${mapType === 'm' ? 'bg-white dark:bg-slate-700 text-pea-700 dark:text-white shadow-sm' : 'text-slate-500'}">แผนที่</button>
+              <button type="button" onclick="setPinsMapType('k')" class="px-2.5 py-1 rounded-lg ${mapType === 'k' ? 'bg-white dark:bg-slate-700 text-pea-700 dark:text-white shadow-sm' : 'text-slate-500'}">ดาวเทียม</button>
+            </div>
+          </div>
+
+          ${selectedPin ? `
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-pea-50/70 dark:bg-pea-950/30 border border-pea-200/70 dark:border-pea-800/60 text-[11px]">
+              <div class="min-w-0">
+                <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold mr-1">${esc(selectedPin.feeder)}</span>
+                <strong class="text-slate-800 dark:text-slate-100">${esc(selectedPin.customerName)}</strong>
+                <span class="text-slate-500 ml-1 font-mono">PEA: ${esc(selectedPin.peaNo)}</span>
+              </div>
+              <span class="font-mono text-pea-700 dark:text-pea-200 font-bold shrink-0">${mapLat.toFixed(5)}, ${mapLng.toFixed(5)}</span>
+            </div>
+          ` : `
+            <div class="px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-[11px] text-slate-500">แสดงภาพรวมพื้นที่ กฟจ.เชียงใหม่ (ยังไม่มีหมุดที่ตรงกับตัวกรอง)</div>
+          `}
+
+          ${list.length > 1 ? `
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              ${list.map((c, idx) => {
+                const isSel = selectedPin && c.peaNo === selectedPin.peaNo;
+                return `<button type="button" onclick="selectPinOnMap('${esc(c.peaNo)}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 border ${isSel ? 'bg-pea-700 text-white border-pea-700' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">📍 ${idx + 1}. ${esc(c.peaNo)}</button>`;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          <div class="relative w-full h-[290px] sm:h-[360px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+            <iframe
+              title="Google Maps พิกัดหมุดเทพๆ"
+              src="${embedUrl}"
+              class="w-full h-full border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen>
+            </iframe>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <a href="https://www.google.com/maps/search/?api=1&query=${mapLat.toFixed(6)},${mapLng.toFixed(6)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold">เปิดพิกัดนี้ใน Google Maps ↗</a>
+            ${multiRouteUrl ? `<a href="${multiRouteUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">🧭 เส้นทางรวม (${multiRoutePins.length} หมุด) ↗</a>` : ''}
+          </div>
+        </section>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          ${list.length ? list.map(c => `
-            <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          ${list.length ? list.map(c => {
+            const isSel = selectedPin && c.peaNo === selectedPin.peaNo;
+            return `
+            <article class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border ${isSel ? 'border-pea-600 ring-2 ring-pea-500/20' : 'border-slate-200 dark:border-slate-800'} space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">${esc(c.feeder)}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">${esc(c.feeder)}</span>
+                    ${isSel ? `<span class="px-2 py-0.5 rounded-md bg-pea-100 text-pea-700 dark:bg-pea-900/40 dark:text-pea-200 text-[10px] font-extrabold">กำลังแสดงบนแผนที่</span>` : ''}
+                  </div>
                   <h3 class="text-sm font-extrabold mt-1">${esc(c.customerName)}</h3>
                   <div class="text-[11px] text-slate-500">PEA: <strong class="font-mono text-pea-700 dark:text-pea-200">${esc(c.peaNo)}</strong> • CA: <strong class="font-mono">${esc(c.ca)}</strong></div>
                   <p class="text-[11px] text-slate-400 mt-0.5">${esc(c.address)}</p>
                 </div>
                 <div class="flex flex-col gap-1.5 shrink-0 items-end">
-                  <a href="https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold">นำทาง ↗</a>
+                  <button type="button" onclick="selectPinOnMap('${esc(c.peaNo)}')" class="px-3 py-1.5 rounded-xl ${isSel ? 'bg-pea-700 text-white' : 'bg-pea-50 dark:bg-pea-950/40 text-pea-700 dark:text-pea-200 border border-pea-300 dark:border-pea-700'} text-[11px] font-extrabold">📍 ดูบนแผนที่</button>
+                  <a href="https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold">นำทาง ↗</a>
                   <button type="button" onclick="openGisLoad('${esc(c.peaNo)}', '${esc(c.ca)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[11px] font-bold">🗺️ GIS LOAD</button>
                 </div>
               </div>
@@ -2444,7 +2530,8 @@
                 <button type="button" onclick="state.closeSubTab='pins_close';switchTab('close')" class="font-extrabold text-pea-700 dark:text-pea-200">ไปบันทึกผลที่แท็บปิดงาน →</button>
               </div>
             </article>
-          `).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ยังไม่มีรายการปักหมุดหน้างาน</div>`}
+          `;
+          }).join('') : `<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">ยังไม่มีรายการปักหมุดหน้างาน</div>`}
         </div>
       `;
     }
