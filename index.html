@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PEA Meter Data 70 App v5.5 — กฟจ.เชียงใหม่ (A011)</title>
+  <title>PEA Meter Data 70 App v5.6 — กฟจ.เชียงใหม่ (A011)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -59,7 +59,7 @@
       </div>
       <div class="min-w-0">
         <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">PEA Meter 70</div>
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v5.5</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v5.6</div>
       </div>
     </div>
     <div class="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -103,7 +103,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 id="headerTitle" class="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.5</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.6</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
@@ -318,6 +318,7 @@
         lastSync: '19/12/2569 06:00 น.',
         ucubeLastUpdate: '21/12/2026 เวลา 06.00 น. (ตรงตาม ucube.pea.co.th)',
         ucubeSnapshot: { asOfDate: '21/12/2026', asOfTime: '06.00 น.', nl1Wait7d: 148, nl1Over7d: 0 },
+        mrmSnapshot: { billPeriod: '12/2026', asOfDate: '21/12/2569', rsg: 'A01101', officeName: 'กฟจ.เชียงใหม่', m1: { '06': 32, '07': 23, '09': 47, '10': 34 } },
         defaultSigner: SIGNERS[0],
         allSearch: '',
         allStatusFilter: 'ALL',
@@ -1557,6 +1558,8 @@
       const nl2Count06 = nl2Over1mPool.filter(c => String(c.abnormalCode) === '06' && Number(c.monthsAbnormal || 1) >= 2).length;
       const nl2Count10 = nl2Over1mPool.filter(c => String(c.abnormalCode) === '10' && Number(c.monthsAbnormal || 1) >= 2).length;
       const nl2Count09 = nl2Over1mPool.filter(c => String(c.abnormalCode) === '09' && Number(c.monthsAbnormal || 1) >= 2).length;
+      const mrmSnap = state.mrmSnapshot || { billPeriod: '12/2026', asOfDate: '21/12/2569', rsg: 'A01101', officeName: 'กฟจ.เชียงใหม่', m1: { '06': 32, '07': 23, '09': 47, '10': 34 } };
+      const mrmUrl = (code, months = 1) => `https://mrm.pea.co.th/Im01_NoteRead.aspx?rsg=${encodeURIComponent(mrmSnap.rsg)}&OfficeName=${encodeURIComponent(mrmSnap.officeName)}&billPeriod=${encodeURIComponent(mrmSnap.billPeriod)}&noNoteRead=${months}&noteRead=${code}`;
 
       return `
         <section class="pea-hero rounded-3xl p-4 text-white shadow-sm space-y-3">
@@ -1646,6 +1649,45 @@
                 <span class="text-2xl font-extrabold text-purple-700 dark:text-purple-300">${nl2Count09}</span>
               </button>
             </div>
+          </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-purple-200 dark:border-purple-800/60 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-lg bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 text-[10px] font-extrabold">MRM IM01</span>
+                สรุปจดหน่วยผิดปกติ (บิล ${esc(mrmSnap.billPeriod)} • 1 เดือน)
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">ณ ${esc(mrmSnap.asOfDate)} • ข้อมูลจาก mrm.pea.co.th/Im01 (${esc(mrmSnap.officeName)})</p>
+            </div>
+            <a href="https://mrm.pea.co.th/Im01" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-pea-700 hover:bg-pea-800 text-white text-[11px] font-extrabold shrink-0">เปิด MRM IM01 ↗</a>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <a href="${mrmUrl('06', 1)}" target="_blank" rel="noopener noreferrer" class="rounded-2xl p-3 bg-rose-50/80 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-800/60 text-left hover:shadow-sm transition">
+              <div class="text-[11px] font-extrabold text-rose-800 dark:text-rose-200">มิเตอร์ชำรุด (06)</div>
+              <div class="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-1 leading-none">${Number(mrmSnap.m1['06'] || 0)}</div>
+              <div class="text-[10px] text-slate-500 mt-1">เปิดดูใน MRM ↗</div>
+            </a>
+
+            <a href="${mrmUrl('07', 1)}" target="_blank" rel="noopener noreferrer" class="rounded-2xl p-3 bg-sky-50/80 dark:bg-sky-950/25 border border-sky-200 dark:border-sky-800/60 text-left hover:shadow-sm transition">
+              <div class="text-[11px] font-extrabold text-sky-800 dark:text-sky-200">PEA ไม่ตรง (07)</div>
+              <div class="text-2xl font-extrabold text-sky-600 dark:text-sky-400 mt-1 leading-none">${Number(mrmSnap.m1['07'] || 0)}</div>
+              <div class="text-[10px] text-slate-500 mt-1">เปิดดูใน MRM ↗</div>
+            </a>
+
+            <a href="${mrmUrl('09', 1)}" target="_blank" rel="noopener noreferrer" class="rounded-2xl p-3 bg-purple-50/80 dark:bg-purple-950/25 border border-purple-200 dark:border-purple-800/60 text-left hover:shadow-sm transition">
+              <div class="text-[11px] font-extrabold text-purple-800 dark:text-purple-200">หามิเตอร์ไม่พบ (09)</div>
+              <div class="text-2xl font-extrabold text-purple-700 dark:text-purple-300 mt-1 leading-none">${Number(mrmSnap.m1['09'] || 0)}</div>
+              <div class="text-[10px] text-slate-500 mt-1">เปิดดูใน MRM ↗</div>
+            </a>
+
+            <a href="${mrmUrl('10', 1)}" target="_blank" rel="noopener noreferrer" class="rounded-2xl p-3 bg-amber-50/80 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 text-left hover:shadow-sm transition">
+              <div class="text-[11px] font-extrabold text-amber-800 dark:text-amber-200">รอ พบช. ฯ (10)</div>
+              <div class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1 leading-none">${Number(mrmSnap.m1['10'] || 0)}</div>
+              <div class="text-[10px] text-slate-500 mt-1">เปิดดูใน MRM ↗</div>
+            </a>
           </div>
         </section>
 
