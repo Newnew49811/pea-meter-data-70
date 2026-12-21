@@ -1,33 +1,5 @@
-# Secrets & Environment
-.env
-*.env
-!.env.example
-
-# Persistent Browser Sessions (ห้าม commit Session/Cookie เด็ดขาด)
-browser_session/
-**/browser_session/
-
-# Python Virtual Environment & Cache
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-
-# Runtime Data, Excel Outputs & Logs
-/data/
-python_bot/data/
-output/
-logs/
-*.xlsx
-*.csv
-*.log
-
-# Node / Web Agent Build
-node_modules/
-**/node_modules/
-web_agent/dist/
-
-# OS Files
-.DS_Store
-Thumbs.db
-
+﻿*.bak
+*.bak_*
+*.zip
+.clasp.json
+.clasprc.json

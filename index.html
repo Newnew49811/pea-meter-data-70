@@ -1099,7 +1099,7 @@
     style="background:#6b21a8;color:#fff;border:none;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">
     🤖 Agents v6.3
   </button>
-  <div id="agent-v63-panel" style="display:none;margin-top:8px;width:270px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:12px;box-shadow:0 10px 25px rgba(0,0,0,.2);font-size:12px;">
+  <div id="agent-v63-panel" style="display:none;position:absolute;bottom:40px;right:0;width:270px;z-index:9999;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:12px;box-shadow:0 10px 25px rgba(0,0,0,.2);font-size:12px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom: 72px;">
       <strong style="color:#6b21a8;">1 Manager + 3 Sub-Agents</strong>
       <span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;">v6.3</span>
@@ -1887,8 +1887,7 @@
 
         <div class="grid grid-cols-4 gap-1.5">
           <button type="button" onclick="setOpenSubTab('pbc')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'pbc' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ข้อร้องเรียน (${pbcList.length})</button>
-          <button type="button" onclick="setOpenSubTab('nl2')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'nl2' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL2 (${nl2List.length})</button>
-          <button type="button" onclick="setOpenSubTab('nl1')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'nl1' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL1 ≤7 วัน (${s.nl1.length})</button>
+          <button type="button" onclick="setOpenSubTab('nl1')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'nl1' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL1 / NL2 (${s.nl1.length})</button>
           <button type="button" onclick="setOpenSubTab('scs1')" class="py-2.5 px-1 rounded-2xl text-[10.5px] font-extrabold ${sub === 'scs1' ? 'bg-pea-700 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">ช่อง 1 (${s.all.length})</button>
         </div>
 
@@ -2681,7 +2680,7 @@
       return `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="grid grid-cols-2 gap-2 flex-1 min-w-[240px]">
-            <button type="button" onclick="setUcubeSubTab('NL1')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL1' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL1 คงค้าง ≤7 วัน (${s.nl1.length})</button>
+            <button type="button" onclick="setUcubeSubTab('NL1')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL1' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL1 / NL2 (${s.nl1.length})</button>
             <button type="button" onclick="setUcubeSubTab('NL2')" class="py-2.5 rounded-2xl text-xs font-extrabold ${state.ucubeSubTab === 'NL2' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">NL2 06/07/09 >1 ด. (${s.nl2.length})</button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -4096,7 +4095,7 @@
     style="background:#6b21a8;color:#fff;border:none;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">
     🤖 Agents v6.3
   </button>
-  <div id="agent-v63-panel" style="display:none;margin-top:8px;width:270px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:12px;box-shadow:0 10px 25px rgba(0,0,0,.2);font-size:12px;">
+  <div id="agent-v63-panel" style="display:none;position:absolute;bottom:40px;right:0;width:270px;z-index:9999;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:12px;box-shadow:0 10px 25px rgba(0,0,0,.2);font-size:12px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom: 72px;">
       <strong style="color:#6b21a8;">1 Manager + 3 Sub-Agents</strong>
       <span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;">v6.3</span>
@@ -4110,6 +4109,6 @@
     <div style="display:flex;gap:6px;margin-bottom:6px;"><button onclick="aqLoadQueue()" style="flex:1;background:#6b21a8;color:#fff;border:none;border-radius:8px;padding:6px 8px;font-size:11px;font-weight:600;cursor:pointer;">View Queue</button><button onclick="aqSendPing()" style="flex:1;background:#0f766e;color:#fff;border:none;border-radius:8px;padding:6px 8px;font-size:11px;font-weight:600;cursor:pointer;">Send Ping</button></div><div id="aq-status-box" style="font-size:11px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px;max-height:110px;overflow:auto;">Ready (GAS v4.2)</div>
   </div>
 </div>
-<script>function aqGetUrl(){try{return(state&&state.settings&&state.settings.gasWebAppUrl)||"";}catch(e){return"";}}function aqGetToken(){try{let k=(state&&state.settings&&(state.settings.syncApiToken||state.settings.apiToken))||localStorage.getItem("aq_sync_token")||"";if(!k){k=prompt("Enter SYNC_API_TOKEN:")||"";if(k)localStorage.setItem("aq_sync_token",k.trim());}return k.trim();}catch(e){return"";}}async function aqLoadQueue(){const b=document.getElementById("aq-status-box");const u=aqGetUrl();if(!u){b.textContent="Missing GAS_WEBAPP_URL";return;}b.textContent="Loading...";try{const r=await fetch(u+"?action=queue_list");const j=await r.json();if(!j.ok){b.textContent="Error: "+(j.error||"unknown");return;}if(j.service){b.textContent="Backend is still "+j.service+" (Deploy v4.2 first)";return;}const items=j.items||[];b.innerHTML=items.length?items.slice(0,5).map(x=>"<div><b>"+x.status+"</b> "+x.taskId+" ("+x.command+")</div>").join(""):"Queue empty (v4.2 OK)";}catch(e){b.textContent="Fetch error: "+e.message;}}async function aqSendPing(){const b=document.getElementById("aq-status-box");const u=aqGetUrl();const k=aqGetToken();if(!u||!k){b.textContent="Missing URL or Token";return;}b.textContent="Sending ping...";try{const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"queue_enqueue",token:k,apiToken:k,source:"mobile-v6.3",agent:"manager",command:"ping"})});const j=await r.json();b.textContent=j.ok?("Queued: "+j.taskId+" ["+j.status+"]"):("Error: "+(j.error||"failed"));}catch(e){b.textContent="Post error: "+e.message;}}</script>
+<script src="agent-queue.js?v=633"></script>
 </body>
 </html>
