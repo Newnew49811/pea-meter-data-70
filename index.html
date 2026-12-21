@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PEA Meter Data 70 App v5.6 — กฟจ.เชียงใหม่ (A011)</title>
+  <title>PEA Meter Data 70 App v5.7 — กฟจ.เชียงใหม่ (A011)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -59,7 +59,7 @@
       </div>
       <div class="min-w-0">
         <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">PEA Meter 70</div>
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v5.6</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">กฟจ.เชียงใหม่ (A011) • v5.7</div>
       </div>
     </div>
     <div class="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -103,7 +103,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 id="headerTitle" class="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate">เมนูหลัก</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.6</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-pea-100 text-pea-800 dark:bg-pea-900/50 dark:text-pea-200 shrink-0">v5.7</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
@@ -319,6 +319,7 @@
         ucubeLastUpdate: '21/12/2026 เวลา 06.00 น. (ตรงตาม ucube.pea.co.th)',
         ucubeSnapshot: { asOfDate: '21/12/2026', asOfTime: '06.00 น.', nl1Wait7d: 148, nl1Over7d: 0 },
         mrmSnapshot: { billPeriod: '12/2026', asOfDate: '21/12/2569', rsg: 'A01101', officeName: 'กฟจ.เชียงใหม่', m1: { '06': 32, '07': 23, '09': 47, '10': 34 } },
+        scsSnapshot: { asOfDate: '21/12/2026', ch1: 208, ch2: 120, ch3: 54, ch4: 150 },
         defaultSigner: SIGNERS[0],
         allSearch: '',
         allStatusFilter: 'ALL',
@@ -1902,6 +1903,7 @@
 
     function renderAllTab() {
       const q = (state.allSearch || '').toLowerCase().trim();
+      const scsSnap = state.scsSnapshot || { asOfDate: '21/12/2026', ch1: 208, ch2: 120, ch3: 54, ch4: 150 };
       const list = (state.cases || []).filter(c => {
         if (state.allStatusFilter === 'OPEN' && c.scsStatus === 'CLOSED') return false;
         if (state.allStatusFilter === 'CLOSED' && c.scsStatus !== 'CLOSED') return false;
@@ -1910,11 +1912,46 @@
       });
 
       return `
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-amber-200 dark:border-amber-800/60 shadow-sm space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 text-[10px] font-extrabold">ESISx / SCS</span>
+                สถานะใบงานจริงจาก ช่อง 1–4
+              </h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">ณ ${esc(scsSnap.asOfDate)} • กฟจ.เชียงใหม่ (A01101) • นำเข้าไฟล์ WorklistCheckMeter_*.xls ได้ทันที</p>
+            </div>
+            <a href="http://intraservice.pea.co.th/SCSChk/Worklist" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold shrink-0">เปิด ESISx ช่อง 1 ↗</a>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="rounded-2xl p-2.5 bg-amber-50/80 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60">
+              <div class="text-[10px] font-bold text-amber-800 dark:text-amber-200">1. บันทึกใบงาน</div>
+              <div class="text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 leading-none">${Number(scsSnap.ch1 || 0)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">ใบงาน</div>
+            </div>
+            <div class="rounded-2xl p-2.5 bg-sky-50/80 dark:bg-sky-950/25 border border-sky-200 dark:border-sky-800/60">
+              <div class="text-[10px] font-bold text-sky-800 dark:text-sky-200">2. เปิดใบสั่งตรวจสอบ</div>
+              <div class="text-xl font-extrabold text-sky-600 dark:text-sky-400 mt-0.5 leading-none">${Number(scsSnap.ch2 || 0)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">ใบงาน</div>
+            </div>
+            <div class="rounded-2xl p-2.5 bg-emerald-50/80 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/60">
+              <div class="text-[10px] font-bold text-emerald-800 dark:text-emerald-200">3. ปิดใบงานตรวจสอบ</div>
+              <div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 leading-none">${Number(scsSnap.ch3 || 0)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">ใบงาน</div>
+            </div>
+            <div class="rounded-2xl p-2.5 bg-rose-50/80 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-800/60">
+              <div class="text-[10px] font-bold text-rose-800 dark:text-rose-200">4. มิเตอร์ชำรุด</div>
+              <div class="text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 leading-none">${Number(scsSnap.ch4 || 0)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">ใบงาน</div>
+            </div>
+          </div>
+        </section>
+
         <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="min-w-0">
-              <h2 class="text-sm font-extrabold">นำเข้าข้อมูล SCS ช่อง 1 (Excel)</h2>
-              <p class="text-[11px] text-slate-500">รองรับ .xlsx / .xls / .csv • คงเลข 0 นำหน้า CA และรหัส 6 หลัก</p>
+              <h2 class="text-sm font-extrabold">นำเข้าข้อมูล SCS ช่อง 1 (WorklistCheckMeter_*.xls)</h2>
+              <p class="text-[11px] text-slate-500">รองรับ .xls / .xlsx / .csv จากหน้า 1.บันทึกใบงาน • คงเลข 0 นำหน้า CA และรหัส 6 หลัก</p>
             </div>
             <div class="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:shrink-0">
               <button type="button" onclick="openSelfInspectionModal()" class="px-2 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition">
