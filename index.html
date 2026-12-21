@@ -1225,108 +1225,191 @@
       }
     }
 
-    function handleUcubeNl1ExcelUpload(inputEl) {
-      const file = inputEl.files && inputEl.files[0];
-      if (!file) return;
-      if (typeof XLSX === 'undefined') {
-        showToast('ไม่พบไลบรารี SheetJS (ตรวจสอบอินเทอร์เน็ต)');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
-          if (!rows.length) { showToast('ไม่พบข้อมูลในไฟล์ NL1'); return; }
-
-          const pick = (row, keys) => {
-            for (const k of Object.keys(row)) {
-              const lk = k.toLowerCase().trim();
-              if (keys.some(t => lk.includes(t))) return String(row[k] || '').trim();
+    function parseUcubeHtmlOrExcel(arrayBuffer, fileName) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const headText = new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 600)).toLowerCase();
+      const isHtmlXls = headText.includes('<table') || headText.includes('<html') || headText.includes('<!doctype') || headText.includes('<meta');
+      if (isHtmlXls) {
+        const fullHtml = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+        const doc = new DOMParser().parseFromString(fullHtml, 'text/html');
+        const tables = Array.from(doc.querySelectorAll('table'));
+        if (tables.length) {
+          let headers = [];
+          let dataTrs = [];
+          if (tables.length >= 2) {
+            headers = Array.from(tables[0].querySelectorAll('th,td')).map(el => el.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+            dataTrs = Array.from(tables[1].querySelectorAll('tr'));
+          } else {
+            const trs = Array.from(tables[0].querySelectorAll('tr'));
+            if (trs.length) {
+              headers = Array.from(trs[0].querySelectorAll('th,td')).map(el => el.textContent.replace(/\s+/g, ' ').trim());
+              dataTrs = trs.slice(1);
             }
-            return '';
-          };
+          }
+          const rows = [];
+          dataTrs.forEach(tr => {
+            const tds = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+            if (!tds.length) return;
+            const obj = {};
+            headers.forEach((h, i) => {
+              if (h) obj[h] = tds[i] !== undefined ? tds[i] : '';
+            });
+            rows.push(obj);
+          });
+          const titleText = (doc.body ? doc.body.textContent.slice(0, 400) : '') + ' ' + (fileName || '');
+          return { rows, headers, titleText };
+        }
+      }
+      if (typeof XLSX === 'undefined') {
+        throw new Error('ไม่พบไลบรารี SheetJS (ตรวจสอบอินเทอร์เน็ต)');
+      }
+      const wb = XLSX.read(bytes, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+      const headers = rows.length ? Object.keys(rows[0]) : [];
+      return { rows, headers, titleText: fileName || '' };
+    }
 
-          let added = 0, updated = 0, skippedClosed = 0;
-          rows.forEach((row, idx) => {
-            const rawPea = pick(row, ['pea', 'มิเตอร์', 'meter', 'serial', 'หมายเลขเครื่องวัด']);
-            const peaNo = rawPea.replace(/\.0$/, '').replace(/^00+/, '').trim();
-            if (!peaNo || !/^(?:MS)?\d{5,}$/i.test(peaNo)) return;
+    function handleUcubeNl1ExcelUpload(inputEl) {
+      const files = inputEl.files ? Array.from(inputEl.files) : [];
+      if (!files.length) return;
 
-            const existing = state.cases.find(c => String(c.peaNo || '').replace(/^00+/, '').trim() === peaNo);
-            if (existing && existing.scsStatus === 'CLOSED') {
-              skippedClosed++;
+      let totalAdded = 0, totalUpdated = 0, totalSkippedClosed = 0, lastMode = 'NL1', doneCount = 0;
+
+      const pick = (row, keys) => {
+        for (const k of Object.keys(row)) {
+          const lk = k.toLowerCase().trim();
+          if (keys.some(t => lk.includes(t))) return String(row[k] || '').trim();
+        }
+        return '';
+      };
+
+      const processFile = (file) => new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = parseUcubeHtmlOrExcel(ev.target.result, file.name);
+            const rows = parsed.rows || [];
+            if (!rows.length) {
+              resolve({ ok: false, err: 'ไม่พบข้อมูลในไฟล์ ' + file.name });
               return;
             }
+            const headerJoined = (parsed.headers || []).join(' ').toLowerCase();
+            const titleJoined = String(parsed.titleText || '').toLowerCase();
+            const isNl2 = headerJoined.includes('ผิดปกติเดือน') || headerJoined.includes('การตรวจสอบเดือน') || titleJoined.includes('noteread') || titleJoined.includes('nl2') || titleJoined.includes('มากกว่า 1 เดือน');
+            if (isNl2) lastMode = 'NL2';
 
-            const ca = pick(row, ['ca', 'หมายเลขผู้ใช้ไฟ', 'contract', 'บัญชีแสดงสัญญา']) || '-';
-            const sixDigitCode = pick(row, ['6 หลัก', 'six', 'รหัส6', 'mru', 'สายจด', 'สายการจดหน่วย']) || '-';
-            const customerName = pick(row, ['ชื่อ', 'name', 'ผู้ใช้ไฟ']) || ('มิเตอร์ PEA ' + peaNo);
-            const address = pick(row, ['ที่อยู่', 'address', 'สถานที่']) || 'กฟจ.เชียงใหม่ (A011)';
-            const rawFeeder = pick(row, ['หัวสาย', 'feeder', 'สาย']) || 'ACHM00';
-            const feeder = typeof normalizeFeeder === 'function' ? normalizeFeeder(rawFeeder) : rawFeeder;
-            const meterModel = pick(row, ['ขนาด', 'รุ่น', 'model', 'amp']) || '15(45)A';
-            const workOrder = pick(row, ['ใบงาน', 'ใบสั่งงาน', 'order', 'workorder', 'เลขที่คำร้อง', 'nl1']) || ('NL1-' + (idx + 1));
-            const causeDetail = pick(row, ['สาเหตุ', 'อาการ', 'ปัญหา', 'หมายเหตุ', 'รายละเอียด', 'งาน', 'cause', 'remark']) || 'รายงาน NL1 จาก Ucube';
-            const abCodeMatch = (pick(row, ['รหัส', 'code', 'abnormal']) + ' ' + causeDetail).match(/\b(06|07|09)\b/);
-            const abnormalCode = abCodeMatch ? abCodeMatch[1] : '06';
-            const daysVal = parseInt(pick(row, ['วัน', 'days', 'ค้าง', 'sla']), 10);
-            const daysPending = isNaN(daysVal) ? 1 : Math.max(0, Math.min(7, daysVal));
+            rows.forEach((row, idx) => {
+              const rawPea = pick(row, ['peano', 'pea', 'มิเตอร์', 'meter', 'serial', 'หมายเลขเครื่องวัด']);
+              const peaNo = rawPea.replace(/\.0$/, '').replace(/^00+/, '').trim();
+              if (!peaNo || !/^(?:MS)?\d{5,}$/i.test(peaNo)) return;
 
-            if (existing) {
-              existing.dataSource = 'Ucube NL1';
-              existing.daysPending = daysPending;
-              if (ca !== '-' && (!existing.ca || existing.ca === '-')) existing.ca = ca;
-              if (sixDigitCode !== '-' && (!existing.sixDigitCode || existing.sixDigitCode === '-')) existing.sixDigitCode = sixDigitCode;
-              if (causeDetail && (!existing.causeDetail || existing.causeDetail === '-')) existing.causeDetail = causeDetail;
-              updated++;
-            } else {
-              state.cases.unshift({
-                id: 'NL1_' + Date.now() + '_' + idx,
-                peaNo,
-                sixDigitCode,
-                ca,
-                customerName,
-                address,
-                feeder,
-                meterModel,
-                meterType: 'M010',
-                scsWorkOrder: workOrder,
-                scsStatus: 'OPEN',
-                scsTag: '',
-                scsCoding: 'NL1 ค้าง',
-                daysPending,
-                abnormalCode,
-                monthsAbnormal: 1,
-                problemCategory: 'รายงาน NL1 (Ucube)',
-                dataSource: 'Ucube NL1',
-                usage: [0, 0, 0, 0],
-                currentReading: '0',
-                causeDetail,
-                photoUrl: '',
-                photoFileId: '',
-                lat: 18.7961,
-                lng: 98.9792,
-                decision: 'PENDING',
-                pdfGenerated: false,
-                pinNote: ''
-              });
-              added++;
-            }
-          });
+              const existing = state.cases.find(c => String(c.peaNo || '').replace(/^00+/, '').trim() === peaNo);
+              if (existing && existing.scsStatus === 'CLOSED') {
+                totalSkippedClosed++;
+                return;
+              }
 
-          state.ucubeSubTab = 'NL1';
-          saveState();
-          render();
-          showToast(`นำเข้า NL1 สำเร็จ: เพิ่มใหม่ ${added} | อัปเดต ${updated}` + (skippedClosed ? ` | ตัดปิดงานแล้ว ${skippedClosed}` : ''), 'success');
-        } catch (err) {
-          showToast('อ่านไฟล์ NL1 ไม่สำเร็จ: ' + err.message, 'error');
-        } finally {
-          inputEl.value = '';
+              const mru = pick(row, ['mru', 'สายจด', 'สายการจดหน่วย']);
+              const ca = pick(row, ['หมายเลข ca', 'ca', 'หมายเลขผู้ใช้ไฟ', 'contract', 'บัญชีแสดงสัญญา']) || '-';
+              const installation = pick(row, ['installation', 'การติดตั้ง']) || '';
+              const sixDigitCode = pick(row, ['6 หลัก', 'six', 'รหัส6']) || mru || '-';
+              const customerName = pick(row, ['ชื่อผู้ใช้ไฟฟ้า', 'ชื่อ', 'name', 'ผู้ใช้ไฟ']) || ('มิเตอร์ PEA ' + peaNo);
+              const address = pick(row, ['ที่อยู่', 'address', 'สถานที่']) || 'กฟจ.เชียงใหม่ (A011)';
+              const rawFeeder = mru ? mru.slice(0, 6).toUpperCase() : (pick(row, ['หัวสาย', 'feeder', 'สาย']) || 'ACHM00');
+              const feeder = typeof normalizeFeeder === 'function' ? normalizeFeeder(rawFeeder) : rawFeeder;
+              const meterModel = pick(row, ['meter_size', 'size', 'ขนาด', 'รุ่น', 'model', 'amp']) || '15(45)A';
+              const workOrder = pick(row, ['เลขที่ใบสั่ง', 'ใบงาน', 'ใบสั่งงาน', 'order', 'workorder', 'เลขที่คำร้อง', 'nl1']) || ((isNl2 ? 'NL2-' : 'NL1-') + (idx + 1));
+              const inspectStatus = pick(row, ['การตรวจสอบเดือน', 'status']);
+              const causeDetail = pick(row, ['รายละเอียด', 'สาเหตุ', 'อาการ', 'ปัญหา', 'หมายเหตุ', 'งาน', 'cause', 'remark']) || (isNl2 ? ('ผิดปกติติดต่อกัน >1 เดือน ' + inspectStatus).trim() : 'รายงาน NL1 จาก Ucube');
+
+              const abCodeMatch = (pick(row, ['รหัสผิดปกติ', 'รหัส', 'code', 'abnormal']) + ' ' + causeDetail + ' ' + file.name).match(/\b(06|07|09)\b/);
+              const abnormalCode = abCodeMatch ? abCodeMatch[1] : (causeDetail.includes('ไม่พบ') ? '09' : (causeDetail.includes('ไม่ตรง') ? '07' : '06'));
+
+              const daysRaw = pick(row, ['รอผล', 'วัน', 'days', 'ค้าง', 'sla']);
+              const daysVal = parseInt(daysRaw, 10);
+              const daysPending = isNaN(daysVal) ? (isNl2 ? 30 : 0) : Math.max(0, daysVal);
+
+              const monthsRaw = pick(row, ['ผิดปกติเดือน', 'เดือน', 'months']);
+              const monthsVal = parseInt(monthsRaw, 10);
+              const monthsAbnormal = isNl2 ? (isNaN(monthsVal) || monthsVal < 2 ? 2 : monthsVal) : (isNaN(monthsVal) ? 1 : Math.max(1, monthsVal));
+
+              const latVal = parseFloat(pick(row, ['latitude', 'lat']));
+              const lngVal = parseFloat(pick(row, ['longitude', 'lng', 'lon']));
+              const hasGeo = !isNaN(latVal) && !isNaN(lngVal) && latVal > 5 && lngVal > 90;
+
+              const dataSource = isNl2 ? 'Ucube NL2' : 'Ucube NL1';
+              const scsCoding = isNl2 ? (inspectStatus.includes('Wait') ? 'NL2 รอผล (Wait)' : (inspectStatus.includes('Finish') ? 'NL2 ปิดรอบเดิม (Finish)' : 'NL2 >1 เดือน')) : 'NL1 รอผล';
+
+              if (existing) {
+                existing.dataSource = dataSource;
+                existing.daysPending = daysPending;
+                if (isNl2) existing.monthsAbnormal = Math.max(Number(existing.monthsAbnormal || 1), monthsAbnormal);
+                if (ca !== '-' && (!existing.ca || existing.ca === '-')) existing.ca = ca;
+                if (installation && !existing.installation) existing.installation = installation;
+                if (sixDigitCode !== '-' && (!existing.sixDigitCode || existing.sixDigitCode === '-')) existing.sixDigitCode = sixDigitCode;
+                if (feeder && (!existing.feeder || existing.feeder === 'ACHM00')) existing.feeder = feeder;
+                if (causeDetail && (!existing.causeDetail || existing.causeDetail === '-')) existing.causeDetail = causeDetail;
+                if (hasGeo) { existing.lat = latVal; existing.lng = lngVal; }
+                totalUpdated++;
+              } else {
+                state.cases.unshift({
+                  id: (isNl2 ? 'NL2_' : 'NL1_') + Date.now() + '_' + idx,
+                  peaNo,
+                  sixDigitCode,
+                  ca,
+                  installation,
+                  customerName,
+                  address,
+                  feeder,
+                  meterModel: meterModel === '-' ? '15(45)A' : meterModel,
+                  meterType: 'M010',
+                  scsWorkOrder: workOrder,
+                  scsStatus: 'OPEN',
+                  scsTag: '',
+                  scsCoding,
+                  daysPending,
+                  abnormalCode,
+                  monthsAbnormal,
+                  problemCategory: isNl2 ? 'รายงาน NL2 (Ucube)' : 'รายงาน NL1 (Ucube)',
+                  dataSource,
+                  usage: [0, 0, 0, 0],
+                  currentReading: '0',
+                  causeDetail,
+                  photoUrl: '',
+                  photoFileId: '',
+                  lat: hasGeo ? latVal : 18.7961,
+                  lng: hasGeo ? lngVal : 98.9792,
+                  decision: 'PENDING',
+                  pdfGenerated: false,
+                  pinNote: ''
+                });
+                totalAdded++;
+              }
+            });
+            resolve({ ok: true });
+          } catch (err) {
+            resolve({ ok: false, err: err.message });
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      Promise.all(files.map(processFile)).then(results => {
+        const failed = results.filter(r => !r.ok);
+        state.ucubeSubTab = lastMode;
+        state.ucubeLastUpdate = new Date().toLocaleString('th-TH') + ' (นำเข้าจากไฟล์ Ucube)';
+        saveState();
+        render();
+        if (totalAdded || totalUpdated) {
+          showToast(`นำเข้า Ucube (${lastMode}) สำเร็จ: เพิ่มใหม่ ${totalAdded} | อัปเดต ${totalUpdated}` + (totalSkippedClosed ? ` | ตัดปิดงานแล้ว ${totalSkippedClosed}` : ''), 'success');
+        } else if (failed.length) {
+          showToast('อ่านไฟล์ Ucube ไม่สำเร็จ: ' + failed[0].err, 'error');
+        } else {
+          showToast('ไม่พบรายการเลข PEA มิเตอร์ที่ถูกต้องในไฟล์', 'error');
         }
-      };
-      reader.readAsArrayBuffer(file);
+        inputEl.value = '';
+      });
     }
 
     function handleScsExcelUpload(inputEl) {
@@ -1652,7 +1735,7 @@
             ` : `
               <label class="cursor-pointer px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1">
                 <span>📥 นำเข้า NL1/NL2</span>
-                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleUcubeNl1ExcelUpload(this)" />
+                <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleUcubeNl1ExcelUpload(this)" />
               </label>
             `}
           </div>
@@ -2276,8 +2359,8 @@
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
             <label class="cursor-pointer px-3 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1 active:scale-95 transition" title="นำเข้าไฟล์ Excel รายงาน NL1 จาก Ucube (.xlsx, .xls, .csv)">
-              <span>📥 นำเข้า NL1</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleUcubeNl1ExcelUpload(this)" />
+              <span>📥 นำเข้า NL1/NL2</span>
+              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleUcubeNl1ExcelUpload(this)" />
             </label>
             <button type="button" onclick="openAddPendingModal()" class="px-3 py-2.5 rounded-2xl bg-pea-700 hover:bg-pea-800 text-white text-xs font-extrabold active:scale-95 transition">+ เพิ่มงานคงค้าง</button>
             <button type="button" onclick="copyPendingFormLink()" class="px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold active:scale-95 transition" title="คัดลอกลิงก์ฟอร์มส่งให้ทีมงานกรอก">🔗 ลิงก์ฟอร์ม</button>
