@@ -65,7 +65,8 @@ def copy_to_clipboard_windows(text: str):
     """คัดลอกรายการ CA/PEA ลงคลิปบอร์ด Windows เพื่อให้วางในหน้าเปิดงาน SCS ได้ทันที"""
     try:
         import subprocess
-        subprocess.run(["clip"], input=text.encode("utf-16le"), check=False)
+        proc = subprocess.run(["clip"], input=text.encode("utf-16"), check=False)
+        return proc.returncode == 0
     except Exception:
         pass
 
@@ -117,7 +118,7 @@ def main():
         )
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(headless=False, channel="chrome")
         context = browser.new_context()
         page = context.new_page()
         page.goto(SCS_URL, wait_until="domcontentloaded")
