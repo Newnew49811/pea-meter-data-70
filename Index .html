@@ -1596,9 +1596,9 @@
     // Grounded Initial State (From U-Cube Screenshots 22/12/2026 & Chiang Mai Coords)
     // =========================================================================
     const APP_CONFIG = {
-      version: '8.6.6',
+      version: '8.6.9',
       updatedDate: '26/12/2569',
-      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbzk8AjooygSlPMfRwV88oy4jfr_3mqEoBW7UMDTo_wt_hWLh0_07xMBHaM8OPlRdtAx5A/exec',
+      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbzZEqai1Fvq-pgmmWPdMoi0wELz6haEwVJ9wLHwUEYc7mbws9mqt8McCepoZ-zV9ueAkA/exec',
       officeCode: 'A01101',
       officeName: 'กฟจ.เชียงใหม่ (A01101)',
       masterSheetName: 'ข้อมูลมิเตอร์ งานปี 70 (ใหม่)',
@@ -1930,7 +1930,7 @@
                 curCase.history = defCase.history;
               }
             });
-            if (!state.settings.gasUrl || state.settings.gasUrl.indexOf('AKfycbxGlN0rmEL75uL') !== -1 || state.settings.gasUrl.indexOf('AKfycbxVzhxfu_xHkr') !== -1) {
+            if (!state.settings.gasUrl || state.settings.gasUrl.indexOf('AKfycbxGlN0rmEL75uL') !== -1 || state.settings.gasUrl.indexOf('AKfycbxVzhxfu_xHkr') !== -1 || state.settings.gasUrl.indexOf('AKfycbzk8AjooygSlPMf') !== -1 || state.settings.gasUrl.indexOf('AKfycbwwjBIRdz18lyGGL') !== -1) {
               state.settings.gasUrl = APP_CONFIG.defaultGasUrl;
             }
             saveState();
@@ -1944,6 +1944,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           appVersion: APP_CONFIG.version,
           cases: state.cases,
+          backlogTasks: Array.isArray(state.backlogTasks) ? state.backlogTasks : [],
           settings: state.settings
         }));
       } catch (e) { /* sandbox storage fallback */ }
@@ -2016,7 +2017,7 @@
 
       filteredPins.forEach(item => {
         if (typeof item.lat !== 'number' || typeof item.lng !== 'number') return;
-        const isPending = item.source === 'PENDING_SHEET';
+        const isPending = item.source === 'PENDING_SHEET' || item.source === 'BACKLOG_SHEET';
         const color = isPending ? '#d97706' : '#7e22ce';
         const marker = L.circleMarker([item.lat, item.lng], {
           radius: 9,
@@ -2193,7 +2194,7 @@
       const avgNormal = normalHist.length
         ? Math.round(normalHist.reduce((s, h) => s + Number(h.unit || 0), 0) / normalHist.length)
         : 0;
-      const currUnit = hist.length ? Number(hist[0].unit || 0) : 0;
+      const currUnit = hist.length ? (Number(String(hist[0].unit ?? hist[0].units ?? 0).replace(/,/g, '')) || 0) : 0;
       const code = String(c.abnormalCode || '').trim();
       const label = String(c.abnormalLabel || '');
 
@@ -2515,7 +2516,7 @@
       }
 
       listEl.innerHTML = filtered.map(c => {
-        const isPending = c.source === 'PENDING_SHEET';
+        const isPending = c.source === 'PENDING_SHEET' || c.source === 'BACKLOG_SHEET';
         const srcBadge = isPending
           ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">ชีต งานคงค้าง</span>'
           : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-900">ปักหมุดจากแท็บ 2</span>';
@@ -3098,16 +3099,19 @@
           }
           if (r.meter) {
             if (r.meter.installation) item.installation = r.meter.installation;
-            if (r.meter.size) item.meterSize = r.meter.size;
-            if (r.meter.abnormalCode) item.code = r.meter.abnormalCode;
+            if (r.meter.size) item.meterSpec = r.meter.size;
+            if (r.meter.abnormalCode) item.abnormalCode = r.meter.abnormalCode;
+            if (typeof r.meter.clampAmp === 'number') item.clampAmp = r.meter.clampAmp;
             changed = true;
           }
           if (Array.isArray(r.usageHistory) && r.usageHistory.length) {
             item.history = r.usageHistory.map(h => ({
-              month: h.period || '-',
-              reading: (h.cells && h.cells[2]) || '-',
-              units: Number(String((h.cells && h.cells[3]) || '0').replace(/[^0-9.-]/g, '')) || 0,
-              code: (h.cells && h.cells[4]) || '-'
+              ym: h.period || h.ym || h.month || '-',
+              prev: (h.cells && h.cells[1]) || h.prev || '-',
+              curr: (h.cells && h.cells[2]) || h.curr || h.reading || '-',
+              unit: Number(String((h.cells && h.cells[3]) ?? h.unit ?? h.units ?? '0').replace(/[^0-9.-]/g, '')) || 0,
+              note: (h.cells && h.cells[4]) || h.note || h.code || '-',
+              abnormal: Boolean(h.abnormal)
             }));
             changed = true;
           }
@@ -3158,7 +3162,8 @@
             if (existing) {
               existing.backlogRowIndex = t.rowIndex;
               existing.source = 'PENDING_SHEET';
-              existing.status = 'INSPECT';
+              // คงสถานะเดิมหากผู้ใช้คัดแยกเป็น NORMAL/FAULTY/PINNED ไปแล้ว
+              if (!existing.status || existing.status === 'INSPECT') existing.status = 'INSPECT';
               if (t.symptom) existing.abnormalLabel = `งานค้าง: ${t.symptom}`;
               if (t.lat && t.lng) { existing.lat = t.lat; existing.lng = t.lng; }
             } else {
@@ -3233,25 +3238,31 @@
               peaNo: u.peaNo,
               ca: u.ca || '-',
               installation: u.installation || '-',
-              mru: u.mru || 'ACHM',
+              orderNo: u.orderNo || '',
+              mru: u.mru || 'ACHM00',
+              feederGroup: resolveAchmFeederGroup(u.mru || 'ACHM00'),
               customerName: u.customerName || 'ผู้ใช้ไฟ กฟจ.เชียงใหม่',
               address: u.address || 'กฟจ.เชียงใหม่ (A01101)',
-              meterSize: u.meterSize || '1 เฟส',
-              code: u.abnormalCode || '06',
-              group: 'wait7',
-              alertText: u.reportedReason || 'U-Cube Alert',
+              meterSpec: u.meterSize || '1 เฟส',
+              abnormalCode: u.abnormalCode || '06',
+              abnormalLabel: u.reportedReason || 'U-Cube Alert',
+              waitDays: Number(u.daysPending || 0),
+              overOneMonth: Number(u.daysPending || 0) >= 30,
               status: 'INSPECT',
-              lat: u.lat || 18.7883,
-              lng: u.lng || 98.9853,
+              scsClosed: false,
+              lat: Number(u.lat) || 18.7883,
+              lng: Number(u.lng) || 98.9853,
               gpsSource: u.lat ? 'UCUBE' : '',
-              photoUrl: u.photoUrl || makeMeterSvg(u.peaNo, u.mru || 'ACHM', 'U-Cube', 'fault'),
+              photoUrl: u.photoUrl || makeMeterSvg(u.peaNo, u.mru || 'ACHM00', 'U-Cube', 'fault'),
               photoIsRealUcube: Boolean(u.photoUrl),
               photoSource: u.photoUrl ? 'MRM' : 'UCUBE_PLACEHOLDER',
               history: (u.usageHistory || []).map(h => ({
-                month: h.period || '-',
-                reading: (h.cells && h.cells[2]) || '-',
-                units: Number(String((h.cells && h.cells[3]) || '0').replace(/[^0-9.-]/g, '')) || 0,
-                code: (h.cells && h.cells[4]) || '-'
+                ym: h.period || h.ym || h.month || '-',
+                prev: (h.cells && h.cells[1]) || h.prev || '-',
+                curr: (h.cells && h.cells[2]) || h.curr || h.reading || '-',
+                unit: Number(String((h.cells && h.cells[3]) ?? h.unit ?? h.units ?? '0').replace(/[^0-9.-]/g, '')) || 0,
+                note: (h.cells && h.cells[4]) || h.note || h.code || '-',
+                abnormal: Boolean(h.abnormal)
               }))
             });
             added++;
@@ -4210,36 +4221,35 @@
 
       const caMatch = note.match(/\b0\d{11}\b/);
       const ca = caMatch ? caMatch[0] : '';
-      let syncedToSheet = false;
 
-      if (state.gasUrl) {
+      // Parse GPS Lat/Long FIRST (avoid TDZ ReferenceError)
+      const parsedGps = parseMrmLatLng(document.getElementById('bl-latlng').value);
+      const lat = parsedGps ? Number(parsedGps.lat.toFixed(6)) : 18.7904;
+      const lng = parsedGps ? Number(parsedGps.lng.toFixed(6)) : 98.9847;
+
+      let syncedToSheet = false;
+      const blGasUrl = (state.settings && state.settings.gasUrl) || APP_CONFIG.defaultGasUrl;
+      const blGasToken = (state.settings && state.settings.gasToken) || '';
+      if (blGasUrl && blGasToken) {
         try {
-          const res = await fetch(state.settings.gasUrl, {
+          const res = await fetch(blGasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'ADD_BACKLOG_TASK',
               sheetName: 'งานคงค้าง',
-              token: (state.settings && state.settings.gasToken) || '',
-              data: { peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra }
+              token: blGasToken,
+              data: { peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra, lat, lng }
             })
           });
-          if (res.ok) syncedToSheet = true;
+          if (res.ok) {
+            const j = await res.json();
+            if (j && j.ok) syncedToSheet = true;
+          }
         } catch {}
       }
 
-      if (!Array.isArray(state.backlogTasks)) state.backlogTasks = [];
-      state.backlogTasks.unshift({
-        id: 'BL-' + Date.now(),
-        peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra, lat, lng, caseId: pinnedCase.id, syncedToSheet
-      });
-
-      // Parse GPS Lat/Long (supports "18.79, 98.98" or "Lat:18.79 Lng:98.98")
-      const parsedGps = parseMrmLatLng(document.getElementById('bl-latlng').value);
-      const lat = parsedGps ? Number(parsedGps.lat.toFixed(6)) : 18.7904;
-      const lng = parsedGps ? Number(parsedGps.lng.toFixed(6)) : 98.9847;
-
-      // ALWAYS create OR update pin in Tab 3 (หมุดเทพๆ MAP) so field operators can inspect it immediately
+      // ALWAYS create OR update pin in Tab 3 (หมุดเทพๆ MAP) before referencing pinnedCase.id
       const existing = state.cases.find(c => String(c.peaNo) === peaNo);
       let pinnedCase;
       if (existing) {
@@ -4281,6 +4291,11 @@
         };
         state.cases.unshift(pinnedCase);
       }
+      if (!Array.isArray(state.backlogTasks)) state.backlogTasks = [];
+      state.backlogTasks.unshift({
+        id: 'BL-' + Date.now(),
+        peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra, lat, lng, caseId: pinnedCase.id, syncedToSheet
+      });
       syncMrmGpsToGis(pinnedCase);
 
       saveState();
