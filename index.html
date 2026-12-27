@@ -625,9 +625,14 @@
 
           <!-- Linked Backlog Sheet Table Preview -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-sm font-extrabold text-slate-900">รายการที่บันทึกลงชีต งานคงค้าง</h3>
-              <span id="backlog-tasks-count" class="font-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">0 รายการ</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-bl-sync-pending" class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-bold flex items-center gap-1 transition">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> ดึงงานค้างจากชีต
+                </button>
+                <span id="backlog-tasks-count" class="font-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">0 รายการ</span>
+              </div>
             </div>
             <div id="backlog-tasks-list" class="space-y-2 text-xs"></div>
           </div>
@@ -3986,6 +3991,12 @@
       return selectedFeeder || 'ACHM00';
     }
 
+    function escapeBlHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function renderBacklogTasks() {
       const list = Array.isArray(state.backlogTasks) ? state.backlogTasks : [];
       const countEl = document.getElementById('backlog-tasks-count');
@@ -3993,30 +4004,149 @@
       if (countEl) countEl.textContent = `${list.length} รายการ`;
       if (!box) return;
       if (!list.length) {
-        box.innerHTML = '<div class="text-center text-slate-400 py-4">ยังไม่มีรายการแจ้งงานคงค้างใหม่ — กรอกฟอร์มด้านบนเพื่อบันทึกลงชีตงานคงค้าง</div>';
+        box.innerHTML = '<div class="text-center text-slate-400 py-4">ยังไม่มีรายการงานคงค้าง — กด "ดึงงานค้างจากชีต" หรือกรอกฟอร์มด้านบน</div>';
         return;
       }
-      box.innerHTML = list.map(t => `
+      box.innerHTML = list.map(t => {
+        const st = String(t.status || 'ค้าง').trim();
+        const stClass = st === 'ปกติ'
+          ? 'bg-emerald-100 text-emerald-800'
+          : (st === 'ชำรุด' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900');
+        const isPending = st === 'ค้าง';
+        const rIdx = Number(t.rowIndex || 0);
+        return `
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div class="space-y-0.5">
+          <div class="space-y-0.5 min-w-0">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-num font-extrabold px-2 py-0.5 rounded bg-purple-800 text-white">PEA ${t.peaNo}</span>
-              <span class="font-num text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${t.feeder}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">${t.status}</span>
+              <span class="font-num font-extrabold px-2 py-0.5 rounded bg-purple-800 text-white">PEA ${escapeBlHtml(t.peaNo)}</span>
+              <span class="font-num text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${escapeBlHtml(t.feeder || 'ACHM00')}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${stClass}">${escapeBlHtml(st)}</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.syncedToSheet ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${t.syncedToSheet ? 'ซิงก์ชีตงานคงค้างแล้ว' : 'บันทึกในแอป + แผนที่แล้ว'}</span>
             </div>
-            <div class="font-bold text-slate-900">${t.symptom}</div>
-            <div class="text-[11px] text-slate-600">${t.note ? `หมายเหตุ/CA: ${t.note}` : ''}${t.extra ? ` • เพิ่มเติม: ${t.extra}` : ''}</div>
+            <div class="font-bold text-slate-900 break-words">${escapeBlHtml(t.symptom)}</div>
+            <div class="text-[11px] text-slate-600 break-words">${t.note ? `หมายเหตุ/ผู้รับผิดชอบ: ${escapeBlHtml(t.note)}` : ''}${t.extra ? ` • เพิ่มเติม: ${escapeBlHtml(t.extra)}` : ''}</div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" data-focus-map-id="${t.caseId || ('BL-' + t.peaNo)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1">
-              <i data-lucide="map-pin" class="w-3 h-3"></i> ดูบนหมุดเทพๆ
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            ${isPending ? `
+              <button type="button" data-bl-update-status="ปกติ" data-bl-pea="${escapeBlHtml(t.peaNo)}" data-bl-row="${rIdx}" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">ปกติ</button>
+              <button type="button" data-bl-update-status="ชำรุด" data-bl-pea="${escapeBlHtml(t.peaNo)}" data-bl-row="${rIdx}" class="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition">ชำรุด</button>
+            ` : ''}
+            <button type="button" data-focus-map-id="${escapeBlHtml(t.caseId || ('BL-' + t.peaNo))}" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center gap-1">
+              <i data-lucide="map-pin" class="w-3 h-3"></i> หมุดเทพๆ
             </button>
-            <span class="text-[10px] font-num text-slate-400">${t.dateBE}</span>
+            <span class="text-[10px] font-num text-slate-400">${escapeBlHtml(t.dateBE || '')}</span>
           </div>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
     }
+
+    async function syncBacklogPendingFromSheet() {
+      const gasUrl = (state.settings && state.settings.gasUrl) || state.gasUrl || '';
+      const gasToken = (state.settings && state.settings.gasToken) || '';
+      if (!gasUrl) {
+        showToast('กรุณาตั้งค่า GAS Web App URL ในหน้าตั้งค่าก่อนดึงข้อมูล');
+        return;
+      }
+      const btn = document.getElementById('btn-bl-sync-pending');
+      const oldHtml = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'กำลังดึง...'; }
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'GET_BACKLOG_PENDING_TASKS', token: gasToken })
+        });
+        const data = await res.json();
+        if (!data || !data.ok) {
+          showToast('ดึงงานค้างไม่สำเร็จ: ' + ((data && data.error) || 'ตรวจสอบ SYNC_API_TOKEN'));
+          return;
+        }
+        const remote = Array.isArray(data.tasks) ? data.tasks : [];
+        const localOnly = (Array.isArray(state.backlogTasks) ? state.backlogTasks : [])
+          .filter(t => !t.syncedToSheet && !remote.some(r => String(r.peaNo) === String(t.peaNo)));
+        state.backlogTasks = [
+          ...localOnly,
+          ...remote.map(r => ({
+            id: 'BL-ROW-' + r.rowIndex,
+            rowIndex: r.rowIndex,
+            peaNo: String(r.peaNo || '').trim(),
+            symptom: String(r.symptom || '').trim(),
+            status: String(r.status || 'ค้าง').trim(),
+            note: String(r.note || '').trim(),
+            dateBE: String(r.dateBE || '').trim(),
+            extra: String(r.extra || '').trim(),
+            feeder: String(r.feeder || 'ACHM00').trim(),
+            lat: Number(r.lat || 0),
+            lng: Number(r.lng || 0),
+            caseId: 'BL-' + String(r.peaNo || '').trim(),
+            syncedToSheet: true
+          }))
+        ];
+        saveState();
+        renderBacklogTasks();
+        showToast(`ดึงงานค้างจากชีตงานคงค้างสำเร็จ ${remote.length} รายการ`);
+      } catch (err) {
+        showToast('เชื่อมต่อ GAS ไม่สำเร็จ: ' + (err && err.message ? err.message : 'Network error'));
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; if (window.lucide) window.lucide.createIcons(); }
+      }
+    }
+
+    async function updateBacklogStatusInSheet(peaNo, rowIndex, newStatus) {
+      const gasUrl = (state.settings && state.settings.gasUrl) || state.gasUrl || '';
+      const gasToken = (state.settings && state.settings.gasToken) || '';
+      if (!gasUrl) {
+        showToast('กรุณาตั้งค่า GAS Web App URL ในหน้าตั้งค่าก่อนอัปเดตสถานะ');
+        return;
+      }
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'UPDATE_BACKLOG_STATUS',
+            token: gasToken,
+            peaNo: String(peaNo || '').trim(),
+            rowIndex: Number(rowIndex || 0),
+            newStatus
+          })
+        });
+        const data = await res.json();
+        if (!data || !data.ok) {
+          showToast('อัปเดตสถานะไม่สำเร็จ: ' + ((data && data.error) || 'ตรวจสอบ SYNC_API_TOKEN'));
+          return;
+        }
+        const updatedRows = Array.isArray(data.updatedRows) ? data.updatedRows : [];
+        state.backlogTasks = (Array.isArray(state.backlogTasks) ? state.backlogTasks : []).map(t => {
+          const matchRow = updatedRows.length && updatedRows.includes(Number(t.rowIndex || 0));
+          const matchPea = String(t.peaNo) === String(peaNo) && String(t.status).trim() === 'ค้าง';
+          if (matchRow || (rowIndex < 2 && matchPea)) {
+            return { ...t, status: data.newStatus || newStatus, syncedToSheet: true };
+          }
+          return t;
+        });
+        saveState();
+        renderBacklogTasks();
+        showToast(`อัปเดต PEA ${peaNo} เป็น "${data.newStatus || newStatus}" ในชีตงานคงค้างแล้ว (${data.updatedCount || 0} แถว)`);
+      } catch (err) {
+        showToast('เชื่อมต่อ GAS ไม่สำเร็จ: ' + (err && err.message ? err.message : 'Network error'));
+      }
+    }
+
+    document.getElementById('btn-bl-sync-pending')?.addEventListener('click', syncBacklogPendingFromSheet);
+    document.getElementById('backlog-tasks-list')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-bl-update-status]');
+      if (!btn) return;
+      const newStatus = btn.getAttribute('data-bl-update-status');
+      const peaNo = btn.getAttribute('data-bl-pea') || '';
+      const rowIndex = parseInt(btn.getAttribute('data-bl-row') || '0', 10) || 0;
+      if (!confirm(`ยืนยันเปลี่ยนสถานะ PEA ${peaNo} ในชีตงานคงค้างเป็น "${newStatus}" ใช่หรือไม่?`)) return;
+      btn.disabled = true;
+      updateBacklogStatusInSheet(peaNo, rowIndex, newStatus).finally(() => { btn.disabled = false; });
+    });
 
     document.getElementById('btn-bl-lookup-mrm')?.addEventListener('click', () => {
       const rawPea = document.getElementById('bl-pea').value.replace(/\s+/g, '').replace(/^00+/, '').trim();
@@ -4068,34 +4198,35 @@
 
       const caMatch = note.match(/\b0\d{11}\b/);
       const ca = caMatch ? caMatch[0] : '';
-      let syncedToSheet = false;
 
-      if (state.gasUrl) {
+      // Parse GPS Lat/Long BEFORE creating records (fixes TDZ crash)
+      const parsedGps = parseMrmLatLng(document.getElementById('bl-latlng').value);
+      const lat = parsedGps ? Number(parsedGps.lat.toFixed(6)) : 18.7904;
+      const lng = parsedGps ? Number(parsedGps.lng.toFixed(6)) : 98.9847;
+
+      const gasUrl = (state.settings && state.settings.gasUrl) || state.gasUrl || '';
+      let syncedToSheet = false;
+      let savedRowIndex = 0;
+
+      if (gasUrl) {
         try {
-          const res = await fetch(state.settings.gasUrl, {
+          const res = await fetch(gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'ADD_BACKLOG_TASK',
               sheetName: 'งานคงค้าง',
               token: (state.settings && state.settings.gasToken) || '',
-              data: { peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra }
+              data: { peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra, lat, lng }
             })
           });
-          if (res.ok) syncedToSheet = true;
+          const data = await res.json().catch(() => null);
+          if (res.ok && data && data.ok) {
+            syncedToSheet = true;
+            savedRowIndex = Number(data.row || 0);
+          }
         } catch {}
       }
-
-      if (!Array.isArray(state.backlogTasks)) state.backlogTasks = [];
-      state.backlogTasks.unshift({
-        id: 'BL-' + Date.now(),
-        peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra, lat, lng, caseId: pinnedCase.id, syncedToSheet
-      });
-
-      // Parse GPS Lat/Long (supports "18.79, 98.98" or "Lat:18.79 Lng:98.98")
-      const parsedGps = parseMrmLatLng(document.getElementById('bl-latlng').value);
-      const lat = parsedGps ? Number(parsedGps.lat.toFixed(6)) : 18.7904;
-      const lng = parsedGps ? Number(parsedGps.lng.toFixed(6)) : 98.9847;
 
       // ALWAYS create OR update pin in Tab 3 (หมุดเทพๆ MAP) so field operators can inspect it immediately
       const existing = state.cases.find(c => String(c.peaNo) === peaNo);
@@ -4139,6 +4270,14 @@
         };
         state.cases.unshift(pinnedCase);
       }
+
+      if (!Array.isArray(state.backlogTasks)) state.backlogTasks = [];
+      state.backlogTasks.unshift({
+        id: 'BL-' + Date.now(),
+        rowIndex: savedRowIndex,
+        peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra, lat, lng, caseId: pinnedCase.id, syncedToSheet
+      });
+
       syncMrmGpsToGis(pinnedCase);
 
       saveState();
