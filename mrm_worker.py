@@ -10,7 +10,7 @@ PEA Meter Data 70 — Office PC MRM Worker (PowerShell Ready, v8.6.2)
   4. รูปถ่ายมิเตอร์ที่แนบในระบบ (URL + Base64 Data URI สำหรับเปิดดูบนมือถือได้ทันที)
 
 วิธีรันใน PowerShell บนคอมพิวเตอร์สำนักงาน:
-  $env:GAS_WEB_APP_URL="https://script.google.com/macros/s/AKfycbxVzhxfu_xHkrJTutPzKwvKDUflm_qQ9iCdfibX_MseEF0spp6fClg3aPXFgYrAyC5b/exec"
+  $env:GAS_WEB_APP_URL="https://script.google.com/macros/s/AKfycbyxh5UAtVs8A6KhZHMT83BU_hqd0rjkNYDRRtAKUdHBvYngnmPfzuyzWLOeljQGAtBDfA/exec"
   $env:SYNC_API_TOKEN=(Read-Host "Paste SYNC_API_TOKEN").Trim()
   python mrm_worker.py
 """
@@ -143,12 +143,12 @@ def extract_meter_photo(page) -> tuple:
             continue
         photo_data_uri = ""
         if src.startswith("data:image/"):
-            photo_data_uri = src if len(src) <= 32000 else ""
+            photo_data_uri = src if len(src) <= 45000 else ""
         else:
             try:
                 raw_bytes = img.screenshot(type="jpeg", quality=60)
                 b64 = base64.b64encode(raw_bytes).decode("ascii")
-                if len(b64) <= 30000:
+                if len(b64) <= 42000:
                     photo_data_uri = f"data:image/jpeg;base64,{b64}"
             except Exception:
                 pass
@@ -174,12 +174,10 @@ def lookup_mrm_5_1(page, pea_no: str) -> dict:
     page.wait_for_timeout(3000)
 
     # เปิด modal 'ข้อมูลรายงานมิเตอร์ผิดปกติ' โดยกดปุ่มไอคอน i (รายละเอียด) ในตารางผลลัพธ์ถ้ามี
-    row_sel = f"table tbody tr:has-text('{pea_no}')"
     detail_selectors = [
-        f"{row_sel} button:has(i[class*='info'])",
-        f"{row_sel} a:has(i[class*='info'])",
-        f"{row_sel} button[title*='รายละเอียด']",
-        f"{row_sel} button:has(i)",
+        "table tbody tr button:has(i)",
+        "table tbody tr button[title*='รายละเอียด']",
+        "table tbody tr button:has-text('i')",
     ]
     for dsel in detail_selectors:
         dloc = page.locator(dsel)
@@ -212,14 +210,7 @@ def lookup_mrm_5_1(page, pea_no: str) -> dict:
     # 4. รูปถ่ายมิเตอร์
     photo_url, photo_data_uri = extract_meter_photo(page)
 
-    # ปิด modal รายละเอียดเพื่อไม่ให้บังช่องกรอกในรอบถัดไป
-    try:
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(400)
-    except Exception:
-        pass
-
-    payload_out = {
+    return {
         "pea": pea_no,
         "customer": {
             "ca": ca,
@@ -243,9 +234,6 @@ def lookup_mrm_5_1(page, pea_no: str) -> dict:
         "lng": lng,
         "checkedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
-    if len(json.dumps(payload_out, ensure_ascii=False)) > 45000:
-        payload_out["photoUrl"] = photo_url  # ตัด base64 กันเกินลิมิต 50,000 ตัวอักษร/เซลล์
-    return payload_out
 
 
 def main():
@@ -288,7 +276,6 @@ def main():
                     pea = str((cmd.get("payload") or {}).get("pea", "")).strip()
                     row_idx = cmd["rowIndex"]
                     if not pea:
-                        post_gas({"action": "COMPLETE_COMMAND", "rowIndex": row_idx, "status": "ERROR", "workerId": WORKER_ID, "result": "Missing payload.pea"})
                         continue
                     try:
                         result = lookup_mrm_5_1(page, pea)

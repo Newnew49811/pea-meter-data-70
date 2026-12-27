@@ -1592,9 +1592,9 @@
     // Grounded Initial State (From U-Cube Screenshots 22/12/2026 & Chiang Mai Coords)
     // =========================================================================
     const APP_CONFIG = {
-      version: '8.6.2',
+      version: '8.6.4',
       updatedDate: '26/12/2569',
-      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbxVzhxfu_xHkrJTutPzKwvKDUflm_qQ9iCdfibX_MseEF0spp6fClg3aPXFgYrAyC5b/exec',
+      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbyxh5UAtVs8A6KhZHMT83BU_hqd0rjkNYDRRtAKUdHBvYngnmPfzuyzWLOeljQGAtBDfA/exec',
       officeCode: 'A01101',
       officeName: 'กฟจ.เชียงใหม่ (A01101)',
       masterSheetName: 'ข้อมูลมิเตอร์ งานปี 70 (ใหม่)',
@@ -1704,26 +1704,30 @@
         mru: 'ACHM0065',
         feederGroup: 'ACHM00',
         peaNo: '6000258095',
-        ca: '020014821104',
+        ca: '020005446689',
         installation: '6007944874',
-        meterSpec: '1P 2W 220V 15(45)amp',
+        sixDigit: '634500',
+        portion: 'B1',
+        ptc: '207',
+        meterSpec: 'HOLLEY 5.3 หลัก',
         customerName: 'นาย สุธรรม พรหมประเสริฐ',
-        address: 'ต.ช้างเผือก อ.เมืองเชียงใหม่ จ.เชียงใหม่ 50300',
+        address: '63/11 ถ.ศรีปิงเมือง ต.หายยา อ.เมืองเชียงใหม่ จ.เชียงใหม่',
         waitDays: 2,
-        abnormalCode: '10',
-        abnormalLabel: 'รอ พบช. ฯ (10)',
-        overOneMonth: true,
-        lat: 18.8131,
+        abnormalCode: '88',
+        abnormalLabel: '88-ใช้ไฟจริง (00=ยืนยันใช้ไฟจริง)',
+        overOneMonth: false,
+        lat: 18.769423,
         lng: 98.9782,
+        gpsSource: 'MRM_PHOTO',
         source: 'UCUBE',
         status: 'INSPECT',
         scsClosed: false,
-        photoUrl: makeMeterSvg('6000258095', 'ACHM0065', '2026-12-20 10:02', 'normal'),
+        photoUrl: makeMeterSvg('6000258095', 'ACHM0065', '2026-12-20 08:23', 'normal'),
         history: [
-          { ym: '12/2026', prev: '8,410', curr: '8,410', unit: 0, note: 'รอ พบช. ฯ (10)', abnormal: true },
-          { ym: '11/2026', prev: '8,410', curr: '8,410', unit: 0, note: 'รอ พบช. ฯ (10)', abnormal: true },
-          { ym: '10/2026', prev: '8,120', curr: '8,410', unit: 290, note: 'ปกติ', abnormal: false },
-          { ym: '09/2026', prev: '7,845', curr: '8,120', unit: 275, note: 'ปกติ', abnormal: false }
+          { ym: '12/2026', prev: '-', curr: '86,142', unit: 483, note: '88-ใช้ไฟจริง (20/12/2026 08:23)', abnormal: false },
+          { ym: '11/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 19/11/2026 08:37 (ประเภท 11)', abnormal: false },
+          { ym: '10/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 20/10/2026 09:42 (ประเภท 11)', abnormal: false },
+          { ym: '09/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 19/09/2026 (ประเภท 11)', abnormal: false }
         ]
       },
       {
@@ -1733,25 +1737,30 @@
         mru: 'ACHM0177',
         feederGroup: 'ACHM01',
         peaNo: '27049687',
-        ca: '020019204512',
+        ca: '020005378793',
         installation: '6008111001',
-        meterSpec: '1P 2W 220V 15(45)amp',
+        sixDigit: '773700',
+        portion: 'A4',
+        ptc: '216',
+        meterSpec: 'HOLLEY DT58 3P 4W 15(45)A (2010)',
         customerName: 'นาง เยาว์ ลักษณ์ศิริ',
-        address: 'อ.เมืองเชียงใหม่ จ.เชียงใหม่ 50200',
+        address: '82/2 ถ.โชตนา ต.ช้างเผือก อ.เมืองเชียงใหม่ จ.เชียงใหม่',
         waitDays: 2,
-        abnormalCode: '03',
-        abnormalLabel: 'รอผลตรวจสอบ (9903)',
+        abnormalCode: '88',
+        abnormalLabel: '88-ใช้ไฟจริง (00=ยืนยันใช้ไฟจริง)',
         overOneMonth: false,
-        lat: 18.7955,
-        lng: 98.9912,
+        lat: 18.809880,
+        lng: 98.984663,
+        gpsSource: 'MRM_PHOTO',
         source: 'UCUBE',
         status: 'INSPECT',
         scsClosed: false,
-        photoUrl: makeMeterSvg('27049687', 'ACHM0177', '2026-12-20 11:20', 'normal'),
+        photoUrl: makeMeterSvg('27049687', 'ACHM0177', '2026-12-19 14:10', 'normal'),
         history: [
-          { ym: '12/2026', prev: '22,100', curr: '22,415', unit: 315, note: 'รอผล (9903)', abnormal: false },
-          { ym: '11/2026', prev: '21,790', curr: '22,100', unit: 310, note: 'ปกติ', abnormal: false },
-          { ym: '10/2026', prev: '21,492', curr: '21,790', unit: 298, note: 'ปกติ', abnormal: false }
+          { ym: '12/2026', prev: '-', curr: '29,638', unit: 68, note: '88-ใช้ไฟจริง (19/12/2026 14:10)', abnormal: false },
+          { ym: '11/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 18/11/2026 11:55 (ประเภท 20)', abnormal: false },
+          { ym: '10/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 19/10/2026 10:30 (ประเภท 20)', abnormal: false },
+          { ym: '09/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 18/09/2026 (ประเภท 20)', abnormal: false }
         ]
       },
       {
@@ -1761,25 +1770,33 @@
         mru: 'ACHM0274',
         feederGroup: 'ACHM02',
         peaNo: '5600057321',
-        ca: '020021908843',
+        ca: '020018250967',
         installation: '6008191394',
-        meterSpec: '1P 2W 220V 5(15)amp',
+        sixDigit: '735703',
+        portion: 'A4',
+        ptc: '222',
+        meterSpec: 'TTC 1P 2W 220V 15(45)A',
         customerName: 'นาง ปรานอม สังสีแก้ว',
-        address: 'อ.เมืองเชียงใหม่ จ.เชียงใหม่ 50000',
+        address: '50/7 ต.หายยา อ.เมืองเชียงใหม่ จ.เชียงใหม่ 50100',
         waitDays: 2,
         abnormalCode: '06',
-        abnormalLabel: 'ชำรุด (9906)',
+        abnormalLabel: 'หน่วย 0 / แคลมป์ 0.78A (เข้ากฎเหล็กชำรุด)',
         overOneMonth: false,
-        lat: 18.7862,
+        clampAmp: 0.78,
+        faceplateDefectNote: 'กฎข้อ 2 (หน้าจอมิเตอร์): หน้าปัดมีคราบ/รอยดำบังตัวเลขหลักกลาง-ท้าย ไม่แสดงเต็มหลัก',
+        lat: 18.771178,
         lng: 98.9895,
+        gpsSource: 'MRM_PHOTO',
         source: 'UCUBE',
         status: 'INSPECT',
         scsClosed: false,
-        photoUrl: makeMeterSvg('5600057321', 'ACHM0274', '2026-12-20 14:10', 'fault'),
+        photoUrl: makeMeterSvg('5600057321', 'ACHM0274', '2026-12-19 10:26', 'fault'),
         history: [
-          { ym: '12/2026', prev: '9,102', curr: '9,102', unit: 0, note: 'ชำรุด (9906)', abnormal: true },
-          { ym: '11/2026', prev: '8,960', curr: '9,102', unit: 142, note: 'ปกติ', abnormal: false },
-          { ym: '10/2026', prev: '8,815', curr: '8,960', unit: 145, note: 'ปกติ', abnormal: false }
+          { ym: '12/2026', prev: '-', curr: '0', unit: 0, note: 'หน่วย 0 (แคลมป์ 0.78A)', abnormal: true },
+          { ym: '11/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 18/11/2026 10:21 (ประเภท 11)', abnormal: false },
+          { ym: '10/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 19/10/2026 09:45 (ประเภท 11)', abnormal: false },
+          { ym: '09/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 18/09/2026 09:44 (ประเภท 11)', abnormal: false },
+          { ym: '08/2026', prev: '-', curr: '-', unit: 0, note: 'จดปกติ 19/08/2026 (ประเภท 11)', abnormal: false }
         ]
       },
       {
@@ -1889,7 +1906,27 @@
               cur264.lng = def264.lng;
               cur264.gpsSource = 'MRM_PHOTO';
             }
-            if (!state.settings.gasUrl || state.settings.gasUrl.indexOf('AKfycbxGlN0rmEL75uL') !== -1) {
+            ['UC-6000258095', 'UC-27049687', 'UC-5600057321'].forEach(ucId => {
+              const defCase = DEFAULT_CASES.find(d => d.id === ucId);
+              const curCase = state.cases.find(c => c.id === ucId);
+              if (defCase && curCase) {
+                curCase.ca = defCase.ca;
+                curCase.address = defCase.address;
+                curCase.meterSpec = defCase.meterSpec;
+                curCase.sixDigit = defCase.sixDigit;
+                curCase.portion = defCase.portion;
+                curCase.ptc = defCase.ptc;
+                curCase.abnormalCode = defCase.abnormalCode;
+                curCase.abnormalLabel = defCase.abnormalLabel;
+                curCase.lat = defCase.lat;
+                curCase.lng = defCase.lng;
+                curCase.gpsSource = defCase.gpsSource;
+                if (typeof defCase.clampAmp === 'number') curCase.clampAmp = defCase.clampAmp;
+                if (defCase.faceplateDefectNote) curCase.faceplateDefectNote = defCase.faceplateDefectNote;
+                curCase.history = defCase.history;
+              }
+            });
+            if (!state.settings.gasUrl || state.settings.gasUrl.indexOf('AKfycbxGlN0rmEL75uL') !== -1 || state.settings.gasUrl.indexOf('AKfycbxVzhxfu_xHkr') !== -1) {
               state.settings.gasUrl = APP_CONFIG.defaultGasUrl;
             }
             saveState();
@@ -1935,9 +1972,9 @@
     let gisIndex = [
       { peaNo: '29072828', ca: '020025051794', mru: 'ACHM0101', name: 'นาย เสรีย์ กงล้อม', address: 'ไปรษณีย์ ต.ช้างม่อย อ.เมืองเชียงใหม่', lat: 18.7904, lng: 98.9847 },
       { peaNo: '26463265', ca: '020014820911', mru: 'ACHM0065', name: 'นาย ประสิทธิ์ พิทักษ์', address: 'ต.ช้างเผือก อ.เมืองเชียงใหม่', lat: 18.8032, lng: 98.9811 },
-      { peaNo: '6000258095', ca: '020014821104', mru: 'ACHM0065', name: 'นาย สุธรรม พรหมประเสริฐ', address: 'ต.ช้างเผือก อ.เมืองเชียงใหม่', lat: 18.8131, lng: 98.9782 },
-      { peaNo: '27049687', ca: '020019204512', mru: 'ACHM0177', name: 'นาง เยาว์ ลักษณ์ศิริ', address: 'อ.เมืองเชียงใหม่', lat: 18.7955, lng: 98.9912 },
-      { peaNo: '5600057321', ca: '020021908843', mru: 'ACHM0274', name: 'นาง ปรานอม สังสีแก้ว', address: 'อ.เมืองเชียงใหม่', lat: 18.7862, lng: 98.9895 },
+      { peaNo: '6000258095', ca: '020005446689', mru: 'ACHM0065', name: 'นาย สุธรรม พรหมประเสริฐ', address: '63/11 ถ.ศรีปิงเมือง ต.หายยา อ.เมืองเชียงใหม่', lat: 18.769423, lng: 98.9782 },
+      { peaNo: '27049687', ca: '020005378793', mru: 'ACHM0177', name: 'นาง เยาว์ ลักษณ์ศิริ', address: '82/2 ถ.โชตนา ต.ช้างเผือก อ.เมืองเชียงใหม่', lat: 18.809880, lng: 98.984663 },
+      { peaNo: '5600057321', ca: '020018250967', mru: 'ACHM0274', name: 'นาง ปรานอม สังสีแก้ว', address: '50/7 ต.หายยา อ.เมืองเชียงใหม่ 50100', lat: 18.771178, lng: 98.9895 },
       { peaNo: '6801995544', ca: '020014995544', mru: 'ACHM0108', name: 'นาย กิตติพงศ์ ใจดี (พิกัด GIS)', address: '128/4 ถ.ช้างเผือก ต.ช้างเผือก อ.เมืองเชียงใหม่', lat: 18.8068, lng: 98.9825 },
       { peaNo: '6801213150', ca: '020014213150', mru: 'ACHM0021', name: 'มิเตอร์ตามวาระ GIS 6801213150', address: 'อ.เมืองเชียงใหม่', lat: 18.7931, lng: 98.9794 },
       { peaNo: '5900358531', ca: '020014358531', mru: 'ACHM9050', name: 'บ้านพักสถานีรถไฟเชียงใหม่', address: 'ต.วัดเกต อ.เมืองเชียงใหม่', lat: 18.7834, lng: 99.0172 }
@@ -2151,7 +2188,17 @@
       let mode = 'Rule Engine 80%';
       const reasons = [];
 
-      if (code === '06' || label.includes('ชำรุด')) {
+      const clampAmp = Number(c.clampAmp || 0);
+      if (clampAmp >= 0.4 && currUnit === 0) {
+        recommendation = 'FAULTY';
+        recLabel = 'แนะนำ: ชำรุด (แคลมป์ ≥ 0.4A แต่หน่วย 0)';
+        badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
+        confidence = 97;
+        mode = 'กฎเหล็ก กฟภ. (Clamp + หน่วย 0)';
+        reasons.push(`กฎข้อ 1 (สถิติการใช้ไฟ): เดือนล่าสุดหน่วยเป็น 0 หน่วย`);
+        reasons.push(c.faceplateDefectNote || 'กฎข้อ 2 (หน้าจอมิเตอร์): ตรวจสอบคราบ/รอยดำและการแสดงผลตัวเลขไม่เต็มหลัก');
+        reasons.push(`กฎข้อ 3 (แคลมป์มิเตอร์): วัดกระแสได้ ${clampAmp} A (≥ 0.4 A) ขณะหน่วยเป็น 0 → สรุปมิเตอร์ชำรุด`);
+      } else if (code === '06' || label.includes('ชำรุด')) {
         if (zeroMonths >= 2 || c.overOneMonth) {
           recommendation = 'FAULTY';
           recLabel = 'แนะนำ: ชำรุด (ขออนุมัติสับเปลี่ยน)';

@@ -5,7 +5,7 @@ PEA Meter Data 70 — Office PC SCS 2-Step Worker (PowerShell Ready, v8.6.1)
 และมี Human-in-the-Loop ให้ผู้ปฏิบัติงานยืนยันก่อนกดบันทึกปิดงานจริงใน SCS ทุกครั้ง
 
 วิธีรันใน PowerShell บนคอมพิวเตอร์สำนักงาน:
-  $env:GAS_WEB_APP_URL="https://script.google.com/macros/s/AKfycbxVzhxfu_xHkrJTutPzKwvKDUflm_qQ9iCdfibX_MseEF0spp6fClg3aPXFgYrAyC5b/exec"
+  $env:GAS_WEB_APP_URL="https://script.google.com/macros/s/AKfycbyxh5UAtVs8A6KhZHMT83BU_hqd0rjkNYDRRtAKUdHBvYngnmPfzuyzWLOeljQGAtBDfA/exec"
   $env:SYNC_API_TOKEN=(Read-Host "Paste SYNC_API_TOKEN").Trim()
   python scs_worker.py
 """
@@ -65,8 +65,7 @@ def copy_to_clipboard_windows(text: str):
     """คัดลอกรายการ CA/PEA ลงคลิปบอร์ด Windows เพื่อให้วางในหน้าเปิดงาน SCS ได้ทันที"""
     try:
         import subprocess
-        proc = subprocess.run(["clip"], input=text.encode("utf-16"), check=False)
-        return proc.returncode == 0
+        subprocess.run(["clip"], input=text.encode("utf-16le"), check=False)
     except Exception:
         pass
 
