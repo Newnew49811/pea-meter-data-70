@@ -406,7 +406,7 @@
           </div>
 
           <!-- ACHM Feeder Chips -->
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="inspect-feeder-chips"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="inspect-feeder-chips"></div>
         </div>
 
         <!-- Audit Card List -->
@@ -1037,7 +1037,7 @@
             <span id="pwa-mode-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-700">เบราว์เซอร์</span>
           </div>
           <div id="pwa-update-status" class="text-[11px] text-indigo-900/80">
-            เวอร์ชันปัจจุบัน: <span class="font-num font-bold">v8.7.0</span> • กดตรวจอัปเดตได้ทุกเมื่อโดยไม่ลบ Token
+            เวอร์ชันปัจจุบัน: <span class="font-num font-bold">v8.8.0</span> • กดตรวจอัปเดตได้ทุกเมื่อโดยไม่ลบ Token
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button type="button" id="btn-pwa-install" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
@@ -1657,7 +1657,7 @@
     const APP_CONFIG = {
       version: '8.7.0',
       updatedDate: '27/12/2569',
-      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbzZEqai1Fvq-pgmmWPdMoi0wELz6haEwVJ9wLHwUEYc7mbws9mqt8McCepoZ-zV9ueAkA/exec',
+      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbw24L8DWucTNgQST07zsrX9vRG2YUEZ3eEOqJ5JXIuldBz9dOi3-M3ZaDJ0h78O63Hfig/exec',
       officeCode: 'A01101',
       officeName: 'กฟจ.เชียงใหม่ (A01101)',
       masterSheetName: 'ข้อมูลมิเตอร์ งานปี 70 (ใหม่)',
@@ -2324,28 +2324,56 @@
       const inspectItems = state.cases.filter(c => c.status === 'INSPECT');
       if (!ACHM_FEEDER_OPTIONS.includes(state.inspectFeeder)) state.inspectFeeder = 'ALL';
 
+      if (!state.inspectCause) state.inspectCause = 'ALL';
       const chipWrap = document.getElementById('inspect-feeder-chips');
       if (chipWrap) {
         const countByFeeder = {};
+        const countByCause = {};
         inspectItems.forEach(c => {
           const fg = resolveAchmFeederGroup(c.mru || c.feederGroup);
           countByFeeder[fg] = (countByFeeder[fg] || 0) + 1;
+          const causeTxt = String(c.abnormalLabel || 'ไม่ระบุสาเหตุ').trim() || 'ไม่ระบุสาเหตุ';
+          countByCause[causeTxt] = (countByCause[causeTxt] || 0) + 1;
         });
+        const causeOptions = Object.keys(countByCause).sort((a, b) => (countByCause[b] || 0) - (countByCause[a] || 0));
+        if (state.inspectCause !== 'ALL' && !countByCause[state.inspectCause]) {
+          state.inspectCause = 'ALL';
+        }
         chipWrap.innerHTML = `
-          <label for="inspect-feeder-select" class="sr-only">เลือกหัวสาย ACHM</label>
-          <select id="inspect-feeder-select" class="w-full sm:w-auto px-3 py-2 rounded-xl border border-purple-200 bg-purple-50 text-purple-900 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500">
-            ${ACHM_FEEDER_OPTIONS.map(f => {
-              const sel = state.inspectFeeder === f ? 'selected' : '';
-              if (f === 'ALL') return `<option value="ALL" ${sel}>ทุกหัวสาย ACHM (${inspectItems.length})</option>`;
-              const cnt = countByFeeder[f] || 0;
-              const num = f.slice(-1);
-              return `<option value="${f}" ${sel}>${f} — หัวสาย ${num} (${cnt})</option>`;
-            }).join('')}
-          </select>`;
+          <div>
+            <label for="inspect-feeder-select" class="block text-[11px] font-bold text-purple-800 mb-1">1. สายการจดหน่วย (ACHM)</label>
+            <select id="inspect-feeder-select" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-purple-50 text-purple-900 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500">
+              ${ACHM_FEEDER_OPTIONS.map(f => {
+                const sel = state.inspectFeeder === f ? 'selected' : '';
+                if (f === 'ALL') return `<option value="ALL" ${sel}>ทุกหัวสาย ACHM (${inspectItems.length})</option>`;
+                const cnt = countByFeeder[f] || 0;
+                const num = f.slice(-1);
+                return `<option value="${f}" ${sel}>${f} — หัวสาย ${num} (${cnt})</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div>
+            <label for="inspect-cause-select" class="block text-[11px] font-bold text-amber-800 mb-1">2. สาเหตุความผิดปกติ (ที่ถูกรายงานเข้ามา)</label>
+            <select id="inspect-cause-select" class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="ALL" ${state.inspectCause === 'ALL' ? 'selected' : ''}>ทุกสาเหตุความผิดปกติ (${inspectItems.length})</option>
+              ${causeOptions.map(cause => {
+                const sel = state.inspectCause === cause ? 'selected' : '';
+                const safeVal = cause.replace(/"/g, '&quot;');
+                return `<option value="${safeVal}" ${sel}>${safeVal} (${countByCause[cause]})</option>`;
+              }).join('')}
+            </select>
+          </div>`;
         const selEl = document.getElementById('inspect-feeder-select');
         if (selEl) {
           selEl.onchange = () => {
             state.inspectFeeder = selEl.value;
+            renderInspectTab();
+          };
+        }
+        const causeEl = document.getElementById('inspect-cause-select');
+        if (causeEl) {
+          causeEl.onchange = () => {
+            state.inspectCause = causeEl.value;
             renderInspectTab();
           };
         }
@@ -2354,10 +2382,12 @@
       const q = state.inspectQuery.trim().toLowerCase();
       const filtered = inspectItems.filter(c => {
         if (state.inspectFeeder !== 'ALL' && resolveAchmFeederGroup(c.mru || c.feederGroup) !== state.inspectFeeder) return false;
+        const cCause = String(c.abnormalLabel || 'ไม่ระบุสาเหตุ').trim() || 'ไม่ระบุสาเหตุ';
+        if (state.inspectCause !== 'ALL' && cCause !== state.inspectCause) return false;
         if (state.inspectCode === 'wait7' && c.waitDays > 7) return false;
         if (['06', '09', '10'].includes(state.inspectCode) && c.abnormalCode !== state.inspectCode) return false;
         if (q) {
-          const hay = `${c.peaNo} ${c.ca} ${c.mru} ${c.customerName} ${c.address} ${c.orderNo}`.toLowerCase();
+          const hay = `${c.peaNo} ${c.ca} ${c.mru} ${c.customerName} ${c.address} ${c.orderNo} ${cCause}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -3281,7 +3311,7 @@
           const res = await fetch(gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'GET_UCUBE_PENDING_CASES', token: gasToken, mruPrefix: 'ACHM', limit: 30 })
+            body: JSON.stringify({ action: 'GET_UCUBE_PENDING_CASES', token: gasToken, mruPrefix: 'ACHM', limit: 250 })
           });
           const data = await res.json();
           if (!data || !data.ok) {
@@ -4767,7 +4797,7 @@
     });
 
     // =========================================================================
-    // PWA Install & Self-Update Manager (v8.7.0)
+    // PWA Install & Self-Update Manager (v8.8.0)
     // =========================================================================
     let deferredInstallPrompt = null;
     let swRegistrationRef = null;

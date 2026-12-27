@@ -1,6 +1,6 @@
-// PEA Meter Data 70 — Service Worker (v8.7.0)
+// PEA Meter Data 70 — Service Worker (v8.8.0)
 // Network-first for HTML and version.json so updates are always picked up immediately.
-const CACHE_NAME = 'pea-meter-70-v8.7.0';
+const CACHE_NAME = 'pea-meter-70-v8.8.0';
 const PRECACHE_URLS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
