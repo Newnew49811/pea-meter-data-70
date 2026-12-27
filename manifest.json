@@ -1,13 +1,14 @@
 {
-  "name": "PEA Meter Data 70 — Mobile Agent",
+  "name": "PEA Meter Data 70 — กฟจ.เชียงใหม่",
   "short_name": "PEA Meter 70",
-  "description": "ระบบตรวจสอบมิเตอร์ กฟภ. ปี 70 (MRM 5.1 • UCUBE • หมุดเทพๆ • SCS)",
+  "description": "ระบบตรวจสอบมิเตอร์ งานปี 70 และงานคงค้าง กฟจ.เชียงใหม่ (A01101)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#4a083e",
-  "theme_color": "#74045F",
+  "background_color": "#f4f5f9",
+  "theme_color": "#6b21a8",
+  "lang": "th",
   "icons": [
     {
       "src": "./icon.svg",

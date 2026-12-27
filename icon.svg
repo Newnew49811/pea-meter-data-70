@@ -1,11 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#4a083e"/>
-      <stop offset="50%" stop-color="#74045F"/>
-      <stop offset="100%" stop-color="#9e1984"/>
+    <linearGradient id="peaBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7e22ce"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </linearGradient>
+    <linearGradient id="peaGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <path d="M288 80L136 288h104l-24 144 160-216H272l16-136z" fill="#fbbf24"/>
+  <rect width="512" height="512" rx="112" fill="url(#peaBg)"/>
+  <rect x="36" y="36" width="440" height="440" rx="88" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="10"/>
+  <text x="256" y="218" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="132" fill="#ffffff" letter-spacing="4">PEA</text>
+  <rect x="106" y="262" width="300" height="72" rx="36" fill="url(#peaGold)"/>
+  <text x="256" y="311" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="40" fill="#3b0764">METER 70</text>
+  <text x="256" y="406" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="34" fill="#e9d5ff">A01101 • CHIANG MAI</text>
 </svg>

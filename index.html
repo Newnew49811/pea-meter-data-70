@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PEA Meter Data 70 — U-Cube &amp; Field Ops</title>
+  <meta name="theme-color" content="#6b21a8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PEA Meter 70" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -125,14 +133,40 @@
             <div class="text-[11px] text-purple-100 truncate">U-Cube ณ 22/12/2026 เวลา 06.00 น.</div>
           </div>
         </div>
-        <button type="button" id="btn-open-settings-mob" aria-label="ตั้งค่า" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 transition shrink-0">
-          <i data-lucide="settings" class="w-4 h-4"></i>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btn-check-update-mob" aria-label="ตรวจและอัปเดตเวอร์ชัน" title="ตรวจและอัปเดตเวอร์ชัน" class="relative p-2 rounded-lg bg-white/15 hover:bg-white/25 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span id="mob-update-dot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-300 ring-2 ring-purple-800"></span>
+          </button>
+          <button type="button" id="btn-open-settings-mob" aria-label="ตั้งค่า" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
     </header>
 
     <!-- Main Container -->
-    <main class="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
+    <main class="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-28 md:pb-8">
+      <!-- PWA Update Available Banner -->
+      <div id="pwa-update-banner" class="hidden mb-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-3 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div id="pwa-update-title" class="font-extrabold text-xs sm:text-sm">พบเวอร์ชันใหม่พร้อมอัปเดต!</div>
+            <div id="pwa-update-notes" class="text-[11px] text-amber-50/95 truncate">แตะปุ่มด้านขวาเพื่อโหลดเวอร์ชันล่าสุด (ข้อมูลและ Token ในเครื่องยังอยู่ครบ)</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-pwa-apply-update" class="px-3.5 py-1.5 rounded-xl bg-white text-amber-800 hover:bg-amber-50 font-extrabold text-xs shadow-sm transition">
+            อัปเดตทันที
+          </button>
+          <button type="button" id="btn-pwa-dismiss-banner" aria-label="ปิดแถบแจ้งเตือน" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
 
       <!-- ==================== TAB 1: HOME (U-CUBE KPI) ==================== -->
       <section id="view-home" class="space-y-5">
@@ -342,6 +376,10 @@
               <button type="button" id="btn-pull-ucube-cases" class="text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5 transition">
                 <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
                 <span>ดึงเคส U-Cube (ACHM)</span>
+              </button>
+              <button type="button" id="btn-pull-backlog-pending" class="text-xs font-bold px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white shadow-sm flex items-center gap-1.5 transition">
+                <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+                <span>ดึงงานค้าง (สถานะ: ค้าง)</span>
               </button>
               <button type="button" id="btn-open-ucube-photo-sync" class="text-xs font-bold px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-1.5 transition">
                 <i data-lucide="camera" class="w-3.5 h-3.5"></i>
@@ -625,14 +663,9 @@
 
           <!-- Linked Backlog Sheet Table Preview -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
               <h3 class="text-sm font-extrabold text-slate-900">รายการที่บันทึกลงชีต งานคงค้าง</h3>
-              <div class="flex items-center gap-2">
-                <button type="button" id="btn-bl-sync-pending" class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-bold flex items-center gap-1 transition">
-                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> ดึงงานค้างจากชีต
-                </button>
-                <span id="backlog-tasks-count" class="font-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">0 รายการ</span>
-              </div>
+              <span id="backlog-tasks-count" class="font-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">0 รายการ</span>
             </div>
             <div id="backlog-tasks-list" class="space-y-2 text-xs"></div>
           </div>
@@ -993,6 +1026,31 @@
           </div>
           <div id="settings-builtin-summary" class="text-slate-600 space-y-1 pt-1 border-t border-slate-200/80"></div>
           <p class="text-[11px] text-slate-400 pt-1">เมื่อมีการเปลี่ยนแปลงค่าระบบ จะอัปเดตเลขเวอร์ชันและซิงก์ค่าตั้งต้นให้อัตโนมัติ</p>
+        </div>
+
+        <!-- PWA Install & Version Update Box -->
+        <div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-indigo-950 flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5 text-indigo-700"></i> แอปหน้าจอมือถือ (PWA) &amp; อัปเดต
+            </span>
+            <span id="pwa-mode-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-700">เบราว์เซอร์</span>
+          </div>
+          <div id="pwa-update-status" class="text-[11px] text-indigo-900/80">
+            เวอร์ชันปัจจุบัน: <span class="font-num font-bold">v8.7.0</span> • กดตรวจอัปเดตได้ทุกเมื่อโดยไม่ลบ Token
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="btn-pwa-install" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> ติดตั้งลงหน้าจอมือถือ
+            </button>
+            <button type="button" id="btn-pwa-check-update" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> ตรวจและอัปเดตเวอร์ชัน
+            </button>
+          </div>
+          <div id="pwa-install-guide" class="hidden rounded-lg bg-white border border-indigo-200 p-2.5 text-[11px] text-slate-700 leading-relaxed"></div>
+          <button type="button" id="btn-pwa-force-reload" class="hidden w-full px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> ล้างแคชและโหลดเวอร์ชันใหม่ทันที
+          </button>
         </div>
 
         <div>
@@ -1567,9 +1625,9 @@
   </div>
 
   <!-- Floating Sub-Agent Hub Trigger (Matches v6.3 Agents style) -->
-  <button type="button" id="btn-open-agent-hub" class="fixed bottom-20 lg:bottom-6 right-4 z-40 px-3.5 py-2 rounded-full bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 text-white text-xs font-extrabold shadow-xl flex items-center gap-1.5 border border-white/25 transition">
-    <i data-lucide="bot" class="w-4 h-4"></i>
-    <span id="agent-hub-fab-label" class="font-num">Agents v8.6</span>
+  <button type="button" id="btn-open-agent-hub" class="fixed bottom-[76px] lg:bottom-6 right-3 z-40 px-3 py-1.5 rounded-full bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 text-white text-[11px] font-extrabold shadow-xl flex items-center gap-1.5 border border-white/25 transition">
+    <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+    <span id="agent-hub-fab-label" class="font-num">Agents v8.7</span>
   </button>
 
   <!-- Sub-Agent Hub Modal (Role-Matched Sub-Agents for Tabs 1-5) -->
@@ -1597,9 +1655,9 @@
     // Grounded Initial State (From U-Cube Screenshots 22/12/2026 & Chiang Mai Coords)
     // =========================================================================
     const APP_CONFIG = {
-      version: '8.6.4',
-      updatedDate: '26/12/2569',
-      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbyxh5UAtVs8A6KhZHMT83BU_hqd0rjkNYDRRtAKUdHBvYngnmPfzuyzWLOeljQGAtBDfA/exec',
+      version: '8.7.0',
+      updatedDate: '27/12/2569',
+      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbzZEqai1Fvq-pgmmWPdMoi0wELz6haEwVJ9wLHwUEYc7mbws9mqt8McCepoZ-zV9ueAkA/exec',
       officeCode: 'A01101',
       officeName: 'กฟจ.เชียงใหม่ (A01101)',
       masterSheetName: 'ข้อมูลมิเตอร์ งานปี 70 (ใหม่)',
@@ -1931,7 +1989,7 @@
                 curCase.history = defCase.history;
               }
             });
-            if (!state.settings.gasUrl || state.settings.gasUrl.indexOf('AKfycbxGlN0rmEL75uL') !== -1 || state.settings.gasUrl.indexOf('AKfycbxVzhxfu_xHkr') !== -1) {
+            if (!state.settings.gasUrl || state.settings.gasUrl.indexOf('AKfycbxGlN0rmEL75uL') !== -1 || state.settings.gasUrl.indexOf('AKfycbxVzhxfu_xHkr') !== -1 || state.settings.gasUrl.indexOf('AKfycbzk8AjooygSlPMf') !== -1 || state.settings.gasUrl.indexOf('AKfycbwwjBIRdz18lyGGL') !== -1) {
               state.settings.gasUrl = APP_CONFIG.defaultGasUrl;
             }
             saveState();
@@ -1945,6 +2003,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           appVersion: APP_CONFIG.version,
           cases: state.cases,
+          backlogTasks: Array.isArray(state.backlogTasks) ? state.backlogTasks : [],
           settings: state.settings
         }));
       } catch (e) { /* sandbox storage fallback */ }
@@ -1959,6 +2018,18 @@
       el.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // กฎจัดกลุ่มหัวสาย ACHM: พิจารณาหลักท้ายสุดของรหัส 2 หลักเป็นหลัก (เช่น ACHM91 -> ACHM01 / หัวสาย 1)
+    const ACHM_FEEDER_OPTIONS = ['ALL', 'ACHM00', 'ACHM01', 'ACHM02', 'ACHM03', 'ACHM04', 'ACHM05', 'ACHM06', 'ACHM07', 'ACHM08', 'ACHM09'];
+
+    function resolveAchmFeederGroup(raw) {
+      const s = String(raw || '').toUpperCase().trim();
+      const m = s.match(/ACHM(\d{2})/);
+      if (m) return 'ACHM0' + m[1].charAt(1);
+      const m1 = s.match(/ACHM(\d)/);
+      if (m1) return 'ACHM0' + m1[1];
+      return s.slice(0, 6) || 'ACHM00';
     }
 
     function getUniqueFeeders(items) {
@@ -2005,7 +2076,7 @@
 
       filteredPins.forEach(item => {
         if (typeof item.lat !== 'number' || typeof item.lng !== 'number') return;
-        const isPending = item.source === 'PENDING_SHEET';
+        const isPending = item.source === 'PENDING_SHEET' || item.source === 'BACKLOG_SHEET';
         const color = isPending ? '#d97706' : '#7e22ce';
         const marker = L.circleMarker([item.lat, item.lng], {
           radius: 9,
@@ -2182,7 +2253,7 @@
       const avgNormal = normalHist.length
         ? Math.round(normalHist.reduce((s, h) => s + Number(h.unit || 0), 0) / normalHist.length)
         : 0;
-      const currUnit = hist.length ? Number(hist[0].unit || 0) : 0;
+      const currUnit = hist.length ? (Number(String(hist[0].unit ?? hist[0].units ?? 0).replace(/,/g, '')) || 0) : 0;
       const code = String(c.abnormalCode || '').trim();
       const label = String(c.abnormalLabel || '');
 
@@ -2251,23 +2322,38 @@
 
     function renderInspectTab() {
       const inspectItems = state.cases.filter(c => c.status === 'INSPECT');
-      const feeders = getUniqueFeeders(inspectItems);
-      if (!feeders.includes(state.inspectFeeder)) state.inspectFeeder = 'ALL';
+      if (!ACHM_FEEDER_OPTIONS.includes(state.inspectFeeder)) state.inspectFeeder = 'ALL';
 
       const chipWrap = document.getElementById('inspect-feeder-chips');
       if (chipWrap) {
-        chipWrap.innerHTML = feeders.map(f => {
-          const active = state.inspectFeeder === f;
-          const label = f === 'ALL' ? 'ทุกหัวสาย ACHM' : f;
-          return `<button type="button" data-inspect-feeder="${f}" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold transition ${
-            active ? 'bg-purple-700 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-          }">${label}</button>`;
-        }).join('');
+        const countByFeeder = {};
+        inspectItems.forEach(c => {
+          const fg = resolveAchmFeederGroup(c.mru || c.feederGroup);
+          countByFeeder[fg] = (countByFeeder[fg] || 0) + 1;
+        });
+        chipWrap.innerHTML = `
+          <label for="inspect-feeder-select" class="sr-only">เลือกหัวสาย ACHM</label>
+          <select id="inspect-feeder-select" class="w-full sm:w-auto px-3 py-2 rounded-xl border border-purple-200 bg-purple-50 text-purple-900 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500">
+            ${ACHM_FEEDER_OPTIONS.map(f => {
+              const sel = state.inspectFeeder === f ? 'selected' : '';
+              if (f === 'ALL') return `<option value="ALL" ${sel}>ทุกหัวสาย ACHM (${inspectItems.length})</option>`;
+              const cnt = countByFeeder[f] || 0;
+              const num = f.slice(-1);
+              return `<option value="${f}" ${sel}>${f} — หัวสาย ${num} (${cnt})</option>`;
+            }).join('')}
+          </select>`;
+        const selEl = document.getElementById('inspect-feeder-select');
+        if (selEl) {
+          selEl.onchange = () => {
+            state.inspectFeeder = selEl.value;
+            renderInspectTab();
+          };
+        }
       }
 
       const q = state.inspectQuery.trim().toLowerCase();
       const filtered = inspectItems.filter(c => {
-        if (state.inspectFeeder !== 'ALL' && c.feederGroup !== state.inspectFeeder) return false;
+        if (state.inspectFeeder !== 'ALL' && resolveAchmFeederGroup(c.mru || c.feederGroup) !== state.inspectFeeder) return false;
         if (state.inspectCode === 'wait7' && c.waitDays > 7) return false;
         if (['06', '09', '10'].includes(state.inspectCode) && c.abnormalCode !== state.inspectCode) return false;
         if (q) {
@@ -2317,7 +2403,7 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-num text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-purple-700 text-white">${c.mru}</span>
                 <span class="font-num text-xs font-bold px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-800">PEA: ${c.peaNo}</span>
-                <span class="font-num text-xs px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600">CA: ${c.ca}</span>
+                <span class="font-num text-xs px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600">${/^\d[\d\s-]*$/.test(String(c.ca || '').trim()) ? 'CA: ' : 'ทีม: '}${c.ca}</span>
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${waitColor} font-num">รอผล ${c.waitDays} วัน</span>
@@ -2435,24 +2521,40 @@
 
     function renderMapTab() {
       const pinItems = state.cases.filter(c => c.status === 'PINNED');
-      const feeders = getUniqueFeeders(pinItems);
-      if (!feeders.includes(state.mapFeeder)) state.mapFeeder = 'ALL';
+      if (!ACHM_FEEDER_OPTIONS.includes(state.mapFeeder)) state.mapFeeder = 'ALL';
 
       const chipWrap = document.getElementById('map-feeder-chips');
       if (chipWrap) {
-        chipWrap.innerHTML = feeders.map(f => {
-          const active = state.mapFeeder === f;
-          const label = f === 'ALL' ? 'ทุกหัวสาย' : f;
-          return `<button type="button" data-map-feeder="${f}" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold transition ${
-            active ? 'bg-amber-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-          }">${label}</button>`;
-        }).join('');
+        const countByFeeder = {};
+        pinItems.forEach(c => {
+          const fg = resolveAchmFeederGroup(c.mru || c.feederGroup);
+          countByFeeder[fg] = (countByFeeder[fg] || 0) + 1;
+        });
+        chipWrap.innerHTML = `
+          <label for="map-feeder-select" class="sr-only">เลือกหัวสาย ACHM</label>
+          <select id="map-feeder-select" class="w-full sm:w-auto px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+            ${ACHM_FEEDER_OPTIONS.map(f => {
+              const sel = state.mapFeeder === f ? 'selected' : '';
+              if (f === 'ALL') return `<option value="ALL" ${sel}>ทุกหัวสาย ACHM (${pinItems.length})</option>`;
+              const cnt = countByFeeder[f] || 0;
+              const num = f.slice(-1);
+              return `<option value="${f}" ${sel}>${f} — หัวสาย ${num} (${cnt})</option>`;
+            }).join('')}
+          </select>`;
+        const selEl = document.getElementById('map-feeder-select');
+        if (selEl) {
+          selEl.onchange = () => {
+            state.mapFeeder = selEl.value;
+            renderMapTab();
+          };
+        }
       }
 
       const filtered = pinItems.filter(c => {
-        if (state.mapFeeder !== 'ALL' && c.feederGroup !== state.mapFeeder) return false;
-        if (state.mapSource === 'PENDING_SHEET' && c.source !== 'PENDING_SHEET') return false;
-        if (state.mapSource === 'PINNED_TAB2' && c.source === 'PENDING_SHEET') return false;
+        if (state.mapFeeder !== 'ALL' && resolveAchmFeederGroup(c.mru || c.feederGroup) !== state.mapFeeder) return false;
+        const isBacklogSrc = c.source === 'PENDING_SHEET' || c.source === 'BACKLOG_SHEET';
+        if (state.mapSource === 'PENDING_SHEET' && !isBacklogSrc) return false;
+        if (state.mapSource === 'PINNED_TAB2' && isBacklogSrc) return false;
         return true;
       });
 
@@ -2473,7 +2575,7 @@
       }
 
       listEl.innerHTML = filtered.map(c => {
-        const isPending = c.source === 'PENDING_SHEET';
+        const isPending = c.source === 'PENDING_SHEET' || c.source === 'BACKLOG_SHEET';
         const srcBadge = isPending
           ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">ชีต งานคงค้าง</span>'
           : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-900">ปักหมุดจากแท็บ 2</span>';
@@ -3056,16 +3158,19 @@
           }
           if (r.meter) {
             if (r.meter.installation) item.installation = r.meter.installation;
-            if (r.meter.size) item.meterSize = r.meter.size;
-            if (r.meter.abnormalCode) item.code = r.meter.abnormalCode;
+            if (r.meter.size) item.meterSpec = r.meter.size;
+            if (r.meter.abnormalCode) item.abnormalCode = r.meter.abnormalCode;
+            if (typeof r.meter.clampAmp === 'number') item.clampAmp = r.meter.clampAmp;
             changed = true;
           }
           if (Array.isArray(r.usageHistory) && r.usageHistory.length) {
             item.history = r.usageHistory.map(h => ({
-              month: h.period || '-',
-              reading: (h.cells && h.cells[2]) || '-',
-              units: Number(String((h.cells && h.cells[3]) || '0').replace(/[^0-9.-]/g, '')) || 0,
-              code: (h.cells && h.cells[4]) || '-'
+              ym: h.period || h.ym || h.month || '-',
+              prev: (h.cells && h.cells[1]) || h.prev || '-',
+              curr: (h.cells && h.cells[2]) || h.curr || h.reading || '-',
+              unit: Number(String((h.cells && h.cells[3]) ?? h.unit ?? h.units ?? '0').replace(/[^0-9.-]/g, '')) || 0,
+              note: (h.cells && h.cells[4]) || h.note || h.code || '-',
+              abnormal: Boolean(h.abnormal)
             }));
             changed = true;
           }
@@ -3087,6 +3192,81 @@
     });
 
     // Pull real ACHM cases from UcubeReports + merged MRM 5.1 4-section data
+    const btnPullBacklog = document.getElementById('btn-pull-backlog-pending');
+    if (btnPullBacklog) {
+      btnPullBacklog.addEventListener('click', async () => {
+        const gasUrl = (state.settings && state.settings.gasUrl) || APP_CONFIG.defaultGasUrl;
+        const gasToken = (state.settings && state.settings.gasToken) || '';
+        if (!gasUrl || !gasToken) {
+          showToast('กรุณาตั้งค่า GAS URL และ SYNC_API_TOKEN ในแท็บตั้งค่าก่อน');
+          return;
+        }
+        const origHtml = btnPullBacklog.innerHTML;
+        btnPullBacklog.disabled = true;
+        btnPullBacklog.innerHTML = '<span>กำลังดึงงานค้าง...</span>';
+        try {
+          const resp = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ token: gasToken, action: 'GET_BACKLOG_PENDING_TASKS' })
+          });
+          const res = await resp.json();
+          if (!res || !res.ok) throw new Error((res && res.error) || 'ดึงข้อมูลไม่สำเร็จ');
+          const tasks = Array.isArray(res.tasks) ? res.tasks : [];
+          let added = 0;
+          tasks.forEach(t => {
+            const cleanPea = String(t.peaNo || '').trim();
+            if (!cleanPea) return;
+            const existing = state.cases.find(c => String(c.peaNo || '').trim() === cleanPea);
+            if (existing) {
+              existing.backlogRowIndex = t.rowIndex;
+              existing.source = 'PENDING_SHEET';
+              // คงสถานะเดิมหากผู้ใช้คัดแยกเป็น NORMAL/FAULTY/PINNED ไปแล้ว
+              if (!existing.status || existing.status === 'INSPECT') existing.status = 'INSPECT';
+              if (t.symptom) existing.abnormalLabel = `งานค้าง: ${t.symptom}`;
+              if (t.lat && t.lng) { existing.lat = t.lat; existing.lng = t.lng; }
+            } else {
+              state.cases.unshift({
+                id: 'BL-' + cleanPea,
+                backlogRowIndex: t.rowIndex,
+                orderNo: 'BACKLOG-' + cleanPea,
+                orderDate: t.dateBE || '26/12/2569',
+                mru: t.feeder || 'ACHM00',
+                feederGroup: (t.feeder || 'ACHM00').slice(0, 6),
+                peaNo: cleanPea,
+                ca: t.note || '-',
+                installation: '-',
+                meterSpec: 'รอตรวจจากหน้างาน',
+                customerName: t.note ? `งานคงค้าง (${t.note})` : `งานคงค้าง PEA ${cleanPea}`,
+                address: t.extra || 'กฟจ.เชียงใหม่ (ดึงจากชีต งานคงค้าง)',
+                waitDays: 1,
+                abnormalCode: '06',
+                abnormalLabel: t.symptom ? `งานค้าง: ${t.symptom}` : 'สถานะ: ค้าง',
+                overOneMonth: false,
+                lat: t.lat || 18.7883,
+                lng: t.lng || 98.9853,
+                source: 'PENDING_SHEET',
+                status: 'INSPECT',
+                scsClosed: false,
+                photoUrl: makeMeterSvg(cleanPea, t.feeder || 'ACHM00', t.dateBE || 'งานค้าง', 'fault'),
+                history: []
+              });
+              added++;
+            }
+          });
+          saveState();
+          renderAll();
+          showToast(`ดึงงานค้าง (สถานะ: ค้าง) สำเร็จ ${tasks.length} รายการ (เพิ่มใหม่ ${added} รายการ)`);
+        } catch (err) {
+          showToast('ดึงงานค้างไม่สำเร็จ: ' + (err.message || err));
+        } finally {
+          btnPullBacklog.disabled = false;
+          btnPullBacklog.innerHTML = origHtml;
+          if (window.lucide) lucide.createIcons();
+        }
+      });
+    }
+
     const btnPullUcube = document.getElementById('btn-pull-ucube-cases');
     if (btnPullUcube) {
       btnPullUcube.addEventListener('click', async () => {
@@ -3117,25 +3297,31 @@
               peaNo: u.peaNo,
               ca: u.ca || '-',
               installation: u.installation || '-',
-              mru: u.mru || 'ACHM',
+              orderNo: u.orderNo || '',
+              mru: u.mru || 'ACHM00',
+              feederGroup: resolveAchmFeederGroup(u.mru || 'ACHM00'),
               customerName: u.customerName || 'ผู้ใช้ไฟ กฟจ.เชียงใหม่',
               address: u.address || 'กฟจ.เชียงใหม่ (A01101)',
-              meterSize: u.meterSize || '1 เฟส',
-              code: u.abnormalCode || '06',
-              group: 'wait7',
-              alertText: u.reportedReason || 'U-Cube Alert',
+              meterSpec: u.meterSize || '1 เฟส',
+              abnormalCode: u.abnormalCode || '06',
+              abnormalLabel: u.reportedReason || 'U-Cube Alert',
+              waitDays: Number(u.daysPending || 0),
+              overOneMonth: Number(u.daysPending || 0) >= 30,
               status: 'INSPECT',
-              lat: u.lat || 18.7883,
-              lng: u.lng || 98.9853,
+              scsClosed: false,
+              lat: Number(u.lat) || 18.7883,
+              lng: Number(u.lng) || 98.9853,
               gpsSource: u.lat ? 'UCUBE' : '',
-              photoUrl: u.photoUrl || makeMeterSvg(u.peaNo, u.mru || 'ACHM', 'U-Cube', 'fault'),
+              photoUrl: u.photoUrl || makeMeterSvg(u.peaNo, u.mru || 'ACHM00', 'U-Cube', 'fault'),
               photoIsRealUcube: Boolean(u.photoUrl),
               photoSource: u.photoUrl ? 'MRM' : 'UCUBE_PLACEHOLDER',
               history: (u.usageHistory || []).map(h => ({
-                month: h.period || '-',
-                reading: (h.cells && h.cells[2]) || '-',
-                units: Number(String((h.cells && h.cells[3]) || '0').replace(/[^0-9.-]/g, '')) || 0,
-                code: (h.cells && h.cells[4]) || '-'
+                ym: h.period || h.ym || h.month || '-',
+                prev: (h.cells && h.cells[1]) || h.prev || '-',
+                curr: (h.cells && h.cells[2]) || h.curr || h.reading || '-',
+                unit: Number(String((h.cells && h.cells[3]) ?? h.unit ?? h.units ?? '0').replace(/[^0-9.-]/g, '')) || 0,
+                note: (h.cells && h.cells[4]) || h.note || h.code || '-',
+                abnormal: Boolean(h.abnormal)
               }))
             });
             added++;
@@ -3517,10 +3703,31 @@
       saveState();
       renderAll();
       scsDecisionModal.classList.add('hidden');
-      showToast(target === 'FAULTY'
-        ? `บันทึกผลชำรุด + รหัส SCS ของ PEA ${item.peaNo} ส่งแท็บ 4 แล้ว`
-        : `บันทึกผลปกติ + รหัส SCS ของ PEA ${item.peaNo} ส่งแท็บ 4 แล้ว`
-      );
+      const statusThai = target === 'FAULTY' ? 'ชำรุด' : 'ปกติ';
+      showToast(`บันทึกผล${statusThai} + รหัส SCS ของ PEA ${item.peaNo} ส่งแท็บ 4 แล้ว`);
+      // อัปเดตสถานะในชีต "งานคงค้าง" แทน "ค้าง" -> "ปกติ" / "ชำรุด" อัตโนมัติ
+      const gasUrlSync = (state.settings && state.settings.gasUrl) || APP_CONFIG.defaultGasUrl;
+      const gasTokenSync = (state.settings && state.settings.gasToken) || '';
+      if (gasUrlSync && gasTokenSync) {
+        fetch(gasUrlSync, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            token: gasTokenSync,
+            action: 'UPDATE_BACKLOG_STATUS',
+            peaNo: item.peaNo,
+            rowIndex: item.backlogRowIndex || 0,
+            newStatus: statusThai
+          })
+        })
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.ok && res.updatedCount > 0) {
+            showToast(`อัปเดตชีต งานคงค้าง: PEA ${item.peaNo} → "${res.newStatus}" (${res.updatedCount} แถว)`);
+          }
+        })
+        .catch(() => {});
+      }
       if (openPdfAfter && target === 'FAULTY') {
         setTimeout(() => openApprovalModal(item.id), 120);
       }
@@ -3991,12 +4198,6 @@
       return selectedFeeder || 'ACHM00';
     }
 
-    function escapeBlHtml(str) {
-      return String(str == null ? '' : str)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
     function renderBacklogTasks() {
       const list = Array.isArray(state.backlogTasks) ? state.backlogTasks : [];
       const countEl = document.getElementById('backlog-tasks-count');
@@ -4004,149 +4205,30 @@
       if (countEl) countEl.textContent = `${list.length} รายการ`;
       if (!box) return;
       if (!list.length) {
-        box.innerHTML = '<div class="text-center text-slate-400 py-4">ยังไม่มีรายการงานคงค้าง — กด "ดึงงานค้างจากชีต" หรือกรอกฟอร์มด้านบน</div>';
+        box.innerHTML = '<div class="text-center text-slate-400 py-4">ยังไม่มีรายการแจ้งงานคงค้างใหม่ — กรอกฟอร์มด้านบนเพื่อบันทึกลงชีตงานคงค้าง</div>';
         return;
       }
-      box.innerHTML = list.map(t => {
-        const st = String(t.status || 'ค้าง').trim();
-        const stClass = st === 'ปกติ'
-          ? 'bg-emerald-100 text-emerald-800'
-          : (st === 'ชำรุด' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900');
-        const isPending = st === 'ค้าง';
-        const rIdx = Number(t.rowIndex || 0);
-        return `
+      box.innerHTML = list.map(t => `
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div class="space-y-0.5 min-w-0">
+          <div class="space-y-0.5">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-num font-extrabold px-2 py-0.5 rounded bg-purple-800 text-white">PEA ${escapeBlHtml(t.peaNo)}</span>
-              <span class="font-num text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${escapeBlHtml(t.feeder || 'ACHM00')}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${stClass}">${escapeBlHtml(st)}</span>
+              <span class="font-num font-extrabold px-2 py-0.5 rounded bg-purple-800 text-white">PEA ${t.peaNo}</span>
+              <span class="font-num text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${t.feeder}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">${t.status}</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.syncedToSheet ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${t.syncedToSheet ? 'ซิงก์ชีตงานคงค้างแล้ว' : 'บันทึกในแอป + แผนที่แล้ว'}</span>
             </div>
-            <div class="font-bold text-slate-900 break-words">${escapeBlHtml(t.symptom)}</div>
-            <div class="text-[11px] text-slate-600 break-words">${t.note ? `หมายเหตุ/ผู้รับผิดชอบ: ${escapeBlHtml(t.note)}` : ''}${t.extra ? ` • เพิ่มเติม: ${escapeBlHtml(t.extra)}` : ''}</div>
+            <div class="font-bold text-slate-900">${t.symptom}</div>
+            <div class="text-[11px] text-slate-600">${t.note ? `หมายเหตุ/CA: ${t.note}` : ''}${t.extra ? ` • เพิ่มเติม: ${t.extra}` : ''}</div>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            ${isPending ? `
-              <button type="button" data-bl-update-status="ปกติ" data-bl-pea="${escapeBlHtml(t.peaNo)}" data-bl-row="${rIdx}" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">ปกติ</button>
-              <button type="button" data-bl-update-status="ชำรุด" data-bl-pea="${escapeBlHtml(t.peaNo)}" data-bl-row="${rIdx}" class="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition">ชำรุด</button>
-            ` : ''}
-            <button type="button" data-focus-map-id="${escapeBlHtml(t.caseId || ('BL-' + t.peaNo))}" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center gap-1">
-              <i data-lucide="map-pin" class="w-3 h-3"></i> หมุดเทพๆ
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" data-focus-map-id="${t.caseId || ('BL-' + t.peaNo)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1">
+              <i data-lucide="map-pin" class="w-3 h-3"></i> ดูบนหมุดเทพๆ
             </button>
-            <span class="text-[10px] font-num text-slate-400">${escapeBlHtml(t.dateBE || '')}</span>
+            <span class="text-[10px] font-num text-slate-400">${t.dateBE}</span>
           </div>
-        </div>`;
-      }).join('');
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
-      }
+        </div>
+      `).join('');
     }
-
-    async function syncBacklogPendingFromSheet() {
-      const gasUrl = (state.settings && state.settings.gasUrl) || state.gasUrl || '';
-      const gasToken = (state.settings && state.settings.gasToken) || '';
-      if (!gasUrl) {
-        showToast('กรุณาตั้งค่า GAS Web App URL ในหน้าตั้งค่าก่อนดึงข้อมูล');
-        return;
-      }
-      const btn = document.getElementById('btn-bl-sync-pending');
-      const oldHtml = btn ? btn.innerHTML : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'กำลังดึง...'; }
-      try {
-        const res = await fetch(gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'GET_BACKLOG_PENDING_TASKS', token: gasToken })
-        });
-        const data = await res.json();
-        if (!data || !data.ok) {
-          showToast('ดึงงานค้างไม่สำเร็จ: ' + ((data && data.error) || 'ตรวจสอบ SYNC_API_TOKEN'));
-          return;
-        }
-        const remote = Array.isArray(data.tasks) ? data.tasks : [];
-        const localOnly = (Array.isArray(state.backlogTasks) ? state.backlogTasks : [])
-          .filter(t => !t.syncedToSheet && !remote.some(r => String(r.peaNo) === String(t.peaNo)));
-        state.backlogTasks = [
-          ...localOnly,
-          ...remote.map(r => ({
-            id: 'BL-ROW-' + r.rowIndex,
-            rowIndex: r.rowIndex,
-            peaNo: String(r.peaNo || '').trim(),
-            symptom: String(r.symptom || '').trim(),
-            status: String(r.status || 'ค้าง').trim(),
-            note: String(r.note || '').trim(),
-            dateBE: String(r.dateBE || '').trim(),
-            extra: String(r.extra || '').trim(),
-            feeder: String(r.feeder || 'ACHM00').trim(),
-            lat: Number(r.lat || 0),
-            lng: Number(r.lng || 0),
-            caseId: 'BL-' + String(r.peaNo || '').trim(),
-            syncedToSheet: true
-          }))
-        ];
-        saveState();
-        renderBacklogTasks();
-        showToast(`ดึงงานค้างจากชีตงานคงค้างสำเร็จ ${remote.length} รายการ`);
-      } catch (err) {
-        showToast('เชื่อมต่อ GAS ไม่สำเร็จ: ' + (err && err.message ? err.message : 'Network error'));
-      } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; if (window.lucide) window.lucide.createIcons(); }
-      }
-    }
-
-    async function updateBacklogStatusInSheet(peaNo, rowIndex, newStatus) {
-      const gasUrl = (state.settings && state.settings.gasUrl) || state.gasUrl || '';
-      const gasToken = (state.settings && state.settings.gasToken) || '';
-      if (!gasUrl) {
-        showToast('กรุณาตั้งค่า GAS Web App URL ในหน้าตั้งค่าก่อนอัปเดตสถานะ');
-        return;
-      }
-      try {
-        const res = await fetch(gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'UPDATE_BACKLOG_STATUS',
-            token: gasToken,
-            peaNo: String(peaNo || '').trim(),
-            rowIndex: Number(rowIndex || 0),
-            newStatus
-          })
-        });
-        const data = await res.json();
-        if (!data || !data.ok) {
-          showToast('อัปเดตสถานะไม่สำเร็จ: ' + ((data && data.error) || 'ตรวจสอบ SYNC_API_TOKEN'));
-          return;
-        }
-        const updatedRows = Array.isArray(data.updatedRows) ? data.updatedRows : [];
-        state.backlogTasks = (Array.isArray(state.backlogTasks) ? state.backlogTasks : []).map(t => {
-          const matchRow = updatedRows.length && updatedRows.includes(Number(t.rowIndex || 0));
-          const matchPea = String(t.peaNo) === String(peaNo) && String(t.status).trim() === 'ค้าง';
-          if (matchRow || (rowIndex < 2 && matchPea)) {
-            return { ...t, status: data.newStatus || newStatus, syncedToSheet: true };
-          }
-          return t;
-        });
-        saveState();
-        renderBacklogTasks();
-        showToast(`อัปเดต PEA ${peaNo} เป็น "${data.newStatus || newStatus}" ในชีตงานคงค้างแล้ว (${data.updatedCount || 0} แถว)`);
-      } catch (err) {
-        showToast('เชื่อมต่อ GAS ไม่สำเร็จ: ' + (err && err.message ? err.message : 'Network error'));
-      }
-    }
-
-    document.getElementById('btn-bl-sync-pending')?.addEventListener('click', syncBacklogPendingFromSheet);
-    document.getElementById('backlog-tasks-list')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-bl-update-status]');
-      if (!btn) return;
-      const newStatus = btn.getAttribute('data-bl-update-status');
-      const peaNo = btn.getAttribute('data-bl-pea') || '';
-      const rowIndex = parseInt(btn.getAttribute('data-bl-row') || '0', 10) || 0;
-      if (!confirm(`ยืนยันเปลี่ยนสถานะ PEA ${peaNo} ในชีตงานคงค้างเป็น "${newStatus}" ใช่หรือไม่?`)) return;
-      btn.disabled = true;
-      updateBacklogStatusInSheet(peaNo, rowIndex, newStatus).finally(() => { btn.disabled = false; });
-    });
 
     document.getElementById('btn-bl-lookup-mrm')?.addEventListener('click', () => {
       const rawPea = document.getElementById('bl-pea').value.replace(/\s+/g, '').replace(/^00+/, '').trim();
@@ -4199,41 +4281,39 @@
       const caMatch = note.match(/\b0\d{11}\b/);
       const ca = caMatch ? caMatch[0] : '';
 
-      // Parse GPS Lat/Long BEFORE creating records (fixes TDZ crash)
+      // Parse GPS Lat/Long FIRST (avoid TDZ ReferenceError)
       const parsedGps = parseMrmLatLng(document.getElementById('bl-latlng').value);
       const lat = parsedGps ? Number(parsedGps.lat.toFixed(6)) : 18.7904;
       const lng = parsedGps ? Number(parsedGps.lng.toFixed(6)) : 98.9847;
 
-      const gasUrl = (state.settings && state.settings.gasUrl) || state.gasUrl || '';
       let syncedToSheet = false;
-      let savedRowIndex = 0;
-
-      if (gasUrl) {
+      const blGasUrl = (state.settings && state.settings.gasUrl) || APP_CONFIG.defaultGasUrl;
+      const blGasToken = (state.settings && state.settings.gasToken) || '';
+      if (blGasUrl && blGasToken) {
         try {
-          const res = await fetch(gasUrl, {
+          const res = await fetch(blGasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'ADD_BACKLOG_TASK',
               sheetName: 'งานคงค้าง',
-              token: (state.settings && state.settings.gasToken) || '',
+              token: blGasToken,
               data: { peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra, lat, lng }
             })
           });
-          const data = await res.json().catch(() => null);
-          if (res.ok && data && data.ok) {
-            syncedToSheet = true;
-            savedRowIndex = Number(data.row || 0);
+          if (res.ok) {
+            const j = await res.json();
+            if (j && j.ok) syncedToSheet = true;
           }
         } catch {}
       }
 
-      // ALWAYS create OR update pin in Tab 3 (หมุดเทพๆ MAP) so field operators can inspect it immediately
+      // ALWAYS create OR update pin in Tab 3 (หมุดเทพๆ MAP) before referencing pinnedCase.id
       const existing = state.cases.find(c => String(c.peaNo) === peaNo);
       let pinnedCase;
       if (existing) {
         existing.status = 'PINNED';
-        existing.source = 'BACKLOG_SHEET';
+        existing.source = 'PENDING_SHEET';
         existing.feederGroup = feeder;
         existing.abnormalLabel = symptom;
         existing.lat = lat;
@@ -4261,7 +4341,7 @@
           overOneMonth: false,
           lat,
           lng,
-          source: 'BACKLOG_SHEET',
+          source: 'PENDING_SHEET',
           status: 'PINNED',
           scsClosed: false,
           gpsSource: 'MRM_PHOTO',
@@ -4270,14 +4350,11 @@
         };
         state.cases.unshift(pinnedCase);
       }
-
       if (!Array.isArray(state.backlogTasks)) state.backlogTasks = [];
       state.backlogTasks.unshift({
         id: 'BL-' + Date.now(),
-        rowIndex: savedRowIndex,
         peaNo, symptom, status: taskStatus, dateBE, note, feeder, extra, lat, lng, caseId: pinnedCase.id, syncedToSheet
       });
-
       syncMrmGpsToGis(pinnedCase);
 
       saveState();
@@ -4689,6 +4766,224 @@
       }
     });
 
+    // =========================================================================
+    // PWA Install & Self-Update Manager (v8.7.0)
+    // =========================================================================
+    let deferredInstallPrompt = null;
+    let swRegistrationRef = null;
+    let latestRemoteVersionInfo = null;
+
+    function compareSemver(a, b) {
+      const pa = String(a || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const pb = String(b || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff;
+      }
+      return 0;
+    }
+
+    function isStandalonePwa() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updatePwaModeBadge() {
+      const pill = document.getElementById('pwa-mode-pill');
+      const installBtn = document.getElementById('btn-pwa-install');
+      if (isStandalonePwa()) {
+        if (pill) {
+          pill.textContent = 'ติดตั้งเป็นแอปแล้ว';
+          pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800';
+        }
+        if (installBtn) {
+          installBtn.innerHTML = '<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ติดตั้งบนหน้าจอแล้ว';
+          installBtn.className = 'px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm';
+        }
+      } else if (pill) {
+        pill.textContent = 'เปิดผ่านเบราว์เซอร์';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function showUpdateBanner(remoteInfo) {
+      latestRemoteVersionInfo = remoteInfo || latestRemoteVersionInfo;
+      const banner = document.getElementById('pwa-update-banner');
+      const title = document.getElementById('pwa-update-title');
+      const notes = document.getElementById('pwa-update-notes');
+      const dot = document.getElementById('mob-update-dot');
+      const statusEl = document.getElementById('pwa-update-status');
+      const verText = remoteInfo && remoteInfo.version ? `v${remoteInfo.version}` : 'เวอร์ชันใหม่';
+      if (title) title.textContent = `พบเวอร์ชันใหม่ ${verText} พร้อมอัปเดต!`;
+      if (notes && remoteInfo && remoteInfo.notes) notes.textContent = remoteInfo.notes;
+      if (banner) banner.classList.remove('hidden');
+      if (dot) dot.classList.remove('hidden');
+      if (statusEl) {
+        statusEl.innerHTML = `ปัจจุบัน <span class="font-num font-bold">v${APP_CONFIG.version}</span> → พบเวอร์ชันใหม่ <span class="font-num font-extrabold text-amber-700">${verText}</span>`;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function applyPwaUpdateNow(targetVersion) {
+      showToast('กำลังล้างแคชและโหลดเวอร์ชันล่าสุด (เก็บ Token ไว้ครบ)...');
+      try {
+        if (swRegistrationRef && swRegistrationRef.waiting) {
+          swRegistrationRef.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+      } catch (_) {}
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', targetVersion || String(Date.now()));
+      window.location.replace(url.toString());
+    }
+
+    async function checkAppUpdate(manual) {
+      const statusEl = document.getElementById('pwa-update-status');
+      if (manual && statusEl) {
+        statusEl.textContent = 'กำลังตรวจสอบเวอร์ชันล่าสุดจากเซิร์ฟเวอร์...';
+      }
+      // Only fetch version.json on http/https origins
+      if (!/^https?:$/i.test(window.location.protocol)) {
+        if (manual) {
+          if (statusEl) statusEl.innerHTML = `เวอร์ชันปัจจุบัน <span class="font-num font-bold">v${APP_CONFIG.version}</span> (โหมดพรีวิวออฟไลน์ — อัปเดตอัตโนมัติทำงานเมื่อเปิดบน GitHub Pages)`;
+          showToast(`เวอร์ชันปัจจุบัน v${APP_CONFIG.version} (เปิดผ่าน GitHub Pages เพื่อเช็คอัปเดตออนไลน์)`);
+        }
+        return;
+      }
+      try {
+        if (swRegistrationRef) {
+          swRegistrationRef.update().catch(() => {});
+        }
+        const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const info = await res.json();
+        const forceBtn = document.getElementById('btn-pwa-force-reload');
+        if (info && info.version && compareSemver(info.version, APP_CONFIG.version) > 0) {
+          showUpdateBanner(info);
+          if (forceBtn) {
+            forceBtn.classList.remove('hidden');
+            forceBtn.textContent = `อัปเดตเป็น v${info.version} ทันที`;
+          }
+          if (manual) {
+            showToast(`พบเวอร์ชันใหม่ v${info.version} — แตะ "อัปเดตทันที" ที่แถบด้านบน`);
+          }
+        } else {
+          if (statusEl) {
+            statusEl.innerHTML = `เป็นเวอร์ชันล่าสุดแล้ว (<span class="font-num font-bold text-emerald-700">v${APP_CONFIG.version}</span>)`;
+          }
+          if (forceBtn) forceBtn.classList.remove('hidden');
+          if (manual) {
+            showToast(`เป็นเวอร์ชันล่าสุดแล้ว (v${APP_CONFIG.version}) — หากต้องการล้างแคช กดปุ่มสีเขียวในหน้าตั้งค่า`);
+          }
+        }
+      } catch (err) {
+        const forceBtn = document.getElementById('btn-pwa-force-reload');
+        if (manual) {
+          if (statusEl) {
+            statusEl.innerHTML = `เวอร์ชันปัจจุบัน <span class="font-num font-bold">v${APP_CONFIG.version}</span> (ไม่พบ version.json — กดปุ่มด้านล่างเพื่อล้างแคชและรีโหลดได้)`;
+          }
+          if (forceBtn) forceBtn.classList.remove('hidden');
+          showToast(`เวอร์ชันปัจจุบัน v${APP_CONFIG.version} — เปิดหน้าตั้งค่าเพื่อกดล้างแคชและรีโหลด`);
+        }
+      }
+    }
+
+    function initPwaSupport() {
+      updatePwaModeBadge();
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const installBtn = document.getElementById('btn-pwa-install');
+        if (installBtn && !isStandalonePwa()) {
+          installBtn.classList.add('ring-2', 'ring-indigo-300');
+        }
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        updatePwaModeBadge();
+        showToast('ติดตั้งแอป PEA Meter Data 70 ลงหน้าจอมือถือเรียบร้อย!');
+      });
+
+      const installBtn = document.getElementById('btn-pwa-install');
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (isStandalonePwa()) {
+            showToast('แอปนี้ติดตั้งอยู่บนหน้าจอมือถือแล้ว');
+            return;
+          }
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+              showToast('กำลังติดตั้งแอปลงหน้าจอมือถือ...');
+            }
+          } else {
+            const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            const guideEl = document.getElementById('pwa-install-guide');
+            if (guideEl) {
+              guideEl.innerHTML = isIos
+                ? '<strong>วิธีติดตั้งบน iPhone/iPad (Safari):</strong><br>1. แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรขึ้น) ด้านล่าง<br>2. เลือก <b>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</b><br>3. แตะ <b>เพิ่ม</b>'
+                : '<strong>วิธีติดตั้งบน Android (Chrome):</strong><br>1. เปิดลิงก์นี้ใน <b>Google Chrome</b><br>2. แตะจุด 3 จุด <b>(⋮)</b> มุมขวาบน<br>3. เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>';
+              guideEl.classList.remove('hidden');
+            }
+            showToast(isIos ? 'ดูวิธีติดตั้งผ่าน Safari ด้านล่างได้เลย' : 'เปิดใน Chrome แล้วแตะ ⋮ → ติดตั้งแอป');
+          }
+        });
+      }
+
+      const checkBtn = document.getElementById('btn-pwa-check-update');
+      if (checkBtn) checkBtn.addEventListener('click', () => checkAppUpdate(true));
+
+      const mobCheckBtn = document.getElementById('btn-check-update-mob');
+      if (mobCheckBtn) mobCheckBtn.addEventListener('click', () => checkAppUpdate(true));
+
+      const applyBtn = document.getElementById('btn-pwa-apply-update');
+      if (applyBtn) {
+        applyBtn.addEventListener('click', () => applyPwaUpdateNow(latestRemoteVersionInfo && latestRemoteVersionInfo.version));
+      }
+      const forceReloadBtn = document.getElementById('btn-pwa-force-reload');
+      if (forceReloadBtn) {
+        forceReloadBtn.addEventListener('click', () => applyPwaUpdateNow((latestRemoteVersionInfo && latestRemoteVersionInfo.version) || String(Date.now())));
+      }
+
+      const dismissBtn = document.getElementById('btn-pwa-dismiss-banner');
+      if (dismissBtn) {
+        dismissBtn.addEventListener('click', () => {
+          const banner = document.getElementById('pwa-update-banner');
+          if (banner) banner.classList.add('hidden');
+        });
+      }
+
+      // Register Service Worker safely on http/https origins only
+      if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          swRegistrationRef = reg;
+          if (reg.waiting) {
+            showUpdateBanner({ version: 'ใหม่', notes: 'มีอัปเดตพร้อมใช้งาน แตะ "อัปเดตทันที" เพื่อสลับเป็นเวอร์ชันล่าสุด' });
+          }
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateBanner({ version: 'ใหม่', notes: 'ดาวน์โหลดเวอร์ชันใหม่เรียบร้อย แตะ "อัปเดตทันที" เพื่อเริ่มใช้งาน' });
+              }
+            });
+          });
+        }).catch(() => {});
+        // Silent version check on load
+        setTimeout(() => checkAppUpdate(false), 1800);
+      }
+    }
+
     // Init
     loadState();
     renderAgentHub();
@@ -4699,6 +4994,7 @@
     state.cases.filter(c => c.gpsSource === 'MRM_PHOTO').forEach(syncMrmGpsToGis);
     updateGisCountBadge();
     switchTab('home');
+    initPwaSupport();
   </script>
 </body>
 </html>
