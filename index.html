@@ -2,7 +2,8 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" /U-Cube|Refresh/ititle>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PEA Meter Data 70 — U-Cube &amp; Field Ops</title>
   <meta name="theme-color" content="#6b21a8" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -86,14 +87,15 @@
           <p class="text-xs text-purple-100 truncate">กฟจ.เชียงใหม่ (A01101)</p>
         </div>
       </div>
-      <div class="mt-3 flex items-center justify-between text-[11px] bg-black/U-Cube|Refresh/ispan>
+      <div class="mt-3 flex items-center justify-between text-[11px] bg-black/20 rounded-lg px-2.5 py-1.5 text-purple-100">
+        <span id="sidebar-sync-label">โหมดต้นแบบ (U-Cube)</span>
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
       </div>
     </div>
 
     <nav class="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto" aria-label="เมนูหลัก">
       <button type="button" data-tab="home" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
-        <span class="flex items-center gap-3"><i data-lucide="layout-dashboard" class="w-4 h-4"></U-Cube|Refresh/ispan>
+        <span class="flex items-center gap-3"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> หน้าแรก (U-Cube)</span>
       </button>
       <button type="button" data-tab="inspect" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
         <span class="flex items-center gap-3"><i data-lucide="clipboard-check" class="w-4 h-4"></i> รอตรวจสอบ</span>
@@ -127,7 +129,8 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center font-extrabold text-sm border border-white/25 shrink-0">PEA</div>
           <div class="min-w-0">
-            <div class="font-bold text-sm leading-tight truncate">Meter Data 70 — กฟจ.เชียงใหม่</U-Cube|Refresh/i12/2026 เวลา 06.00 น.</div>
+            <div class="font-bold text-sm leading-tight truncate">Meter Data 70 — กฟจ.เชียงใหม่</div>
+            <div class="text-[11px] text-purple-100 truncate">U-Cube ณ 22/12/2026 เวลา 06.00 น.</div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -170,7 +173,8 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
           <div>
             <div class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 mb-1.5">
-              <i data-lucide="activity" class="w-3.5 h-3.5"></U-Cube|Refresh/idiv>
+              <i data-lucide="activity" class="w-3.5 h-3.5"></i> ข้อมูลสรุป U-Cube อัตโนมัติ (รอบ 06:30 น.)
+            </div>
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">ภาพรวมตรวจสอบมิเตอร์ — กฟจ.เชียงใหม่ (A01101)</h2>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">เดือน/ปี <span class="font-num font-semibold text-slate-700">12/2026</span> • อัปเดต ณ <span class="font-num font-semibold text-slate-700">22/12/2026 เวลา 06.00 น.</span></p>
           </div>
@@ -362,12 +366,16 @@
 
       <!-- ==================== TAB 2: AUDIT / INSPECT CARDS ==================== -->
       <section id="view-inspect" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/U-Cube|Refresh/ih2>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">ใบงานรอตรวจสอบ (รวมรูป + สถิติย้อนหลัง U-Cube)</h2>
               <p class="text-xs text-slate-500">แสดงข้อมูลผู้ใช้ไฟ รูปถ่าย และตารางหน่วยย้อนหลังในการ์ดเดียว พร้อมปุ่มคัดแยก</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
               <button type="button" id="btn-pull-ucube-cases" class="text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5 transition">
-                <i data-lucide="download-cloud" class="w-3.5 h-3.5"></U-Cube|Refresh/ispan>
+                <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
+                <span>ดึงเคส U-Cube (ACHM)</span>
               </button>
               <button type="button" id="btn-pull-backlog-pending" class="text-xs font-bold px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white shadow-sm flex items-center gap-1.5 transition">
                 <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
@@ -776,7 +784,8 @@
                   <input id="so-hours" type="text" value="1 ชม. / ใบงาน" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
                 </div>
                 <div class="sm:col-span-2">
-                  <label for="so-details" class="block text-[11px] font-bold text-slate-700 mb-1">รายละเอียดเพิ่มเติม (Additional Details)</U-Cube|Refresh/i MRM" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white" />
+                  <label for="so-details" class="block text-[11px] font-bold text-slate-700 mb-1">รายละเอียดเพิ่มเติม (Additional Details)</label>
+                  <input id="so-details" type="text" placeholder="ระบุรายละเอียดใบสั่งงาน เช่น ตรวจเช็กมิเตอร์ชำรุดตามรายงาน U-Cube / MRM" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white" />
                 </div>
               </div>
 
@@ -1046,7 +1055,7 @@
 
         <div>
           <label for="input-gas-url" class="block text-xs font-bold text-slate-700 mb-1">GAS Web App URL (/exec) — เก็บเฉพาะในเครื่องนี้</label>
-          <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/AKfycbzo0hK_sHaellr2AcR9oCTpZzzDYBARJqvi9X3lW_-jOuOITOzPn6KRfLLQRJCEnQX7xA/exec" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-purple-500" />
         </div>
         <div>
           <label for="input-gas-token" class="block text-xs font-bold text-slate-700 mb-1">SYNC_API_TOKEN — ไม่ฝังในโค้ดสาธารณะเพื่อความปลอดภัย</label>
@@ -1064,7 +1073,10 @@
         </div>
       </div>
     </div>
-  </U-Cube|Refresh/i60 backdrop-blur-sm flex items-center justify-center p-4">
+  </div>
+
+  <!-- U-Cube Bulk Photo Sync Modal -->
+  <div id="ucube-photo-sync-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
       <div class="pea-gradient text-white px-5 py-4 flex items-center justify-between">
         <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="camera" class="w-4 h-4"></i> ดึงรูปมิเตอร์จริงจาก MRM (เมนู 5.1) ทุกรายการ</h3>
@@ -1094,20 +1106,24 @@
         </div>
 
         <!-- Method 1: Console Script -->
-        <div class="rounded-xl border border-indigo-200 bg-indigo-50/U-Cube|Refresh/ispan>
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-indigo-950 text-sm">วิธีที่ 1: ดึงอัตโนมัติจากหน้า U-Cube (แนะนำ)</span>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">ทุกรายการพร้อมกัน</span>
           </div>
           <ol class="list-decimal list-inside text-slate-700 space-y-1">
             <li>เปิดหน้า <code class="font-num">ucube.pea.co.th</code> ที่ล็อกอินไว้แล้ว กด <kbd class="px-1.5 py-0.5 bg-white border rounded font-num">F12</kbd> ไปที่แท็บ <b>Console</b></li>
             <li>กดปุ่ม <b>คัดลอกสคริปต์</b> ด้านล่าง แล้ววางกด Enter ระบบจะโหลดไฟล์ <code class="font-num">ucube_photos_sync.json</code> ให้อัตโนมัติ</li>
-            <li>นำไฟล์ <code class="font-num">ucube_photos_sync.json</U-Cube|Refresh/ib></li>
+            <li>นำไฟล์ <code class="font-num">ucube_photos_sync.json</code> มาอัปโหลดที่ปุ่ม <b>นำเข้า JSON รูป U-Cube</b></li>
           </ol>
           <textarea id="ucube-sync-script-box" readonly rows="4" class="w-full font-num text-[11px] p-2.5 rounded-lg border border-indigo-200 bg-slate-900 text-emerald-300 focus:outline-none"></textarea>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="btn-copy-ucube-script" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-center gap-1.5">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></U-Cube|Refresh/ibutton>
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> คัดลอกสคริปต์ดึงรูป U-Cube
+            </button>
             <label class="flex-1 cursor-pointer py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5">
-              <i data-lucide="upload" class="w-3.5 h-3.5"></U-Cube|Refresh/ijson" class="hidden" />
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> นำเข้า JSON รูป U-Cube
+              <input type="file" id="ucube-json-import" accept=".json,application/json" class="hidden" />
             </label>
           </div>
         </div>
@@ -1636,7 +1652,7 @@
 
   <script>
     // =========================================================================
-    //U-Cube|Refresh/i12/2026 & Chiang Mai Coords)
+    // Grounded Initial State (From U-Cube Screenshots 22/12/2026 & Chiang Mai Coords)
     // =========================================================================
     const APP_CONFIG = {
       version: '8.7.0',
@@ -1930,7 +1946,56 @@
               gasToken: parsed.settings.gasToken || ''
             };
           }
-          //U-Cube|Refresh/i* sandbox storage fallback */ }
+          // Auto-migrate version config & real U-Cube photo when APP_CONFIG.version bumps
+          if (parsed && parsed.appVersion !== APP_CONFIG.version) {
+            const def290 = DEFAULT_CASES.find(d => d.id === 'UC-29072828');
+            const cur290 = state.cases.find(c => c.id === 'UC-29072828');
+            if (def290 && cur290 && !cur290.photoIsRealUcube) {
+              cur290.photoUrl = def290.photoUrl;
+              cur290.photoIsRealUcube = true;
+            }
+            const def264 = DEFAULT_CASES.find(x => x.id === 'UC-26463265');
+            const cur264 = (parsed.cases || []).find(x => x.id === 'UC-26463265');
+            if (def264 && cur264 && !cur264.photoIsRealUcube) {
+              cur264.photoUrl = def264.photoUrl;
+              cur264.photoIsRealUcube = true;
+              cur264.photoSource = 'MRM';
+              cur264.lat = def264.lat;
+              cur264.lng = def264.lng;
+              cur264.gpsSource = 'MRM_PHOTO';
+            }
+            if (def264 && cur264 && !cur264.gpsSource) {
+              cur264.lat = def264.lat;
+              cur264.lng = def264.lng;
+              cur264.gpsSource = 'MRM_PHOTO';
+            }
+            ['UC-6000258095', 'UC-27049687', 'UC-5600057321'].forEach(ucId => {
+              const defCase = DEFAULT_CASES.find(d => d.id === ucId);
+              const curCase = state.cases.find(c => c.id === ucId);
+              if (defCase && curCase) {
+                curCase.ca = defCase.ca;
+                curCase.address = defCase.address;
+                curCase.meterSpec = defCase.meterSpec;
+                curCase.sixDigit = defCase.sixDigit;
+                curCase.portion = defCase.portion;
+                curCase.ptc = defCase.ptc;
+                curCase.abnormalCode = defCase.abnormalCode;
+                curCase.abnormalLabel = defCase.abnormalLabel;
+                curCase.lat = defCase.lat;
+                curCase.lng = defCase.lng;
+                curCase.gpsSource = defCase.gpsSource;
+                if (typeof defCase.clampAmp === 'number') curCase.clampAmp = defCase.clampAmp;
+                if (defCase.faceplateDefectNote) curCase.faceplateDefectNote = defCase.faceplateDefectNote;
+                curCase.history = defCase.history;
+              }
+            });
+            if (!state.settings.gasUrl || state.settings.gasUrl.indexOf('AKfycbxGlN0rmEL75uL') !== -1 || state.settings.gasUrl.indexOf('AKfycbxVzhxfu_xHkr') !== -1 || state.settings.gasUrl.indexOf('AKfycbzk8AjooygSlPMf') !== -1 || state.settings.gasUrl.indexOf('AKfycbwwjBIRdz18lyGGL') !== -1) {
+              state.settings.gasUrl = APP_CONFIG.defaultGasUrl;
+            }
+            saveState();
+          }
+        }
+      } catch (e) { /* sandbox storage fallback */ }
     }
 
     function saveState() {
@@ -2050,15 +2115,82 @@
 
     // =========================================================================
     // Rendering
-    //U-Cube|Refresh/i/ =========================================================================
-    //U-Cube|Refresh/i Google Drive Photo URL Resolver + PEA Rule Engine AI Triage
+    // =========================================================================
+    function updateCounts() {
+      const inspectCnt = state.cases.filter(c => c.status === 'INSPECT').length;
+      const mapCnt = state.cases.filter(c => c.status === 'PINNED').length;
+      const normalCnt = state.cases.filter(c => c.status === 'NORMAL').length;
+      const faultyCnt = state.cases.filter(c => c.status === 'FAULTY').length;
+      const decidedCnt = normalCnt + faultyCnt;
+
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setText('badge-inspect-desk', inspectCnt);
+      setText('badge-inspect-mob', inspectCnt);
+      setText('badge-map-desk', mapCnt);
+      setText('badge-map-mob', mapCnt);
+      setText('badge-decided-desk', decidedCnt);
+      setText('badge-decided-mob', decidedCnt);
+
+      setText('stat-home-inspect', inspectCnt);
+      setText('stat-home-map', mapCnt);
+      setText('stat-home-normal', normalCnt);
+      setText('stat-home-faulty', faultyCnt);
+
+      const syncLabel = document.getElementById('sidebar-sync-label');
+      if (syncLabel) {
+        syncLabel.textContent = state.settings.gasUrl ? 'พร้อมเชื่อม GAS Sheets' : 'โหมดต้นแบบ (U-Cube)';
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['home', 'inspect', 'map', 'decided', 'intake'].forEach(t => {
+        const sec = document.getElementById(`view-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-purple-50 text-purple-800 border border-purple-200 transition'
+          : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+      });
+
+      document.querySelectorAll('.nav-btn-mob').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn-mob relative flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-extrabold text-purple-700 bg-purple-50'
+          : 'nav-btn-mob relative flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold text-slate-500';
+      });
+
+      renderAll();
+    }
+
+    // =========================================================================
+    // Real U-Cube / Google Drive Photo URL Resolver + PEA Rule Engine AI Triage
     // =========================================================================
     function parseMrmLatLng(raw) {
       if (!raw) return null;
       const s = String(raw).trim();
       const m1 = s.match(/Lat\s*[:=]?\s*([+-]?\d+(?:\.\d+)?)[^\d+-]+(?:Lng|Lon|Long)\s*[:=]?\s*([+-]?\d+(?:\.\d+)?)/i);
       if (m1) return { lat: parseFloat(m1[1]), lng: parseFloat(m1[2]) };
-      const m2 = s.match(/([+-]?\d{1,2}\.\d+)\s*[,\s]+([+-]?\d{2,3}\.\d+)/U-Cube|Refresh/iApp'
+      const m2 = s.match(/([+-]?\d{1,2}\.\d+)\s*[,\s]+([+-]?\d{2,3}\.\d+)/);
+      if (m2) return { lat: parseFloat(m2[1]), lng: parseFloat(m2[2]) };
+      return null;
+    }
+
+    function syncMrmGpsToGis(c) {
+      if (!c || !c.peaNo || typeof c.lat !== 'number' || typeof c.lng !== 'number') return;
+      if (!Array.isArray(state.gisRecords)) state.gisRecords = [];
+      const idx = state.gisRecords.findIndex(g => String(g.peaNo) === String(c.peaNo));
+      const rec = {
+        peaNo: c.peaNo,
+        ca: c.ca || '',
+        mru: c.mru || '',
+        customerName: c.customerName || '',
+        lat: Number(c.lat.toFixed(6)),
+        lng: Number(c.lng.toFixed(6)),
+        source: c.gpsSource === 'MRM_PHOTO' ? 'MRM Photo GPS' : 'U-Cube/App'
       };
       if (idx >= 0) state.gisRecords[idx] = rec;
       else state.gisRecords.unshift(rec);
@@ -2156,7 +2288,15 @@
           badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
           confidence = 86;
           reasons.push(`หน่วยล่าสุดตกเหลือ ${currUnit.toLocaleString()} จากเฉลี่ย ${avgNormal.toLocaleString()} หน่วย`);
-          reasons.push('รหัส 06 — แนะนำตรวจสภาพหน้าปัด/ขั้วต่อและเช็กแป้นไม้เก่า (M2/U-Cube|Refresh/iเดือน)`);
+          reasons.push('รหัส 06 — แนะนำตรวจสภาพหน้าปัด/ขั้วต่อและเช็กแป้นไม้เก่า (M2/M4)');
+        }
+      } else if (code === '09' || label.includes('หามิเตอร์ไม่พบ')) {
+        recommendation = 'PINNED';
+        recLabel = 'แนะนำ: ปักหมุดตรวจซ้ำ (เช็กประวัติงดจ่ายไฟ)';
+        badgeClass = 'bg-purple-100 text-purple-900 border-purple-200';
+        confidence = 91;
+        mode = c.photoIsRealUcube ? 'Rule + รูปจริง U-Cube' : 'Rule Engine 80%';
+        reasons.push(`เดือนล่าสุดหน่วยเป็น 0 (ปกติใช้เฉลี่ย ~${avgNormal.toLocaleString()} หน่วย/เดือน)`);
         reasons.push('กฎข้อ 4 (ตู้ว่าง/รหัส 09): ตรวจสอบประวัติงดจ่ายไฟหรือถอดมิเตอร์ก่อนตัดสินชำรุด');
       } else if (code === '10' || label.includes('พบช')) {
         recommendation = 'PINNED';
@@ -2266,7 +2406,17 @@
           <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
             <p class="text-sm font-bold text-slate-700">ไม่มีใบงานรอตรวจสอบในตัวกรองนี้</p>
             <p class="text-xs text-slate-500 mt-1">ลองเลือกหัวสายอื่น หรือดูรายการที่คัดแยกแล้วในแท็บ หมุดเทพๆ / รอปิดงาน</p>
-          </U-Cube|Refresh/i95 text-white px-2 py-0.5 rounded-md shadow">${srcLabel}</span>`
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const waitColor = c.waitDays >= 6 ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-sky-100 text-sky-800 border-sky-200';
+        const ai = runPeaRuleAiAnalysis(c);
+        const imgSrc = resolveMeterImageUrl(c.photoUrl);
+        const srcLabel = c.photoSource === 'MRM' ? 'รูปจริง MRM' : 'รูปจริง U-Cube';
+        const photoTag = c.photoIsRealUcube
+          ? `<span class="absolute top-2 left-2 text-[10px] font-extrabold bg-emerald-600/95 text-white px-2 py-0.5 rounded-md shadow">${srcLabel}</span>`
           : '<span class="absolute top-2 left-2 text-[10px] font-bold bg-slate-900/75 text-slate-200 px-2 py-0.5 rounded-md">รอดึงรูปจาก MRM</span>';
         const rowsHtml = (c.history || []).slice(0, 6).map(h => `
           <tr class="${h.abnormal ? 'bg-rose-50/90 text-rose-700 font-bold' : 'text-slate-700'} border-t border-slate-100">
@@ -2301,7 +2451,10 @@
                   <div><b>สเปก:</b> ${c.meterSpec}</div>
                   <div><b>Inst:</b> ${c.installation} • <b>ใบสั่ง:</b> ${c.orderNo}</div>
                 </div>
-              </U-Cube|Refresh/i Drive Image) -->
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+                <!-- Photo (Real U-Cube / Drive Image) -->
                 <div class="lg:col-span-4 space-y-1.5">
                   <button type="button" data-zoom-id="${c.id}" class="group relative w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 block">
                     <img src="${imgSrc}" alt="รูปมิเตอร์ PEA ${c.peaNo}" loading="lazy" class="w-full h-48 object-cover group-hover:scale-105 transition duration-200" />
@@ -2339,7 +2492,8 @@
                 </div>
                 <!-- Usage History -->
                 <div class="lg:col-span-8 border border-slate-200 rounded-xl overflow-hidden">
-                  <div class="px-3 py-1.5 bg-slate-100/U-Cube|Refresh/ispan>
+                  <div class="px-3 py-1.5 bg-slate-100/80 text-xs font-bold text-slate-700 flex items-center justify-between">
+                    <span>สถิติการใช้ไฟย้อนหลัง (U-Cube)</span>
                     <span class="text-[11px] text-slate-500">หน่วย SAP</span>
                   </div>
                   <div class="overflow-x-auto">
@@ -2588,7 +2742,87 @@
 
     // =========================================================================
     // Event Delegation & Controls
-    //U-Cube|Refresh/i>`;
+    // =========================================================================
+    document.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-tab]');
+      if (tabBtn) {
+        switchTab(tabBtn.dataset.tab);
+        return;
+      }
+
+      const jumpBtn = e.target.closest('[data-jump-filter]');
+      if (jumpBtn) {
+        state.inspectCode = jumpBtn.dataset.jumpFilter;
+        const sel = document.getElementById('inspect-code-filter');
+        if (sel) sel.value = state.inspectCode;
+        switchTab('inspect');
+        showToast('กรองรายการตามการ์ด U-Cube ที่เลือกแล้ว');
+        return;
+      }
+
+      const inspectFeederBtn = e.target.closest('[data-inspect-feeder]');
+      if (inspectFeederBtn) {
+        state.inspectFeeder = inspectFeederBtn.dataset.inspectFeeder;
+        renderInspectTab();
+        return;
+      }
+
+      const mapFeederBtn = e.target.closest('[data-map-feeder]');
+      if (mapFeederBtn) {
+        state.mapFeeder = mapFeederBtn.dataset.mapFeeder;
+        renderMapTab();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        return;
+      }
+
+      const decidedFilterBtn = e.target.closest('[data-decided-filter]');
+      if (decidedFilterBtn) {
+        state.decidedFilter = decidedFilterBtn.dataset.decidedFilter;
+        renderDecidedTab();
+        return;
+      }
+
+      const decideBtn = e.target.closest('[data-decide-id]');
+      if (decideBtn) {
+        const id = decideBtn.dataset.decideId;
+        const target = decideBtn.dataset.decideTo;
+        const item = state.cases.find(c => c.id === id);
+        if (item) {
+          if (target === 'NORMAL' || target === 'FAULTY') {
+            openScsDecisionModal(id, target);
+            return;
+          }
+          item.status = target;
+          if (target === 'INSPECT') item.scsClosed = false;
+          saveState();
+          renderAll();
+          const labels = {
+            PINNED: `ปักหมุด PEA ${item.peaNo} ลงแผนที่ หมุดเทพๆ แล้ว`,
+            INSPECT: `ส่ง PEA ${item.peaNo} กลับไปแท็บรอตรวจสอบ`
+          };
+          showToast(labels[target] || 'อัปเดตสถานะแล้ว');
+        }
+        return;
+      }
+
+      const closeScsBtn = e.target.closest('[data-close-scs]');
+      if (closeScsBtn) {
+        const item = state.cases.find(c => c.id === closeScsBtn.dataset.closeScs);
+        if (item) {
+          item.scsClosed = !item.scsClosed;
+          saveState();
+          renderAll();
+          showToast(item.scsClosed ? `บันทึก [SCS: ปิดงานแล้ว] PEA ${item.peaNo}` : `ยกเลิกสถานะปิดงาน PEA ${item.peaNo}`);
+        }
+        return;
+      }
+
+      const zoomBtn = e.target.closest('[data-zoom-id]');
+      if (zoomBtn) {
+        const item = state.cases.find(c => c.id === zoomBtn.dataset.zoomId);
+        if (item) {
+          document.getElementById('photo-modal-title').textContent = `${item.mru} • PEA ${item.peaNo} — ${item.customerName}`;
+          document.getElementById('photo-modal-body').innerHTML = `<img src="${resolveMeterImageUrl(item.photoUrl)}" alt="รูปมิเตอร์" class="max-h-[70vh] w-auto rounded-lg" />`;
           document.getElementById('photo-modal').classList.remove('hidden');
         }
         return;
@@ -2635,7 +2869,39 @@
           <div><b>ชีตหลัก:</b> ${APP_CONFIG.masterSheetName}</div>
           <div><b>โฟลเดอร์รูป:</b> ${APP_CONFIG.photoFolderName}</div>
           <div><b>ผู้ลงนาม:</b> ${APP_CONFIG.defaultSignerName} (${APP_CONFIG.defaultSignerPos})</div>
-          <div><b>รอบบอทเช้า:</b> ${APP_CONFIG.morningPipelineTime} • <b>Telegram:</b> ${APP_CONFIG.telegramEnabled ? 'เปิด' : 'ปิดรอคำสั่ง'}</U-Cube|Refresh/ijson' });
+          <div><b>รอบบอทเช้า:</b> ${APP_CONFIG.morningPipelineTime} • <b>Telegram:</b> ${APP_CONFIG.telegramEnabled ? 'เปิด' : 'ปิดรอคำสั่ง'}</div>
+        `;
+      }
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+    document.getElementById('btn-open-settings-desk').addEventListener('click', openSettings);
+    document.getElementById('btn-open-settings-mob').addEventListener('click', openSettings);
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+      document.getElementById('settings-modal').classList.add('hidden');
+    });
+    document.getElementById('settings-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'settings-modal') e.target.classList.add('hidden');
+    });
+
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      state.settings.gasUrl = document.getElementById('input-gas-url').value.trim();
+      state.settings.gasToken = document.getElementById('input-gas-token').value.trim();
+      saveState();
+      updateCounts();
+      document.getElementById('settings-modal').classList.add('hidden');
+      showToast('บันทึกการตั้งค่า GAS เรียบร้อยแล้ว');
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      state.cases = JSON.parse(JSON.stringify(DEFAULT_CASES));
+      saveState();
+      renderAll();
+      document.getElementById('settings-modal').classList.add('hidden');
+      showToast('รีเซ็ตข้อมูลตัวอย่าง U-Cube เรียบร้อยแล้ว');
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.cases, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2846,7 +3112,58 @@
           updateGisCountBadge();
           showToast(`นำเข้าพิกัด GIS LOAD สำเร็จ +${added} รายการ`);
         } catch (err) {
-          showToast('ไม่สามารถอ่านไฟล์ GIS ได้ กรุณาตรวจสอบรูปแบบ CSV/U-Cube|Refresh/i/U-Cube|Refresh/iplain;charset=utf-8' },
+          showToast('ไม่สามารถอ่านไฟล์ GIS ได้ กรุณาตรวจสอบรูปแบบ CSV/JSON');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.addEventListener('change', (e) => {
+      const inp = e.target.closest('[data-upload-photo-id]');
+      if (!inp) return;
+      const id = inp.dataset.uploadPhotoId;
+      const file = inp.files && inp.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const item = state.cases.find(c => c.id === id);
+        if (item) {
+          item.photoUrl = reader.result;
+          item.photoIsRealUcube = true;
+          saveState();
+          renderAll();
+          showToast(`อัปเดตรูปจริง U-Cube ของ PEA ${item.peaNo} แล้ว`);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // U-Cube Bulk Photo Sync Modal Events
+    const ucubeSyncModal = document.getElementById('ucube-photo-sync-modal');
+    document.getElementById('btn-open-ucube-photo-sync').addEventListener('click', () => {
+      document.getElementById('ucube-sync-script-box').value = buildUcubePhotoSyncScript();
+      const missingCount = state.cases.filter(c => c.status === 'INSPECT' && !c.photoIsRealUcube).length;
+      const qPill = document.getElementById('mrm-pending-queue-pill');
+      if (qPill) qPill.textContent = `รอรูป ${missingCount} รายการ`;
+      ucubeSyncModal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('btn-copy-ps-worker').addEventListener('click', async () => {
+      const cmd = 'cd C:\\pea-meter-data-70; .\\.venv\\Scripts\\Activate.ps1; python mrm_worker.py';
+      try { await navigator.clipboard.writeText(cmd); } catch {}
+      showToast('คัดลอกคำสั่ง PowerShell สำหรับรัน Office PC MRM Worker แล้ว');
+    });
+
+    document.getElementById('btn-poll-agent-commands').addEventListener('click', async () => {
+      if (!(state.settings && state.settings.gasUrl)) {
+        showToast('กรุณาตั้งค่า GAS Web App URL ในปุ่มตั้งค่า (เฟือง) ก่อนเช็กผลคิว AgentCommands');
+        return;
+      }
+      try {
+        const res = await fetch(state.settings.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'GET_AGENT_COMMANDS_RESULTS', token: (state.settings && state.settings.gasToken) || '' })
         });
         const data = await res.json();
@@ -2993,7 +3310,109 @@
         try {
           const res = await fetch(gasUrl, {
             method: 'POST',
-            headers: { 'Content-Type': 'text/U-Cube|Refresh/i[^0-9.-]/U-Cube|Refresh/i\s+/g, '');
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'GET_UCUBE_PENDING_CASES', token: gasToken, mruPrefix: 'ACHM', limit: 250 })
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            showToast('ดึงข้อมูลไม่สำเร็จ: ' + ((data && data.error) || 'ตรวจสอบ Token'));
+            return;
+          }
+          const incoming = Array.isArray(data.cases) ? data.cases : [];
+          let added = 0;
+          incoming.forEach(u => {
+            if (state.cases.some(c => String(c.peaNo) === String(u.peaNo))) return;
+            state.cases.unshift({
+              id: u.id || ('UC-' + u.peaNo),
+              peaNo: u.peaNo,
+              ca: u.ca || '-',
+              installation: u.installation || '-',
+              orderNo: u.orderNo || '',
+              mru: u.mru || 'ACHM00',
+              feederGroup: resolveAchmFeederGroup(u.mru || 'ACHM00'),
+              customerName: u.customerName || 'ผู้ใช้ไฟ กฟจ.เชียงใหม่',
+              address: u.address || 'กฟจ.เชียงใหม่ (A01101)',
+              meterSpec: u.meterSize || '1 เฟส',
+              abnormalCode: u.abnormalCode || '06',
+              abnormalLabel: u.reportedReason || 'U-Cube Alert',
+              waitDays: Number(u.daysPending || 0),
+              overOneMonth: Number(u.daysPending || 0) >= 30,
+              status: 'INSPECT',
+              scsClosed: false,
+              lat: Number(u.lat) || 18.7883,
+              lng: Number(u.lng) || 98.9853,
+              gpsSource: u.lat ? 'UCUBE' : '',
+              photoUrl: u.photoUrl || makeMeterSvg(u.peaNo, u.mru || 'ACHM00', 'U-Cube', 'fault'),
+              photoIsRealUcube: Boolean(u.photoUrl),
+              photoSource: u.photoUrl ? 'MRM' : 'UCUBE_PLACEHOLDER',
+              history: (u.usageHistory || []).map(h => ({
+                ym: h.period || h.ym || h.month || '-',
+                prev: (h.cells && h.cells[1]) || h.prev || '-',
+                curr: (h.cells && h.cells[2]) || h.curr || h.reading || '-',
+                unit: Number(String((h.cells && h.cells[3]) ?? h.unit ?? h.units ?? '0').replace(/[^0-9.-]/g, '')) || 0,
+                note: (h.cells && h.cells[4]) || h.note || h.code || '-',
+                abnormal: Boolean(h.abnormal)
+              }))
+            });
+            added++;
+          });
+          saveState();
+          renderAll();
+          showToast(`ดึงเคส U-Cube (ACHM) เข้าแท็บรอตรวจเพิ่ม ${added} รายการ (ทั้งหมดในชีต ${data.totalAchm || incoming.length} รายการ)`);
+        } catch (err) {
+          showToast('เชื่อมต่อ GAS ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตหรือ Web App URL');
+        }
+      });
+    }
+
+    document.getElementById('btn-close-ucube-photo-sync').addEventListener('click', () => {
+      ucubeSyncModal.classList.add('hidden');
+    });
+    document.getElementById('btn-copy-ucube-script').addEventListener('click', async () => {
+      const box = document.getElementById('ucube-sync-script-box');
+      try {
+        await navigator.clipboard.writeText(box.value);
+        showToast('คัดลอกสคริปต์แล้ว นำไปวางใน Console หน้า ucube.pea.co.th ได้เลย');
+      } catch {
+        box.select();
+        document.execCommand('copy');
+        showToast('คัดลอกสคริปต์แล้ว');
+      }
+    });
+    document.getElementById('ucube-json-import').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const map = data.photos || data;
+          let matched = 0;
+          state.cases.forEach(c => {
+            const url = map[c.peaNo] || map[c.ca] || map[c.id];
+            if (url && typeof url === 'string') {
+              c.photoUrl = url;
+              c.photoIsRealUcube = true;
+              matched++;
+            }
+          });
+          saveState();
+          renderAll();
+          ucubeSyncModal.classList.add('hidden');
+          showToast(`นำเข้ารูปจริงจาก U-Cube สำเร็จ ${matched} รายการ`);
+        } catch {
+          showToast('ไฟล์ JSON ไม่ถูกต้อง กรุณาใช้ไฟล์ ucube_photos_sync.json');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    document.getElementById('ucube-batch-photos').addEventListener('change', async (e) => {
+      const files = [...(e.target.files || [])];
+      if (!files.length) return;
+      let matched = 0;
+      for (const f of files) {
+        const name = f.name.replace(/\s+/g, '');
         const item = state.cases.find(c => (c.peaNo && name.includes(c.peaNo)) || (c.ca && name.includes(c.ca)));
         if (!item) continue;
         const dataUrl = await new Promise((res) => {
@@ -4193,7 +4612,36 @@
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
       const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon /U-Cube|Refresh/i${inspectItems.length} รายการ • ขาดรูป MRM ${missingPhotos} รายการ`,
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getTabAgentsConfig() {
+      const inspectItems = state.cases.filter(c => c.status === 'INSPECT');
+      const missingPhotos = inspectItems.filter(c => !c.photoIsRealUcube).length;
+      const pinnedItems = state.cases.filter(c => c.status === 'PINNED');
+      const decidedItems = state.cases.filter(c => c.status === 'NORMAL' || c.status === 'FAULTY');
+      const faultyNoPdf = decidedItems.filter(c => c.status === 'FAULTY' && !c.approvalForm).length;
+      const scsOrders = Array.isArray(state.scsOpenOrders) ? state.scsOpenOrders : [];
+      const mismatchOrders = scsOrders.filter(o => o.subAgentMismatch).length;
+      const improveCount = typeof getImproveMetersList === 'function' ? getImproveMetersList().length : 0;
+
+      return [
+        {
+          tab: 'home',
+          name: 'KPI & Triage Analyst',
+          skill: 'U-Cube • งานชำรุด • ไม้แป้นห้อยเอียง',
+          color: 'purple',
+          summary: `รอตรวจ ${inspectItems.length} • ชำรุด ${(typeof getFaultyMetersList === 'function' ? getFaultyMetersList().length : 0)} • ไม้แป้นต้องปรับปรุง ${improveCount}`,
+          actionLabel: 'สรุปงานเร่งด่วนเช้านี้',
+          actionId: 'run-agent-home'
+        },
+        {
+          tab: 'inspect',
+          name: 'MRM Vision & Rule Auditor',
+          skill: 'ตรวจ 3 สัญญาณ • กฎเหล็ก 4 ข้อ • ดึงรูป MRM 5.1',
+          color: 'indigo',
+          summary: `มีรูปจริง ${inspectItems.length - missingPhotos}/${inspectItems.length} รายการ • ขาดรูป MRM ${missingPhotos} รายการ`,
           actionLabel: 'เปิดคิวดึงรูป MRM 5.1 ทั้งหมด',
           actionId: 'run-agent-inspect'
         },
@@ -4579,7 +5027,7 @@
     initPwaSupport();
   </script>
 <script>
-// Auto-Refresh ข้อมลจาก GAS ทุก 20 นาที (คงขั้นตอนเดิมทั้งหมด)
+// Auto-Refresh GAS every 20 minutes
 setInterval(() => {
   try {
     const btn = Array.from(document.querySelectorAll('button')).find(b => /U-Cube|Refresh/i.test(b.innerText || ''));
