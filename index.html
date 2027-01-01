@@ -4042,7 +4042,46 @@ listEl.innerHTML = __visibleFiltered.map(c => {
     let soPhoto1Data = '';
     let soPhoto2Data = '';
 
-    function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
+    async function autoAnalyzeSoMeterPhoto(dataUrl) {
+  try {
+    if (typeof showToast === 'function') showToast('AI กำลังอ่านรูปหน้ามิเตอร์และดึงข้อมูลพื้นฐาน...');
+    const gasUrl = (typeof GAS_WEB_APP_URL !== 'undefined' && GAS_WEB_APP_URL)
+      || localStorage.getItem('pea_gas_url')
+      || 'https://script.google.com/macros/s/AKfycbzo0hK_sHaellr2AcR9oCTpZzzDYBARJqvi9X3lW_-jOuOITOzPn6KRfLLQRJCEnQX7xA/exec';
+    const token = localStorage.getItem('pea_sync_token') || localStorage.getItem('syncApiToken') || '';
+    const res = await fetch(gasUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'ANALYZE_METER_PHOTO', token, imageBase64: dataUrl })
+    });
+    const d = await res.json();
+    if (!d || !d.ok) {
+      if (typeof showToast === 'function') showToast('AI อ่านรูปไม่สำเร็จ: ' + ((d && d.error) || 'unknown'));
+      return;
+    }
+    const caEl = document.getElementById('so-ca-list');
+    if (caEl && (d.ca || d.peaNo)) caEl.value = d.ca || d.peaNo;
+    const readEl = document.getElementById('so-res-reading');
+    if (readEl && d.reading) readEl.value = d.reading;
+    const dateEl = document.getElementById('so-res-date');
+    if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+    const detEl = document.getElementById('so-details');
+    if (detEl) {
+      const parts = [];
+      if (d.peaNo) parts.push('PEA: ' + d.peaNo);
+      if (d.customerName) parts.push('ชื่อ: ' + d.customerName);
+      if (d.mru) parts.push('สาย: ' + d.mru);
+      if (d.condition) parts.push('สภาพ: ' + d.condition);
+      if (d.summary) parts.push(d.summary);
+      detEl.value = '[AI] ' + parts.join(' | ');
+    }
+    if (typeof showToast === 'function') showToast('AI เติมข้อมูลเรียบร้อย! ตรวจสอบแล้วกดส่งเปิดงาน SCS ได้เลย');
+  } catch (err) {
+    console.error('autoAnalyzeSoMeterPhoto:', err);
+  }
+}
+
+function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
       const inp = document.getElementById(inputId);
       if (!inp) return;
       inp.addEventListener('change', () => {
@@ -4053,6 +4092,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
           if (slot === 1) soPhoto1Data = reader.result;
           else soPhoto2Data = reader.result;
           document.getElementById(previewId).innerHTML = `<img loading="lazy" decoding="async" src="${reader.result}" alt="รูปที่ ${slot}" class="w-full h-full object-cover" />`;
+      if (slot === 1 && typeof autoAnalyzeSoMeterPhoto === 'function') autoAnalyzeSoMeterPhoto(reader.result);
           document.getElementById(clearBtnId).classList.remove('hidden');
         };
         reader.readAsDataURL(file);
