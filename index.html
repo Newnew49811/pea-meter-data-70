@@ -607,6 +607,22 @@
 
           <!-- ACHM Feeder Chips -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="inspect-feeder-chips"></div>
+
+          <!-- Photo Timestamp Mode Toggle (Synced across app via localStorage) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-purple-50/60 px-3 py-2 text-xs">
+            <div class="flex items-center gap-2">
+              <i data-lucide="clock-4" class="w-4 h-4 text-purple-700 shrink-0"></i>
+              <div>
+                <span class="font-extrabold text-purple-950">ประทับเวลา + พิกัด GPS บนรูป (Timestamp)</span>
+                <span class="text-[11px] text-slate-600 ml-1.5 hidden sm:inline">ประทับ พ.ศ./เวลา + พิกัดจริง + กฟจ.เชียงใหม่ (A01101) มุมขวาล่างเมื่อแนบรูป</span>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" data-photo-timestamp-toggle checked class="sr-only peer" />
+              <span class="relative w-10 h-5 rounded-full bg-slate-300 peer-checked:bg-[#74045F] transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"></span>
+              <span data-photo-timestamp-label class="font-bold text-[11px] text-purple-900 min-w-[26px]">เปิด</span>
+            </label>
+          </div>
         </div>
 
         <!-- Audit Card List -->
@@ -1096,6 +1112,18 @@
                   </div>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">ซิงก์เข้าชีตข้อมูลมิเตอร์ปี 70</span>
                 </div>
+                <!-- Photo Timestamp Mode Toggle (SCS Open Order Form) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="clock-4" class="w-4 h-4 text-[#74045F] shrink-0"></i>
+                    <span class="font-extrabold text-slate-900">ประทับเวลา + พิกัด GPS บนรูป (Timestamp)</span>
+                  </div>
+                  <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" id="so-photo-timestamp-toggle" data-photo-timestamp-toggle checked class="sr-only peer" />
+                    <span class="relative w-10 h-5 rounded-full bg-slate-300 peer-checked:bg-[#74045F] transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"></span>
+                    <span data-photo-timestamp-label class="font-bold text-[11px] text-purple-900 min-w-[26px]">เปิด</span>
+                  </label>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <!-- Photo 1 -->
                   <div class="rounded-xl border border-dashed border-purple-300 bg-white p-2.5 space-y-2">
@@ -1493,6 +1521,14 @@
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
           <div class="font-extrabold text-slate-900 text-sm">วิธีที่ 2: เลือกรูปจากเครื่องทีเดียวหลายไฟล์</div>
           <p class="text-slate-600">ตั้งชื่อไฟล์ให้มีเลข PEA หรือ CA (เช่น <code class="font-num">26463265.jpg</code>, <code class="font-num">6000258095.png</code>) แอปจะจับคู่ลงการ์ดแต่ละใบให้อัตโนมัติ</p>
+          <div class="flex items-center justify-between gap-2 rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs">
+            <span class="font-bold text-slate-800">ประทับเวลา + พิกัด GPS บนรูป (Timestamp)</span>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" data-photo-timestamp-toggle checked class="sr-only peer" />
+              <span class="relative w-10 h-5 rounded-full bg-slate-300 peer-checked:bg-[#74045F] transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"></span>
+              <span data-photo-timestamp-label class="font-bold text-[11px] text-purple-900 min-w-[26px]">เปิด</span>
+            </label>
+          </div>
           <label class="cursor-pointer w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold flex items-center justify-center gap-1.5">
             <i data-lucide="images" class="w-3.5 h-3.5"></i> เลือกรูปหลายไฟล์พร้อมกัน (จับคู่ตามเลข PEA/CA)
             <input type="file" id="ucube-batch-photos" accept="image/*" multiple class="hidden" />
@@ -3690,14 +3726,18 @@ listEl.innerHTML = __visibleFiltered.map(c => {
       const file = inp.files && inp.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         const item = state.cases.find(c => c.id === id);
         if (item) {
-          item.photoUrl = reader.result;
+          const stamped = await applyPhotoTimestampWatermark(reader.result, {
+            peaNo: item.peaNo || '',
+            ca: item.ca || ''
+          });
+          item.photoUrl = stamped || reader.result;
           item.photoIsRealUcube = true;
           saveState();
           renderAll();
-          showToast(`อัปเดตรูปจริง U-Cube ของ PEA ${item.peaNo} แล้ว`);
+          showToast(`อัปเดตรูปจริง${isPhotoTimestampEnabled() ? ' (ประทับเวลาแล้ว)' : ''} ของ PEA ${item.peaNo} แล้ว`);
         }
       };
       reader.readAsDataURL(file);
@@ -3980,6 +4020,8 @@ listEl.innerHTML = __visibleFiltered.map(c => {
     document.getElementById('ucube-batch-photos').addEventListener('change', async (e) => {
       const files = [...(e.target.files || [])];
       if (!files.length) return;
+      const useTs = isPhotoTimestampEnabled();
+      const batchGps = useTs ? await getRealtimeGpsPosition(3000) : null;
       let matched = 0;
       for (const f of files) {
         const name = f.name.replace(/\s+/g, '');
@@ -3990,14 +4032,16 @@ listEl.innerHTML = __visibleFiltered.map(c => {
           fr.onload = () => res(fr.result);
           fr.readAsDataURL(f);
         });
-        item.photoUrl = dataUrl;
+        item.photoUrl = useTs
+          ? await applyPhotoTimestampWatermark(dataUrl, { peaNo: item.peaNo || '', ca: item.ca || '', gpsResolved: batchGps })
+          : dataUrl;
         item.photoIsRealUcube = true;
         matched++;
       }
       saveState();
       renderAll();
       ucubeSyncModal.classList.add('hidden');
-      showToast(matched ? `จับคู่รูปจริงเข้าการ์ดสำเร็จ ${matched} รายการ` : 'ไม่พบชื่อไฟล์ที่ตรงกับเลข PEA หรือ CA ในแท็บรอตรวจ');
+      showToast(matched ? `จับคู่รูปจริง${useTs ? ' (ประทับเวลาแล้ว)' : ''} เข้าการ์ดสำเร็จ ${matched} รายการ` : 'ไม่พบชื่อไฟล์ที่ตรงกับเลข PEA หรือ CA ในแท็บรอตรวจ');
       e.target.value = '';
     });
 
@@ -4442,6 +4486,213 @@ listEl.innerHTML = __visibleFiltered.map(c => {
     let soPhoto2Data = '';
     let soAiLastResult = null;
 
+    // =========================================================================
+    // Photo Timestamp & Real GPS Watermark Mode (localStorage: pea_photo_timestamp_enabled)
+    // =========================================================================
+    const PHOTO_TIMESTAMP_STORAGE_KEY = 'pea_photo_timestamp_enabled';
+
+    function isPhotoTimestampEnabled() {
+      try {
+        const raw = localStorage.getItem(PHOTO_TIMESTAMP_STORAGE_KEY);
+        if (raw === null || raw === '') return true; // default = เปิด
+        return raw !== 'false' && raw !== '0';
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function syncPhotoTimestampToggles() {
+      const enabled = isPhotoTimestampEnabled();
+      document.querySelectorAll('[data-photo-timestamp-toggle]').forEach((el) => {
+        el.checked = enabled;
+      });
+      document.querySelectorAll('[data-photo-timestamp-label]').forEach((lbl) => {
+        lbl.textContent = enabled ? 'เปิด' : 'ปิด';
+      });
+    }
+
+    function setPhotoTimestampEnabled(enabled) {
+      const val = Boolean(enabled);
+      try {
+        localStorage.setItem(PHOTO_TIMESTAMP_STORAGE_KEY, val ? 'true' : 'false');
+      } catch (_) {}
+      syncPhotoTimestampToggles();
+    }
+
+    function initPhotoTimestampToggles() {
+      syncPhotoTimestampToggles();
+      document.addEventListener('change', (e) => {
+        const tog = e.target.closest('[data-photo-timestamp-toggle]');
+        if (!tog) return;
+        setPhotoTimestampEnabled(tog.checked);
+        showToast(tog.checked ? 'เปิดโหมดประทับเวลา + พิกัด GPS บนรูปถ่ายแล้ว' : 'ปิดโหมดประทับเวลา (ส่งรูปต้นฉบับตามเดิม)');
+      });
+    }
+
+    function formatThaiBuddhistTimestamp(dateObj) {
+      const d = dateObj || new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const beYear = d.getFullYear() + 543;
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${dd}/${mm}/${beYear} ${hh}:${mi}:${ss} น.`;
+    }
+
+    function getRealtimeGpsPosition(timeoutMs) {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve(null);
+          return;
+        }
+        let settled = false;
+        const finish = (pos) => {
+          if (settled) return;
+          settled = true;
+          resolve(pos);
+        };
+        const timer = setTimeout(() => finish(null), (timeoutMs || 3000) + 150);
+        try {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              clearTimeout(timer);
+              const lat = pos && pos.coords ? pos.coords.latitude : NaN;
+              const lng = pos && pos.coords ? pos.coords.longitude : NaN;
+              if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+                finish({ lat, lng });
+              } else {
+                finish(null);
+              }
+            },
+            () => {
+              clearTimeout(timer);
+              finish(null);
+            },
+            { enableHighAccuracy: true, timeout: timeoutMs || 3000, maximumAge: 15000 }
+          );
+        } catch (_) {
+          clearTimeout(timer);
+          finish(null);
+        }
+      });
+    }
+
+    async function applyPhotoTimestampWatermark(dataUrl, meta) {
+      const info = meta || {};
+      if (!dataUrl || (!info.force && !isPhotoTimestampEnabled())) {
+        return dataUrl;
+      }
+
+      // ดึงพิกัด GPS จริงจาก navigator.geolocation (timeout 3000ms) — ห้ามปลอมพิกัด
+      const gps = (info.gpsResolved !== undefined)
+        ? info.gpsResolved
+        : await getRealtimeGpsPosition(3000);
+
+      const line1 = formatThaiBuddhistTimestamp(new Date());
+      const line2 = (gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lng))
+        ? `GPS: ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`
+        : '';
+
+      const peaText = String(info.peaNo || '').trim();
+      const caText = String(info.ca || '').trim();
+      const idParts = [];
+      if (peaText && peaText !== '-') idParts.push(`PEA: ${peaText}`);
+      if (caText && caText !== '-' && caText !== peaText) idParts.push(`CA: ${caText}`);
+      const line3 = 'กฟจ.เชียงใหม่ (A01101)' + (idParts.length ? ' | ' + idParts.join(' • ') : '');
+
+      const lines = [line1];
+      if (line2) lines.push(line2);
+      lines.push(line3);
+
+      return new Promise((resolve) => {
+        try {
+          const img = new Image();
+          img.onload = () => {
+            const origW = img.naturalWidth || img.width || 800;
+            const origH = img.naturalHeight || img.height || 600;
+            const maxSide = Math.max(origW, origH);
+            const scale = maxSide > 1600 ? (1600 / maxSide) : 1;
+            const cw = Math.max(160, Math.round(origW * scale));
+            const ch = Math.max(120, Math.round(origH * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = cw;
+            canvas.height = ch;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(dataUrl);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, cw, ch);
+
+            // คำนวณขนาดตัวอักษรและกรอบมุมขวาล่างให้พอเหมาะ ไม่บังหน้าปัด/จอ LCD
+            const margin = Math.max(10, Math.round(Math.min(cw, ch) * 0.02));
+            let fontSize = Math.max(13, Math.min(26, Math.round(cw * 0.022)));
+            const maxBoxWidth = Math.round(cw * 0.62);
+            const padX = Math.max(10, Math.round(fontSize * 0.65));
+            const padY = Math.max(7, Math.round(fontSize * 0.45));
+
+            const measureMax = (fs) => {
+              ctx.font = `700 ${fs}px "Noto Sans Thai", "IBM Plex Sans Thai", "Segoe UI", sans-serif`;
+              return Math.max(...lines.map(l => ctx.measureText(l).width));
+            };
+            while (fontSize > 11 && (measureMax(fontSize) + padX * 2) > maxBoxWidth) {
+              fontSize -= 1;
+            }
+
+            const maxTextW = measureMax(fontSize);
+            const lineHeight = Math.round(fontSize * 1.32);
+            const boxW = Math.min(cw - margin * 2, Math.ceil(maxTextW + padX * 2));
+            const boxH = Math.ceil(lines.length * lineHeight + padY * 2 - (lineHeight - fontSize) * 0.35);
+            const boxX = Math.max(margin, cw - boxW - margin);
+            const boxY = Math.max(margin, ch - boxH - margin);
+            const radius = Math.min(10, Math.round(fontSize * 0.45));
+
+            // วาดแถบพื้นหลังดำโปร่งแสง rgba(0,0,0,0.62) มุมขวาล่าง
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+            ctx.beginPath();
+            ctx.moveTo(boxX + radius, boxY);
+            ctx.lineTo(boxX + boxW - radius, boxY);
+            ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + radius);
+            ctx.lineTo(boxX + boxW, boxY + boxH - radius);
+            ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - radius, boxY + boxH);
+            ctx.lineTo(boxX + radius, boxY + boxH);
+            ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - radius);
+            ctx.lineTo(boxX, boxY + radius);
+            ctx.quadraticCurveTo(boxX, boxY, boxX + radius, boxY);
+            ctx.closePath();
+            ctx.fill();
+
+            // วาดตัวอักษรสีขาวคมชัดพร้อมเงาบางๆ
+            ctx.font = `700 ${fontSize}px "Noto Sans Thai", "IBM Plex Sans Thai", "Segoe UI", sans-serif`;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            ctx.shadowBlur = 3;
+            ctx.shadowOffsetX = 1;
+            ctx.shadowOffsetY = 1;
+
+            const textRightX = boxX + boxW - padX;
+            const maxLineDrawW = Math.max(60, boxW - padX * 2);
+            lines.forEach((lineText, idx) => {
+              const y = boxY + padY + idx * lineHeight;
+              ctx.fillText(lineText, textRightX, y, maxLineDrawW);
+            });
+            ctx.restore();
+
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        } catch (_) {
+          resolve(dataUrl);
+        }
+      });
+    }
+
     function compressPhotoDataUrlForGas(dataUrl, maxWidth, quality) {
       return new Promise((resolve) => {
         try {
@@ -4485,12 +4736,11 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         setBox('<b>กำลังวิเคราะห์รูปหน้ามิเตอร์ด้วย Gemini 2.5 Flash...</b> กำลังอ่านเลข PEA / kWh และค้นหา CA, ชื่อผู้ใช้ไฟ, สาย MRU จากแท็บ UCube_NL1');
 
         const compactImg = await compressPhotoDataUrlForGas(dataUrl, 1280, 0.78);
-        soPhoto1Data = compactImg || dataUrl;
 
         const res = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'ANALYZE_METER_PHOTO', token: gasToken, imageBase64: soPhoto1Data })
+          body: JSON.stringify({ action: 'ANALYZE_METER_PHOTO', token: gasToken, imageBase64: compactImg || dataUrl })
         });
         const d = await res.json();
         if (!d || !d.ok) {
@@ -4533,6 +4783,20 @@ listEl.innerHTML = __visibleFiltered.map(c => {
       }
     }
 
+    function getSoFormPhotoMeta() {
+      const rawFirst = (document.getElementById('so-ca-list')?.value || '')
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean)[0] || '';
+      let peaNo = (soAiLastResult && soAiLastResult.peaNo) ? String(soAiLastResult.peaNo).trim() : '';
+      let ca = (soAiLastResult && soAiLastResult.ca) ? String(soAiLastResult.ca).trim() : '';
+      if (rawFirst) {
+        if (rawFirst.length >= 11 && !ca) ca = rawFirst;
+        else if (!peaNo) peaNo = rawFirst;
+      }
+      return { peaNo, ca };
+    }
+
     function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
       const inp = document.getElementById(inputId);
       if (!inp) return;
@@ -4541,10 +4805,13 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         if (!file) return;
         const reader = new FileReader();
         reader.onload = async () => {
-          const compressed = await compressPhotoDataUrlForGas(reader.result, 1280, 0.78);
-          if (slot === 1) soPhoto1Data = compressed || reader.result;
-          else soPhoto2Data = compressed || reader.result;
-          document.getElementById(previewId).innerHTML = `<img loading="lazy" decoding="async" src="${slot === 1 ? soPhoto1Data : soPhoto2Data}" alt="รูปที่ ${slot}" class="w-full h-full object-cover" />`;
+          const processed = isPhotoTimestampEnabled()
+            ? await applyPhotoTimestampWatermark(reader.result, getSoFormPhotoMeta())
+            : reader.result;
+          if (slot === 1) soPhoto1Data = processed || reader.result;
+          else soPhoto2Data = processed || reader.result;
+          const activeSrc = slot === 1 ? soPhoto1Data : soPhoto2Data;
+          document.getElementById(previewId).innerHTML = `<img loading="lazy" decoding="async" src="${activeSrc}" alt="รูปที่ ${slot}" class="w-full h-full object-cover" />`;
           document.getElementById(clearBtnId).classList.remove('hidden');
           if (slot === 1 && typeof autoAnalyzeSoMeterPhoto === 'function') {
             autoAnalyzeSoMeterPhoto(soPhoto1Data);
@@ -6285,6 +6552,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
 
     // Init
     initThemeToggle();
+    initPhotoTimestampToggles();
     loadState();
     const soDateInit = document.getElementById('so-res-date');
     if (soDateInit && !soDateInit.value) soDateInit.value = formatTodayIso();
