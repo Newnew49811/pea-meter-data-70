@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
@@ -279,6 +279,10 @@
       <button type="button" data-tab="intake" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
         <span class="flex items-center gap-3"><i data-lucide="plus-circle" class="w-4 h-4"></i> สำรวจ / เพิ่มเคส (MRM)</span>
       </button>
+      <button type="button" data-tab="tou" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+        <span class="flex items-center gap-3"><i data-lucide="video" class="w-4 h-4"></i> ลงหน่วย TOU (SMR)</span>
+        <span id="badge-tou-desk" class="font-num text-[10px] px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800 font-bold">NEW</span>
+      </button>
     </nav>
 
     <div class="p-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
@@ -301,7 +305,7 @@
           <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center font-extrabold text-xs border border-white/25 shrink-0 tracking-tight">PEA</div>
           <div class="min-w-0">
             <div class="font-bold text-sm leading-tight truncate">Meter Data 70 — กฟจ.เชียงใหม่</div>
-            <div class="text-[11px] text-fuchsia-100/90 truncate font-num">U-Cube ณ 22/12/2026 • 06.00 น.</div>
+            <div id="mob-ucube-updated" class="text-[11px] text-fuchsia-100/90 truncate font-num">U-Cube สด • รอซิงก์ข้อมูลล่าสุด</div>
           </div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -351,9 +355,12 @@
               <i data-lucide="activity" class="w-3.5 h-3.5"></i> ข้อมูลสรุป U-Cube อัตโนมัติ (รอบ 06:30 น.)
             </div>
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">ภาพรวมตรวจสอบมิเตอร์ — กฟจ.เชียงใหม่ (A01101)</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">เดือน/ปี <span class="font-num font-semibold text-slate-700">12/2026</span> • อัปเดต ณ <span class="font-num font-semibold text-slate-700">22/12/2026 เวลา 06.00 น.</span></p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">เดือน/ปี <span id="home-ucube-period" class="font-num font-semibold text-slate-700">-</span> • อัปเดต ณ <span id="home-ucube-updated" class="font-num font-semibold text-slate-700">กำลังดึงข้อมูลล่าสุด...</span></p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="btn-refresh-kpi" class="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-[0.98]" title="ดึง kpiSnapshot ล่าสุดจาก U-Cube">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> รีเฟรช KPI
+            </button>
             <button type="button" id="btn-go-inspect" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#74045F] hover:bg-[#560346] text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition active:scale-[0.98]">
               <i data-lucide="clipboard-check" class="w-4 h-4"></i> เปิดใบงานรอตรวจ
             </button>
@@ -368,10 +375,10 @@
           <div class="kpi-card rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-sky-50 to-sky-100/70 border border-sky-200 shadow-sm">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <p class="text-xs sm:text-sm font-bold text-sky-900">คะแนน NL1 (11/2026)</p>
-                <p class="font-num text-3xl sm:text-4xl font-extrabold text-emerald-700 mt-1.5 tracking-tight">5.000</p>
+                <p class="text-xs sm:text-sm font-bold text-sky-900">คะแนน NL1 (<span id="home-nl1-period" class="font-num">ล่าสุด</span>)</p>
+                <p id="home-nl1-score" class="font-num text-3xl sm:text-4xl font-extrabold text-emerald-700 mt-1.5 tracking-tight">-</p>
                 <div class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-indigo-600 text-white">
-                  <span class="font-num">0.00%</span> จากเดือนที่ผ่านมา
+                  <span id="home-nl1-delta" class="font-num">0.00%</span> จากเดือนที่ผ่านมา
                 </div>
               </div>
               <div class="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
@@ -383,10 +390,10 @@
           <div class="kpi-card rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-amber-50 to-amber-100/70 border border-amber-200 shadow-sm">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <p class="text-xs sm:text-sm font-bold text-amber-950">คะแนน NL2 (11/2026)</p>
-                <p class="font-num text-3xl sm:text-4xl font-extrabold text-emerald-700 mt-1.5 tracking-tight">4.822</p>
+                <p class="text-xs sm:text-sm font-bold text-amber-950">คะแนน NL2 (<span id="home-nl2-period" class="font-num">ล่าสุด</span>)</p>
+                <p id="home-nl2-score" class="font-num text-3xl sm:text-4xl font-extrabold text-emerald-700 mt-1.5 tracking-tight">-</p>
                 <div class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-rose-600 text-white">
-                  <span class="font-num">-0.12%</span> จากเดือนที่ผ่านมา
+                  <span id="home-nl2-delta" class="font-num">0.00%</span> จากเดือนที่ผ่านมา
                 </div>
               </div>
               <div class="w-11 h-11 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-sm shrink-0">
@@ -406,14 +413,14 @@
               <div>
                 <div class="flex flex-wrap items-center gap-2">
                   <h3 class="text-sm sm:text-base font-extrabold text-slate-900">ใบสั่งตรวจสอบ (รอผล) ไม่เกิน 7 วัน</h3>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-num">เกิน 7 วัน: 0</span>
+                  <span id="home-over7-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-num">เกิน 7 วัน: 0</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5 font-num">ณ 22/12/2026 เวลา 06.00 น. • แตะเพื่อเปิดรายการรอตรวจสอบ</p>
+                <p class="text-xs text-slate-500 mt-0.5 font-num"><span id="home-wait7-updated">ข้อมูลสดจาก U-Cube</span> • แตะเพื่อเปิดรายการรอตรวจสอบ</p>
               </div>
             </div>
             <div class="flex items-center justify-between sm:justify-end gap-3 pl-15 sm:pl-0">
               <div class="text-left sm:text-right">
-                <span class="font-num text-3xl sm:text-4xl font-extrabold text-rose-600">206</span>
+                <span id="home-wait7-count" class="font-num text-3xl sm:text-4xl font-extrabold text-rose-600">0</span>
                 <span class="text-xs font-semibold text-slate-500 ml-1">ใบสั่ง</span>
               </div>
               <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
@@ -421,21 +428,22 @@
           </div>
         </button>
 
-        <!-- Row 3: Over 1 Month Consecutive Abnormalities (06, 10, 09) -->
+        <!-- Row 3: Over 1 Month Consecutive Abnormalities (06, 07, 09, 10) -->
         <div>
           <div class="flex items-center justify-between mb-2.5">
             <h3 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
               <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
-              มิเตอร์ผิดปกติติดต่อเกิน 1 เดือน (แตะเพื่อกรองดูรายการ)
+              มิเตอร์ผิดปกติ NL2 รหัส 06 / 07 / 09 / 10 (แตะเพื่อกรองดูรายการ)
             </h3>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <button type="button" data-jump-filter="06" class="kpi-card text-left rounded-2xl p-4 bg-gradient-to-br from-rose-50 to-orange-50/70 border border-rose-200 shadow-sm">
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 mb-1.5">รหัส 06</span>
-                  <p class="text-sm font-bold text-slate-900">ชำรุด (06) ติดต่อเกิน 1 เดือน</p>
-                  <p class="font-num text-3xl font-extrabold text-rose-600 mt-2">4 <span class="text-xs font-semibold text-slate-500">เครื่อง</span></p>
+                  <p class="text-sm font-bold text-slate-900">ชำรุด (06)</p>
+                  <p class="text-[11px] text-rose-700 mt-0.5">ร่างใบขอสับเปลี่ยนฯ</p>
+                  <p class="font-num text-3xl font-extrabold text-rose-600 mt-2"><span id="home-kpi-06">0</span> <span class="text-xs font-semibold text-slate-500">เครื่อง</span></p>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
                   <i data-lucide="wrench" class="w-5 h-5"></i>
@@ -443,15 +451,16 @@
               </div>
             </button>
 
-            <button type="button" data-jump-filter="10" class="kpi-card text-left rounded-2xl p-4 bg-gradient-to-br from-amber-50 to-yellow-50/70 border border-amber-200 shadow-sm">
+            <button type="button" data-jump-filter="07" class="kpi-card text-left rounded-2xl p-4 bg-gradient-to-br from-indigo-50 to-sky-50/70 border border-indigo-200 shadow-sm">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 mb-1.5">รหัส 10</span>
-                  <p class="text-sm font-bold text-slate-900">รอ พบช. ฯ (10) ติดต่อเกิน 1 เดือน</p>
-                  <p class="font-num text-3xl font-extrabold text-amber-700 mt-2">4 <span class="text-xs font-semibold text-slate-500">เครื่อง</span></p>
+                  <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 mb-1.5">รหัส 07</span>
+                  <p class="text-sm font-bold text-slate-900">PEA ไม่ตรง (07)</p>
+                  <p class="text-[11px] text-indigo-700 mt-0.5">ตรวจ/ร่างใบขอสับเปลี่ยนฯ</p>
+                  <p class="font-num text-3xl font-extrabold text-indigo-700 mt-2"><span id="home-kpi-07">0</span> <span class="text-xs font-semibold text-slate-500">เครื่อง</span></p>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
-                  <i data-lucide="clock" class="w-5 h-5"></i>
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="hash" class="w-5 h-5"></i>
                 </div>
               </div>
             </button>
@@ -460,11 +469,26 @@
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 mb-1.5">รหัส 09</span>
-                  <p class="text-sm font-bold text-slate-900">หามิเตอร์ไม่พบ (09) ติดต่อเกิน 1 เดือน</p>
-                  <p class="font-num text-3xl font-extrabold text-purple-700 mt-2">3 <span class="text-xs font-semibold text-slate-500">เครื่อง</span></p>
+                  <p class="text-sm font-bold text-slate-900">หามิเตอร์ไม่พบ (09)</p>
+                  <p class="text-[11px] text-purple-700 mt-0.5">ส่ง MapPins เท่านั้น</p>
+                  <p class="font-num text-3xl font-extrabold text-purple-700 mt-2"><span id="home-kpi-09">0</span> <span class="text-xs font-semibold text-slate-500">เครื่อง</span></p>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-purple-700 text-white flex items-center justify-center shrink-0">
                   <i data-lucide="search-x" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" data-jump-filter="10" class="kpi-card text-left rounded-2xl p-4 bg-gradient-to-br from-amber-50 to-yellow-50/70 border border-amber-200 shadow-sm">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 mb-1.5">รหัส 10</span>
+                  <p class="text-sm font-bold text-slate-900">รอ พบช. / 10-05,06</p>
+                  <p id="home-kpi-10-urgent" class="text-[11px] text-amber-800 mt-0.5">หน่วย&gt;0: มต.ตต.2-ป.59</p>
+                  <p class="font-num text-3xl font-extrabold text-amber-700 mt-2"><span id="home-kpi-10">0</span> <span class="text-xs font-semibold text-slate-500">เครื่อง</span></p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="clock" class="w-5 h-5"></i>
                 </div>
               </div>
             </button>
@@ -575,6 +599,7 @@
               <option value="ALL">ทุกรหัส / ทุกกลุ่ม</option>
               <option value="wait7">รอผลไม่เกิน 7 วัน</option>
               <option value="06">ชำรุด (06) เกิน 1 เดือน</option>
+              <option value="07">หมายเลข PEA ไม่ตรง (07) เกิน 1 เดือน</option>
               <option value="09">หามิเตอร์ไม่พบ (09) เกิน 1 เดือน</option>
               <option value="10">รอ พบช. ฯ (10) เกิน 1 เดือน</option>
             </select>
@@ -978,7 +1003,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
                     <label for="so-res-date" class="block text-[11px] font-bold text-slate-700 mb-1">วันที่ตรวจสอบหน้างาน</label>
-                    <input id="so-res-date" type="date" value="2026-12-22" class="font-num w-full px-2.5 py-2 text-xs rounded-xl border border-emerald-200 bg-white" />
+                    <input id="so-res-date" type="date" value="" class="font-num w-full px-2.5 py-2 text-xs rounded-xl border border-emerald-200 bg-white" />
                   </div>
                   <div>
                     <label for="so-res-reading" class="block text-[11px] font-bold text-slate-700 mb-1">เลขอ่านหน่วยที่ตรวจพบ (kWh)</label>
@@ -1113,7 +1138,8 @@
                     </div>
                   </div>
                 </div>
-                <p class="text-[10px] text-slate-500">ความปลอดภัย: การอัปเดตเข้าชีต <b>ข้อมูลมิเตอร์ งานปี 70 (ใหม่)</b> จะไม่เขียนทับคอลัมน์รูปเดิม G, H, I</p>
+                <div id="so-ai-status-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/90 p-2.5 text-[11px] text-indigo-950 space-y-1"></div>
+                <p class="text-[10px] text-slate-500">ความปลอดภัย: อัปโหลดรูปที่ 1 เพื่อให้ AI (Gemini 2.5 Flash) อ่านเลข PEA/หน่วยและเติมข้อมูลจาก UCube_NL1 อัตโนมัติ • ไม่เขียนทับคอลัมน์รูปเดิม G, H, I</p>
               </div>
 
               <div class="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
@@ -1138,12 +1164,164 @@
         </div>
       </section>
 
+      <!-- ==================== TAB 6: TOU VIDEO-TO-SMR READING MODULE ==================== -->
+      <section id="view-tou" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-200 mb-1.5">
+                <i data-lucide="video" class="w-3.5 h-3.5"></i> งานลงหน่วย TOU (Video-to-SMR • Dynamic Register Map)
+              </div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">อ่านคลิปหน้าจอมิเตอร์ TOU อัตโนมัติ → ส่ง MacroDroid ลงแอป SMR</h2>
+              <p class="text-xs text-slate-500 mt-0.5">ถ่ายหรือเลือกคลิป Alternate Mode (3–20 วินาที) สุ่มเฟรมทุก 1.0 วินาที (กว้าง ≤ 960px, JPEG 0.70, กรองเฟรมเบลอ) รองรับมิเตอร์ TOU ทุกรุ่น (SMART TTC ST-1DH, PRECISE PT100 Rooftop ฯลฯ)</p>
+            </div>
+            <button type="button" id="btn-tou-toggle-webhook" class="self-start shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="webhook" class="w-3.5 h-3.5"></i> ตั้งค่า MacroDroid Webhook
+            </button>
+          </div>
+
+          <!-- Collapsible MacroDroid Webhook Config (localStorage only) -->
+          <div id="tou-webhook-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2 text-xs">
+            <label for="tou-macrodroid-url" class="block font-extrabold text-indigo-950">MacroDroid HTTPS Webhook URL (เก็บเฉพาะใน localStorage ของเครื่องนี้ — ห้ามฝังในโค้ด)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="tou-macrodroid-url" type="url" placeholder="https://trigger.macrodroid.com/<device-id>/pea-smr-tou" class="font-num flex-1 px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs" />
+              <button type="button" id="btn-tou-save-webhook" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shrink-0">บันทึก Webhook</button>
+            </div>
+            <p class="text-[11px] text-indigo-900/80">เมื่อกดส่ง MacroDroid จะเปิดแอป PEA SMR กรอกค่าหน่วยตามรหัสสีชมพูให้ครบ แล้ว<b>หยุดรอที่ส่วนลายเซ็น/ปุ่มส่งข้อมูล</b> เพื่อให้เจ้าหน้าที่ตรวจสอบและกดส่งเอง (Human-in-the-loop)</p>
+          </div>
+
+          <!-- Step 1: Video Capture & Frame Sampler -->
+          <div class="rounded-2xl border border-purple-200 bg-purple-50/50 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-purple-950 flex items-center gap-1.5">
+                <i data-lucide="film" class="w-4 h-4 text-purple-700"></i>
+                ขั้นที่ 1: เลือก / ถ่ายคลิปหน้าจอมิเตอร์ TOU (3–20 วินาที)
+              </span>
+              <span id="tou-frame-stats" class="font-num text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-purple-200 text-purple-800">ยังไม่ได้เลือกคลิป</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <label class="min-h-[48px] cursor-pointer px-4 py-2.5 rounded-xl bg-[#74045F] hover:bg-[#560346] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+                <i data-lucide="video" class="w-4 h-4"></i> ถ่ายคลิปหน้าจอมิเตอร์
+                <input id="tou-video-cam" type="file" accept="video/*" capture="environment" class="hidden" />
+              </label>
+              <label class="min-h-[48px] cursor-pointer px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-purple-300 text-purple-900 text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+                <i data-lucide="upload" class="w-4 h-4"></i> เลือกไฟล์วิดีโอจากเครื่อง
+                <input id="tou-video-file" type="file" accept="video/*" class="hidden" />
+              </label>
+              <button type="button" id="btn-tou-analyze" disabled class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> วิเคราะห์ด้วย Gemini 2.5 Flash
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <label for="tou-pea-hint" class="block text-[11px] font-bold text-slate-700 mb-1">คำใบ้เลข PEA (ถ้ามี — Plain Text)</label>
+                <input id="tou-pea-hint" type="text" placeholder="เช่น 6500123456" class="font-num w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              </div>
+              <div>
+                <label for="tou-billing-cycle" class="block text-[11px] font-bold text-slate-700 mb-1">รอบบิล (BillingCycle)</label>
+                <input id="tou-billing-cycle" type="month" class="font-num w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              </div>
+              <div>
+                <label for="tou-emp-id" class="block text-[11px] font-bold text-slate-700 mb-1">รหัสพนักงาน 6 หลัก (คงเลข 0 นำหน้า)</label>
+                <input id="tou-emp-id" type="text" maxlength="10" placeholder="เช่น 498111" class="font-num w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              </div>
+            </div>
+
+            <video id="tou-video-preview" class="hidden w-full max-h-56 rounded-xl bg-black border border-slate-300" controls muted playsinline></video>
+            <canvas id="tou-frame-canvas" class="hidden"></canvas>
+            <div id="tou-frames-strip" class="hidden flex gap-2 overflow-x-auto pb-1"></div>
+          </div>
+
+          <!-- Step 2: Editable Review Table -->
+          <div id="tou-review-card" class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900">ขั้นที่ 2: ตรวจสอบและแก้ไขค่าที่อ่านได้ก่อนบันทึก/ลง SMR</h3>
+                <span id="tou-status-pill" class="font-num text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">DRAFT</span>
+              </div>
+              <span id="tou-confidence-pill" class="font-num text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">ความมั่นใจ: -</span>
+            </div>
+
+            <div id="tou-anomaly-banner" class="hidden rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 space-y-1"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+              <div>
+                <label for="tou-pea-no" class="block text-[11px] font-bold text-slate-700 mb-1">PEA NO (Plain Text) *</label>
+                <input id="tou-pea-no" type="text" placeholder="หมายเลข PEA" class="font-num w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white font-bold" />
+              </div>
+              <div>
+                <label for="tou-ca" class="block text-[11px] font-bold text-slate-700 mb-1">CA (Plain Text คงเลข 0)</label>
+                <input id="tou-ca" type="text" placeholder="0200..." class="font-num w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white" />
+              </div>
+              <div>
+                <label for="tou-customer-name" class="block text-[11px] font-bold text-slate-700 mb-1">ชื่อผู้ใช้ไฟ</label>
+                <input id="tou-customer-name" type="text" placeholder="ชื่อผู้ใช้ไฟฟ้า" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white" />
+              </div>
+              <div>
+                <label for="tou-meter-model" class="block text-[11px] font-bold text-slate-700 mb-1">รุ่นมิเตอร์ TOU / สาย MRU</label>
+                <input id="tou-meter-model" type="text" placeholder="SMART TTC ST-1DH / PRECISE PT100" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="py-2 px-2.5">รหัสเดิม</th>
+                    <th class="py-2 px-2.5">รหัส SMR (Norm)</th>
+                    <th class="py-2 px-2.5">ความหมาย</th>
+                    <th class="py-2 px-2.5">ค่าที่อ่านได้ (แก้ไขได้)</th>
+                    <th class="py-2 px-2.5 text-center">มั่นใจ</th>
+                    <th class="py-2 px-2.5">ตรวจความผิดปกติ</th>
+                    <th class="py-2 px-2 text-center">ลบ</th>
+                  </tr>
+                </thead>
+                <tbody id="tou-registers-tbody" class="divide-y divide-slate-100">
+                  <tr><td colspan="7" class="py-6 text-center text-slate-400">อัปโหลดคลิปหน้าจอมิเตอร์ TOU แล้วกด "วิเคราะห์ด้วย Gemini 2.5 Flash" หรือกด "+ เพิ่มแถวรหัส" เพื่อกรอกเอง</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" id="btn-tou-add-row" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มแถวรหัส
+              </button>
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer">
+                <input id="tou-human-approved" type="checkbox" class="w-4 h-4 accent-[#74045F]" />
+                <span>ยืนยันตรวจความถูกต้องทุกช่องแล้ว (อนุมัติสถานะ APPROVED เพื่อส่งเข้า SMR)</span>
+              </label>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="btn-tou-save-sheet" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#74045F] hover:bg-[#560346] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-sm transition">
+                <i data-lucide="save" class="w-4 h-4"></i> บันทึกชีตงานลงหน่วย
+              </button>
+              <button type="button" id="btn-tou-send-macrodroid" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-sm transition">
+                <i data-lucide="send" class="w-4 h-4"></i> ส่งเข้า MacroDroid ลง SMR
+              </button>
+              <button type="button" id="btn-tou-mark-uploaded" class="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="check-check" class="w-4 h-4"></i> ยืนยันลง SMR สำเร็จแล้ว
+              </button>
+              <button type="button" id="btn-tou-share" class="min-h-[48px] px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="share-2" class="w-4 h-4"></i> Share Sheet
+              </button>
+              <button type="button" id="btn-tou-copy-json" class="min-h-[48px] px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-4 h-4"></i> คัดลอก JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
   <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-30 px-1.5 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.1)]" aria-label="เมนูล่าง">
-    <div class="grid grid-cols-5 gap-1">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-30 px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.1)]" aria-label="เมนูล่าง">
+    <div class="grid grid-cols-6 gap-0.5">
       <button type="button" data-tab="home" class="nav-btn-mob flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold">
         <i data-lucide="layout-dashboard" class="w-4 h-4 mb-0.5"></i>
         <span>หน้าแรก</span>
@@ -1151,21 +1329,25 @@
       <button type="button" data-tab="inspect" class="nav-btn-mob relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold">
         <i data-lucide="clipboard-check" class="w-4 h-4 mb-0.5"></i>
         <span>รอตรวจ</span>
-        <span id="badge-inspect-mob" class="font-num absolute top-0.5 right-1.5 text-[9px] leading-none px-1.5 py-0.5 rounded-full bg-[#74045F] text-white font-bold">0</span>
+        <span id="badge-inspect-mob" class="font-num absolute top-0.5 right-1 text-[9px] leading-none px-1.5 py-0.5 rounded-full bg-[#74045F] text-white font-bold">0</span>
       </button>
       <button type="button" data-tab="map" class="nav-btn-mob relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold">
         <i data-lucide="map-pin" class="w-4 h-4 mb-0.5"></i>
         <span>หมุดเทพๆ</span>
-        <span id="badge-map-mob" class="font-num absolute top-0.5 right-1.5 text-[9px] leading-none px-1.5 py-0.5 rounded-full bg-amber-600 text-white font-bold">0</span>
+        <span id="badge-map-mob" class="font-num absolute top-0.5 right-1 text-[9px] leading-none px-1.5 py-0.5 rounded-full bg-amber-600 text-white font-bold">0</span>
       </button>
       <button type="button" data-tab="decided" class="nav-btn-mob relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold">
         <i data-lucide="check-circle-2" class="w-4 h-4 mb-0.5"></i>
         <span>รอปิดงาน</span>
-        <span id="badge-decided-mob" class="font-num absolute top-0.5 right-1.5 text-[9px] leading-none px-1.5 py-0.5 rounded-full bg-emerald-600 text-white font-bold">0</span>
+        <span id="badge-decided-mob" class="font-num absolute top-0.5 right-1 text-[9px] leading-none px-1.5 py-0.5 rounded-full bg-emerald-600 text-white font-bold">0</span>
       </button>
       <button type="button" data-tab="intake" class="nav-btn-mob flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold">
         <i data-lucide="plus-circle" class="w-4 h-4 mb-0.5"></i>
         <span>เพิ่มเคส</span>
+      </button>
+      <button type="button" data-tab="tou" class="nav-btn-mob flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold">
+        <i data-lucide="video" class="w-4 h-4 mb-0.5"></i>
+        <span>ลงหน่วย</span>
       </button>
     </div>
   </nav>
@@ -1235,6 +1417,10 @@
         <div>
           <label for="input-gas-token" class="block text-xs font-bold text-slate-700 mb-1">SYNC_API_TOKEN — ไม่ฝังในโค้ดสาธารณะเพื่อความปลอดภัย</label>
           <input id="input-gas-token" type="password" placeholder="กรอก Token จาก Script Properties" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div>
+          <label for="input-macrodroid-url" class="block text-xs font-bold text-slate-700 mb-1">MacroDroid HTTPS Webhook URL (งานลงหน่วย TOU → SMR) — เก็บใน localStorage เท่านั้น</label>
+          <input id="input-macrodroid-url" type="url" placeholder="https://trigger.macrodroid.com/..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-purple-500" />
         </div>
         <div class="bg-purple-50 border border-purple-200 rounded-xl p-3 text-xs text-purple-900">
           <strong>ความปลอดภัย:</strong> เชื่อมต่อแบบอ่านแท็บ <code class="font-num">UcubeDashboard</code> / <code class="font-num">UcubeReports</code> / <code class="font-num">งานคงค้าง</code> และไม่เขียนทับคอลัมน์รูป G, H, I ในชีตหลัก
@@ -1802,7 +1988,7 @@
   <!-- Floating Sub-Agent Hub Trigger (Matches v6.3 Agents style) -->
   <button type="button" id="btn-open-agent-hub" class="fixed bottom-[72px] md:bottom-6 right-3 z-20 px-3.5 py-2 rounded-full pea-gradient text-white text-[11px] font-extrabold shadow-lg flex items-center gap-1.5 border border-white/25 transition active:scale-95">
     <i data-lucide="bot" class="w-3.5 h-3.5"></i>
-    <span id="agent-hub-fab-label" class="font-num">Agents v8.7</span>
+    <span id="agent-hub-fab-label" class="font-num">Agents v8.9</span>
   </button>
 
   <!-- Sub-Agent Hub Modal (Role-Matched Sub-Agents for Tabs 1-5) -->
@@ -1830,9 +2016,9 @@
     // Grounded Initial State (From U-Cube Screenshots 22/12/2026 & Chiang Mai Coords)
     // =========================================================================
     const APP_CONFIG = {
-      version: '8.7.0',
-      updatedDate: '27/12/2569',
-      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbzo0hK_sHaellr2AcR9oCTpZzzDYBARJqvi9X3lW_-jOuOITOzPn6KRfLLQRJCEnQX7xA/exec',
+      version: '8.9.0',
+      updatedDate: '01/01/2570',
+      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbxV1XW_SJ5wauovbnbexaAUyu6CwcA4ro3yRO-bnu-QpPnhEef3qBoe10EP_OSFMcLxzg/exec',
       officeCode: 'A01101',
       officeName: 'กฟจ.เชียงใหม่ (A01101)',
       masterSheetName: 'ข้อมูลมิเตอร์ งานปี 70 (ใหม่)',
@@ -2315,11 +2501,190 @@
       if (syncLabel) {
         syncLabel.textContent = state.settings.gasUrl ? 'พร้อมเชื่อม GAS Sheets' : 'โหมดต้นแบบ (U-Cube)';
       }
+      if (!state.kpiSnapshot) {
+        applyKpiSnapshot(buildLocalFallbackKpiSnapshot());
+      }
+    }
+
+    function getGasConfig() {
+      const gasUrl = (state.settings && state.settings.gasUrl)
+        || localStorage.getItem('pea_gas_url')
+        || APP_CONFIG.defaultGasUrl
+        || '';
+      const gasToken = (state.settings && state.settings.gasToken)
+        || localStorage.getItem('pea_sync_token')
+        || localStorage.getItem('SYNC_API_TOKEN')
+        || localStorage.getItem('syncApiToken')
+        || '';
+      return { gasUrl: String(gasUrl).trim(), gasToken: String(gasToken).trim() };
+    }
+
+    function formatTodayIso() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatNowThaiDisplay() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy} เวลา ${hh}.${mi} น.`;
+    }
+
+    function buildLocalFallbackKpiSnapshot() {
+      const active = (state.cases || []).filter(c => !c.scsClosed);
+      const pending = active.filter(c => c.status === 'INSPECT');
+      const wait7 = pending.filter(c => Number(c.waitDays || 0) <= 7).length;
+      const over7 = pending.filter(c => Number(c.waitDays || 0) > 7).length;
+      const countCode = (code) => active.filter(c => String(c.abnormalCode || '').startsWith(code)).length;
+      const code10Urgent = active.filter(c => {
+        const cd = String(c.abnormalCode || '');
+        const lb = String(c.abnormalLabel || '');
+        const latestU = (c.history && c.history[0]) ? Number(c.history[0].unit || 0) : 0;
+        return (cd.startsWith('10') || lb.includes('10-05') || lb.includes('10-06')) && (latestU > 0 || lb.includes('10-05') || lb.includes('10-06'));
+      }).length;
+      const d = new Date();
+      return {
+        period: `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`,
+        updatedAt: formatNowThaiDisplay() + ' (แคชในเครื่อง)',
+        nl1Score: '-',
+        nl1Delta: 'รอซิงก์ U-Cube',
+        nl2Score: '-',
+        nl2Delta: 'รอซิงก์ U-Cube',
+        wait7Days: wait7,
+        over7Days: over7,
+        code06: countCode('06'),
+        code07: countCode('07'),
+        code09: countCode('09'),
+        code10: countCode('10'),
+        code10Urgent
+      };
+    }
+
+    function applyKpiSnapshot(snap) {
+      if (!snap) return;
+      state.kpiSnapshot = snap;
+      const setEl = (id, text) => {
+        const el = document.getElementById(id);
+        if (el && text !== undefined && text !== null) el.textContent = String(text);
+      };
+      setEl('mob-ucube-updated', `U-Cube ณ ${snap.updatedAt || formatNowThaiDisplay()}`);
+      setEl('home-ucube-period', snap.period || '-');
+      setEl('home-ucube-updated', snap.updatedAt || formatNowThaiDisplay());
+      setEl('home-wait7-updated', `ณ ${snap.updatedAt || formatNowThaiDisplay()}`);
+      setEl('home-nl1-period', snap.period || 'ล่าสุด');
+      setEl('home-nl2-period', snap.period || 'ล่าสุด');
+      setEl('home-nl1-score', snap.nl1Score !== null && snap.nl1Score !== undefined && snap.nl1Score !== '' ? snap.nl1Score : '-');
+      setEl('home-nl1-delta', snap.nl1Delta || '0.00%');
+      setEl('home-nl2-score', snap.nl2Score !== null && snap.nl2Score !== undefined && snap.nl2Score !== '' ? snap.nl2Score : '-');
+      setEl('home-nl2-delta', snap.nl2Delta || '0.00%');
+      setEl('home-wait7-count', Number(snap.wait7Days || 0).toLocaleString());
+      setEl('home-over7-badge', `เกิน 7 วัน: ${Number(snap.over7Days || 0).toLocaleString()}`);
+      setEl('home-kpi-06', Number(snap.code06 || 0).toLocaleString());
+      setEl('home-kpi-07', Number(snap.code07 || 0).toLocaleString());
+      setEl('home-kpi-09', Number(snap.code09 || 0).toLocaleString());
+      setEl('home-kpi-10', Number(snap.code10 || 0).toLocaleString());
+      const u10 = Number(snap.code10Urgent || 0);
+      setEl('home-kpi-10-urgent', u10 > 0 ? `ด่วน ${u10} เครื่อง (มต.ตต.2-ป.59)` : 'หน่วย>0: มต.ตต.2-ป.59');
+    }
+
+    async function fetchLiveKpiSnapshot(silent) {
+      const { gasUrl, gasToken } = getGasConfig();
+      if (!gasUrl || !gasToken) {
+        applyKpiSnapshot(buildLocalFallbackKpiSnapshot());
+        if (!silent) showToast('กรุณาตั้งค่า SYNC_API_TOKEN ในปุ่มตั้งค่า (เฟือง) เพื่อดึง kpiSnapshot สด');
+        return null;
+      }
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'GET_KPI_SNAPSHOT', token: gasToken, office: APP_CONFIG.officeCode })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.kpiSnapshot) {
+          applyKpiSnapshot(data.kpiSnapshot);
+          if (!silent) showToast(`อัปเดต KPI สดจาก ${data.kpiSnapshot.sourceTab || 'U-Cube'} เรียบร้อย`);
+          return data.kpiSnapshot;
+        }
+        applyKpiSnapshot(buildLocalFallbackKpiSnapshot());
+      } catch (err) {
+        applyKpiSnapshot(buildLocalFallbackKpiSnapshot());
+        if (!silent) showToast('ดึง KPI สดไม่สำเร็จ แสดงข้อมูลแคชล่าสุดแทน');
+      }
+      return null;
+    }
+
+    async function sendUpsertMeterResult(item, actionType) {
+      const { gasUrl, gasToken } = getGasConfig();
+      if (!gasUrl || !gasToken) {
+        showToast('บันทึกในเครื่องแล้ว (กรุณาตั้งค่า SYNC_API_TOKEN เพื่อซิงก์ลงแท็บ "ข้อมูลมิเตอร์")');
+        return { ok: false, skipped: true };
+      }
+      const s = item.scsData || {};
+      const statusThai = actionType === 'SCS_CLOSED'
+        ? 'ปิดงาน SCS'
+        : (item.status === 'FAULTY' ? 'ชำรุด' : (item.status === 'NORMAL' ? 'ปกติ' : String(item.status || '')));
+      const latestUnits = (item.history && item.history[0]) ? Number(item.history[0].unit || 0) : 0;
+      const payload = {
+        action: 'UPSERT_METER_RESULT',
+        token: gasToken,
+        sheetName: 'ข้อมูลมิเตอร์',
+        preserveColumns: ['G', 'H', 'I'],
+        record: {
+          peaNo: String(item.peaNo || '').trim(),
+          ca: String(item.ca || '').trim(),
+          sixDigit: String(item.sixDigit || '').trim(),
+          mru: String(item.mru || '').trim(),
+          customerName: String(item.customerName || '').trim(),
+          meterSpec: String(item.meterSpec || '').trim(),
+          abnormalCode: String(item.abnormalCode || '').trim(),
+          abnormalLabel: String(item.abnormalLabel || '').trim(),
+          latestUnits: latestUnits,
+          status: statusThai,
+          scsClosed: Boolean(item.scsClosed),
+          orderNo: String(item.orderNo || '').trim(),
+          inspectDate: s.inspectDate || formatTodayIso(),
+          reading: String(s.reading || '').trim(),
+          zwd: String(s.zwd || '').trim(),
+          zwc: String(s.zwc || '').trim(),
+          zw5: String(s.zw5 || '').trim(),
+          seal: String(s.seal || '').trim(),
+          billAdj: String(s.billAdj || '').trim(),
+          operator: String(s.operator || APP_CONFIG.defaultSignerName).trim(),
+          defectReason: String(item.abnormalLabel || '').trim(),
+          lat: item.lat,
+          lng: item.lng
+        }
+      };
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (d && d.ok) {
+          showToast(`เขียนลงแท็บ "${d.sheetName || 'ข้อมูลมิเตอร์'}" แถว ${d.rowIndex} สำเร็จ (คงรูป G,H,I)`);
+          return d;
+        }
+        showToast('เขียนลงแท็บข้อมูลมิเตอร์ไม่สำเร็จ: ' + ((d && d.error) || 'ตรวจสอบ GAS v11'));
+        return d || { ok: false };
+      } catch (err) {
+        showToast('เชื่อมต่อ GAS เพื่อบันทึกข้อมูลมิเตอร์ไม่สำเร็จ (เก็บแคชในเครื่องไว้แล้ว)');
+        return { ok: false, error: String(err) };
+      }
     }
 
     function switchTab(tab) {
       state.activeTab = tab;
-      ['home', 'inspect', 'map', 'decided', 'intake'].forEach(t => {
+      ['home', 'inspect', 'map', 'decided', 'intake', 'tou'].forEach(t => {
         const sec = document.getElementById(`view-${t}`);
         if (sec) sec.classList.toggle('hidden', t !== tab);
       });
@@ -2560,7 +2925,7 @@
         const cCause = String(c.abnormalLabel || 'ไม่ระบุสาเหตุ').trim() || 'ไม่ระบุสาเหตุ';
         if (state.inspectCause !== 'ALL' && cCause !== state.inspectCause) return false;
         if (state.inspectCode === 'wait7' && c.waitDays > 7) return false;
-        if (['06', '09', '10'].includes(state.inspectCode) && c.abnormalCode !== state.inspectCode) return false;
+        if (['06', '07', '09', '10'].includes(state.inspectCode) && !String(c.abnormalCode || '').startsWith(state.inspectCode)) return false;
         if (q) {
           const hay = `${c.peaNo} ${c.ca} ${c.mru} ${c.customerName} ${c.address} ${c.orderNo} ${cCause}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -2987,10 +3352,16 @@ listEl.innerHTML = __visibleFiltered.map(c => {
       if (closeScsBtn) {
         const item = state.cases.find(c => c.id === closeScsBtn.dataset.closeScs);
         if (item) {
-          item.scsClosed = !item.scsClosed;
+          const nextClosed = !item.scsClosed;
+          const confirmMsg = nextClosed
+            ? `ยืนยันมาร์กปิดงาน SCS สำหรับ PEA ${item.peaNo} (${item.customerName}) และเขียนลงแท็บ "ข้อมูลมิเตอร์"?\n(ระบบจะไม่แตะคอลัมน์รูป G, H, I)`
+            : `ยืนยันยกเลิกสถานะปิดงาน SCS สำหรับ PEA ${item.peaNo}?`;
+          if (!window.confirm(confirmMsg)) return;
+          item.scsClosed = nextClosed;
           saveState();
           renderAll();
-          showToast(item.scsClosed ? `บันทึก [SCS: ปิดงานแล้ว] PEA ${item.peaNo}` : `ยกเลิกสถานะปิดงาน PEA ${item.peaNo}`);
+          showToast(item.scsClosed ? `กำลังบันทึก [SCS: ปิดงานแล้ว] PEA ${item.peaNo} ลงแท็บข้อมูลมิเตอร์...` : `ยกเลิกสถานะปิดงาน PEA ${item.peaNo}`);
+          sendUpsertMeterResult(item, 'SCS_CLOSED');
         }
         return;
       }
@@ -3007,6 +3378,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
       }
     });
 
+    document.getElementById('btn-refresh-kpi')?.addEventListener('click', () => fetchLiveKpiSnapshot(false));
     document.getElementById('btn-go-inspect').addEventListener('click', () => switchTab('inspect'));
     document.getElementById('btn-go-map').addEventListener('click', () => switchTab('map'));
 
@@ -3038,6 +3410,8 @@ listEl.innerHTML = __visibleFiltered.map(c => {
     function openSettings() {
       document.getElementById('input-gas-url').value = state.settings.gasUrl || '';
       document.getElementById('input-gas-token').value = state.settings.gasToken || '';
+      const mdEl = document.getElementById('input-macrodroid-url');
+      if (mdEl) mdEl.value = localStorage.getItem('pea_macrodroid_webhook_url') || '';
       const vp = document.getElementById('settings-ver-pill');
       if (vp) vp.textContent = `v${APP_CONFIG.version} (${APP_CONFIG.updatedDate})`;
       const sum = document.getElementById('settings-builtin-summary');
@@ -3064,10 +3438,23 @@ listEl.innerHTML = __visibleFiltered.map(c => {
     document.getElementById('btn-save-settings').addEventListener('click', () => {
       state.settings.gasUrl = document.getElementById('input-gas-url').value.trim();
       state.settings.gasToken = document.getElementById('input-gas-token').value.trim();
+      try {
+        localStorage.setItem('pea_gas_url', state.settings.gasUrl);
+        localStorage.setItem('pea_sync_token', state.settings.gasToken);
+        localStorage.setItem('SYNC_API_TOKEN', state.settings.gasToken);
+        const mdEl = document.getElementById('input-macrodroid-url');
+        if (mdEl) {
+          const mdVal = mdEl.value.trim();
+          localStorage.setItem('pea_macrodroid_webhook_url', mdVal);
+          const touMdEl = document.getElementById('tou-macrodroid-url');
+          if (touMdEl) touMdEl.value = mdVal;
+        }
+      } catch (_) {}
       saveState();
       updateCounts();
+      fetchLiveKpiSnapshot(true);
       document.getElementById('settings-modal').classList.add('hidden');
-      showToast('บันทึกการตั้งค่า GAS เรียบร้อยแล้ว');
+      showToast('บันทึกการตั้งค่า GAS และ MacroDroid Webhook เรียบร้อยแล้ว');
     });
 
     document.getElementById('btn-reset-demo').addEventListener('click', () => {
@@ -3536,6 +3923,11 @@ listEl.innerHTML = __visibleFiltered.map(c => {
           });
           saveState();
           renderAll();
+          if (data.kpiSnapshot) {
+            applyKpiSnapshot(data.kpiSnapshot);
+          } else {
+            fetchLiveKpiSnapshot(true);
+          }
           showToast(`ดึงเคส U-Cube (ACHM) เข้าแท็บรอตรวจเพิ่ม ${added} รายการ (ทั้งหมดในชีต ${data.totalAchm || incoming.length} รายการ)`);
         } catch (err) {
           showToast('เชื่อมต่อ GAS ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตหรือ Web App URL');
@@ -3870,7 +4262,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
       document.getElementById('btn-confirm-scs-and-pdf').classList.toggle('hidden', !isFaulty);
 
       document.getElementById('sd-order').value = c.orderNo || '';
-      document.getElementById('sd-date').value = s.inspectDate || '2026-12-22';
+      document.getElementById('sd-date').value = s.inspectDate || formatTodayIso();
       document.getElementById('sd-reading').value = s.reading || latestCurr;
       document.getElementById('sd-meter-type').value = s.meterType || (is3P ? 'M030' : 'M010');
       document.getElementById('sd-group').value = s.inspectGroup || defaultGroup;
@@ -3895,7 +4287,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
       const orderInput = document.getElementById('sd-order').value.trim();
       if (orderInput) item.orderNo = orderInput;
       item.scsData = {
-        inspectDate: document.getElementById('sd-date').value || '2026-12-22',
+        inspectDate: document.getElementById('sd-date').value || formatTodayIso(),
         reading: document.getElementById('sd-reading').value.trim(),
         meterType: document.getElementById('sd-meter-type').value,
         inspectGroup: document.getElementById('sd-group').value,
@@ -3912,10 +4304,13 @@ listEl.innerHTML = __visibleFiltered.map(c => {
       renderAll();
       scsDecisionModal.classList.add('hidden');
       const statusThai = target === 'FAULTY' ? 'ชำรุด' : 'ปกติ';
-      showToast(`บันทึกผล${statusThai} + รหัส SCS ของ PEA ${item.peaNo} ส่งแท็บ 4 แล้ว`);
+      showToast(`บันทึกผล${statusThai} + รหัส SCS ของ PEA ${item.peaNo} และกำลังเขียนลงแท็บ "ข้อมูลมิเตอร์"...`);
+
+      // PHASE 1: เขียนผล ปกติ/ชำรุด ลงแท็บ "ข้อมูลมิเตอร์" จริงผ่าน UPSERT_METER_RESULT (ห้ามทับ G,H,I)
+      sendUpsertMeterResult(item, target);
+
       // อัปเดตสถานะในชีต "งานคงค้าง" แทน "ค้าง" -> "ปกติ" / "ชำรุด" อัตโนมัติ
-      const gasUrlSync = (state.settings && state.settings.gasUrl) || APP_CONFIG.defaultGasUrl;
-      const gasTokenSync = (state.settings && state.settings.gasToken) || '';
+      const { gasUrl: gasUrlSync, gasToken: gasTokenSync } = getGasConfig();
       if (gasUrlSync && gasTokenSync) {
         fetch(gasUrlSync, {
           method: 'POST',
@@ -3937,7 +4332,11 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         .catch(() => {});
       }
       if (openPdfAfter && target === 'FAULTY') {
-        setTimeout(() => openApprovalModal(item.id), 120);
+        if (String(item.abnormalCode || '').startsWith('09')) {
+          showToast('กติกา NL2: รหัส 09 ส่งเข้า MapPins เท่านั้น ห้ามออกใบขออนุมัติสับเปลี่ยน');
+        } else {
+          setTimeout(() => openApprovalModal(item.id), 120);
+        }
       }
     }
 
@@ -4041,59 +4440,115 @@ listEl.innerHTML = __visibleFiltered.map(c => {
 
     let soPhoto1Data = '';
     let soPhoto2Data = '';
+    let soAiLastResult = null;
+
+    function compressPhotoDataUrlForGas(dataUrl, maxWidth, quality) {
+      return new Promise((resolve) => {
+        try {
+          const img = new Image();
+          img.onload = () => {
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            const scale = w > maxWidth ? (maxWidth / w) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(160, Math.round(w * scale));
+            canvas.height = Math.max(120, Math.round(h * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality || 0.76));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        } catch (_) {
+          resolve(dataUrl);
+        }
+      });
+    }
 
     async function autoAnalyzeSoMeterPhoto(dataUrl) {
-  try {
-    if (typeof showToast === 'function') showToast('AI กำลังอ่านรูปหน้ามิเตอร์และดึงข้อมูลพื้นฐาน...');
-    const gasUrl = (typeof GAS_WEB_APP_URL !== 'undefined' && GAS_WEB_APP_URL)
-      || localStorage.getItem('pea_gas_url')
-      || 'https://script.google.com/macros/s/AKfycbzo0hK_sHaellr2AcR9oCTpZzzDYBARJqvi9X3lW_-jOuOITOzPn6KRfLLQRJCEnQX7xA/exec';
-    const token = localStorage.getItem('pea_sync_token') || localStorage.getItem('syncApiToken') || '';
-    const res = await fetch(gasUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'ANALYZE_METER_PHOTO', token, imageBase64: dataUrl })
-    });
-    const d = await res.json();
-    if (!d || !d.ok) {
-      if (typeof showToast === 'function') showToast('AI อ่านรูปไม่สำเร็จ: ' + ((d && d.error) || 'unknown'));
-      return;
-    }
-    const caEl = document.getElementById('so-ca-list');
-    if (caEl && (d.ca || d.peaNo)) caEl.value = d.ca || d.peaNo;
-    const readEl = document.getElementById('so-res-reading');
-    if (readEl && d.reading) readEl.value = d.reading;
-    const dateEl = document.getElementById('so-res-date');
-    if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
-    const detEl = document.getElementById('so-details');
-    if (detEl) {
-      const parts = [];
-      if (d.peaNo) parts.push('PEA: ' + d.peaNo);
-      if (d.customerName) parts.push('ชื่อ: ' + d.customerName);
-      if (d.mru) parts.push('สาย: ' + d.mru);
-      if (d.condition) parts.push('สภาพ: ' + d.condition);
-      if (d.summary) parts.push(d.summary);
-      detEl.value = '[AI] ' + parts.join(' | ');
-    }
-    if (typeof showToast === 'function') showToast('AI เติมข้อมูลเรียบร้อย! ตรวจสอบแล้วกดส่งเปิดงาน SCS ได้เลย');
-  } catch (err) {
-    console.error('autoAnalyzeSoMeterPhoto:', err);
-  }
-}
+      const box = document.getElementById('so-ai-status-box');
+      const setBox = (html, isErr) => {
+        if (!box) return;
+        box.classList.remove('hidden', 'border-indigo-200', 'bg-indigo-50/90', 'text-indigo-950', 'border-rose-200', 'bg-rose-50', 'text-rose-900', 'border-emerald-200', 'bg-emerald-50', 'text-emerald-950');
+        if (isErr === true) box.classList.add('border-rose-200', 'bg-rose-50', 'text-rose-900');
+        else if (isErr === false) box.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-950');
+        else box.classList.add('border-indigo-200', 'bg-indigo-50/90', 'text-indigo-950');
+        box.innerHTML = html;
+      };
+      try {
+        const { gasUrl, gasToken } = getGasConfig();
+        if (!gasUrl || !gasToken) {
+          setBox('<b>AI Vision:</b> กรุณาตั้งค่า GAS URL และ SYNC_API_TOKEN ในปุ่มตั้งค่า (เฟือง) เพื่อให้ระบบวิเคราะห์รูปหน้ามิเตอร์อัตโนมัติ', true);
+          return;
+        }
+        if (typeof showToast === 'function') showToast('AI (Gemini 2.5 Flash) กำลังอ่านรูปหน้ามิเตอร์และค้นหาข้อมูลจาก UCube_NL1...');
+        setBox('<b>กำลังวิเคราะห์รูปหน้ามิเตอร์ด้วย Gemini 2.5 Flash...</b> กำลังอ่านเลข PEA / kWh และค้นหา CA, ชื่อผู้ใช้ไฟ, สาย MRU จากแท็บ UCube_NL1');
 
-function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
+        const compactImg = await compressPhotoDataUrlForGas(dataUrl, 1280, 0.78);
+        soPhoto1Data = compactImg || dataUrl;
+
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'ANALYZE_METER_PHOTO', token: gasToken, imageBase64: soPhoto1Data })
+        });
+        const d = await res.json();
+        if (!d || !d.ok) {
+          const errMsg = (d && d.error) || 'unknown';
+          setBox(`<b>AI อ่านรูปไม่สำเร็จ:</b> ${errMsg} (สามารถกรอกข้อมูลด้วยตนเองแล้วกดส่งต่อได้)`, true);
+          if (typeof showToast === 'function') showToast('AI อ่านรูปไม่สำเร็จ: ' + errMsg);
+          return;
+        }
+        soAiLastResult = d;
+
+        const caEl = document.getElementById('so-ca-list');
+        if (caEl && (d.ca || d.peaNo)) caEl.value = String(d.ca || d.peaNo).trim();
+        const mruEl = document.getElementById('so-mru');
+        if (mruEl && d.mru && !mruEl.value.trim()) mruEl.value = String(d.mru).trim();
+        const readEl = document.getElementById('so-res-reading');
+        if (readEl && d.reading) readEl.value = String(d.reading).trim();
+        const dateEl = document.getElementById('so-res-date');
+        if (dateEl && (!dateEl.value || dateEl.value === '2026-12-22')) dateEl.value = formatTodayIso();
+        const detEl = document.getElementById('so-details');
+        if (detEl) {
+          const parts = [];
+          if (d.peaNo) parts.push('PEA: ' + String(d.peaNo).trim());
+          if (d.customerName) parts.push('ชื่อ: ' + d.customerName);
+          if (d.mru) parts.push('สาย: ' + d.mru);
+          if (d.condition) parts.push('สภาพ: ' + d.condition);
+          if (d.summary) parts.push(d.summary);
+          detEl.value = '[AI] ' + parts.join(' | ');
+        }
+
+        setBox(
+          `<div><b>✓ AI เติมข้อมูลเรียบร้อย</b> ${d.matchedSheet ? `(จับคู่จากแท็บ ${d.matchedSheet})` : '(ยังไม่พบใน UCube_NL1 — กรุณาตรวจเลข CA/PEA)'}</div>` +
+          `<div class="font-num">PEA: <b>${d.peaNo || '-'}</b> • CA: <b>${d.ca || '-'}</b> • MRU: <b>${d.mru || '-'}</b> • หน่วย: <b>${d.reading || '-'} kWh</b> • สภาพ: <b>${d.condition || '-'}</b></div>` +
+          `<div>กรุณาตรวจสอบความถูกต้องของทุกช่องก่อนกดปุ่มบันทึก + ส่งคิว SCS (Human-in-the-loop)</div>`,
+          false
+        );
+        if (typeof showToast === 'function') showToast('AI เติมข้อมูลเรียบร้อย! ตรวจสอบแล้วกดยืนยันส่งเปิดงาน SCS ได้เลย');
+      } catch (err) {
+        console.error('autoAnalyzeSoMeterPhoto:', err);
+        setBox('<b>เชื่อมต่อ AI ไม่สำเร็จ:</b> ' + String(err.message || err), true);
+      }
+    }
+
+    function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
       const inp = document.getElementById(inputId);
       if (!inp) return;
       inp.addEventListener('change', () => {
         const file = inp.files && inp.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
-          if (slot === 1) soPhoto1Data = reader.result;
-          else soPhoto2Data = reader.result;
-          document.getElementById(previewId).innerHTML = `<img loading="lazy" decoding="async" src="${reader.result}" alt="รูปที่ ${slot}" class="w-full h-full object-cover" />`;
-      if (slot === 1 && typeof autoAnalyzeSoMeterPhoto === 'function') autoAnalyzeSoMeterPhoto(reader.result);
+        reader.onload = async () => {
+          const compressed = await compressPhotoDataUrlForGas(reader.result, 1280, 0.78);
+          if (slot === 1) soPhoto1Data = compressed || reader.result;
+          else soPhoto2Data = compressed || reader.result;
+          document.getElementById(previewId).innerHTML = `<img loading="lazy" decoding="async" src="${slot === 1 ? soPhoto1Data : soPhoto2Data}" alt="รูปที่ ${slot}" class="w-full h-full object-cover" />`;
           document.getElementById(clearBtnId).classList.remove('hidden');
+          if (slot === 1 && typeof autoAnalyzeSoMeterPhoto === 'function') {
+            autoAnalyzeSoMeterPhoto(soPhoto1Data);
+          }
         };
         reader.readAsDataURL(file);
       });
@@ -4106,8 +4561,10 @@ function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
 
     document.getElementById('btn-so-clear-p1')?.addEventListener('click', () => {
       soPhoto1Data = '';
+      soAiLastResult = null;
       document.getElementById('so-photo1-preview').innerHTML = '<i data-lucide="image-plus" class="w-6 h-6"></i>';
       document.getElementById('btn-so-clear-p1').classList.add('hidden');
+      document.getElementById('so-ai-status-box')?.classList.add('hidden');
       if (window.lucide) lucide.createIcons();
     });
     document.getElementById('btn-so-clear-p2')?.addEventListener('click', () => {
@@ -4124,9 +4581,14 @@ function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
         showToast('กรุณากรอกรายการหมายเลข CA อย่างน้อย 1 รายการ (หรือสลับเป็นโหมดตามประเภทมิเตอร์)');
         return;
       }
+      if (!window.confirm(`ยืนยันส่งข้อมูลการตรวจสอบ${soPhoto1Data ? ' (พร้อมรูปหน้ามิเตอร์)' : ''} และเข้าคิวเปิดงาน SCS_2STEP_OPEN_AND_RECORD สำหรับ ${lines.length || 1} รายการ?`)) {
+        return;
+      }
       if (!Array.isArray(state.scsOpenOrders)) state.scsOpenOrders = [];
-      const batchNo = 'ITARCH69' + String(Date.now()).slice(-6);
+      const batchNo = 'ITARCH70' + String(Date.now()).slice(-6);
       let syncedToMaster = false;
+      let queuedCommandId = '';
+      const todayIso = formatTodayIso();
       const newOrderObj = {
         orderBatchNo: batchNo,
         mode: activeScsPlanMode,
@@ -4135,6 +4597,8 @@ function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
         meterCode: document.getElementById('so-meter-code').value,
         caList: lines,
         caCount: lines.length,
+        peaNo: (soAiLastResult && soAiLastResult.peaNo) ? String(soAiLastResult.peaNo).trim() : '',
+        ca: (soAiLastResult && soAiLastResult.ca) ? String(soAiLastResult.ca).trim() : (lines[0] || ''),
         mru: document.getElementById('so-mru').value.trim().toUpperCase(),
         portion: document.getElementById('so-portion').value.trim(),
         inspectType: document.getElementById('so-inspect-type').value,
@@ -4143,7 +4607,7 @@ function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
         activity: document.getElementById('so-activity').value,
         hours: document.getElementById('so-hours').value.trim(),
         details: document.getElementById('so-details').value.trim(),
-        resDate: document.getElementById('so-res-date').value || '2026-12-22',
+        resDate: document.getElementById('so-res-date').value || todayIso,
         resReading: document.getElementById('so-res-reading').value.trim(),
         resSeal: document.getElementById('so-res-seal').value,
         resZwd: document.getElementById('so-res-zwd').value,
@@ -4156,37 +4620,52 @@ function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
         photo1: soPhoto1Data || '',
         photo2: soPhoto2Data || '',
         syncedToMaster: false,
-        createdAt: '22/12/2569'
+        createdAt: formatNowThaiDisplay()
       };
 
-      // Sync to Google Sheet ข้อมูลมิเตอร์ งานปี 70 (ใหม่) via GAS (preserve G, H, I)
-      if (state.gasUrl) {
+      // Sync to Google Sheet ข้อมูลมิเตอร์ (preserve G, H, I) + enqueue SCS_2STEP_OPEN_AND_RECORD with soPhoto1Data
+      const { gasUrl, gasToken } = getGasConfig();
+      if (gasUrl && gasToken) {
         try {
-          const res = await fetch(state.settings.gasUrl, {
+          const res = await fetch(gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'SYNC_SCS_OPEN_ORDER',
+              commandType: 'SCS_2STEP_OPEN_AND_RECORD',
               sheetId: APP_CONFIG.masterSheetId,
               sheetName: 'ข้อมูลมิเตอร์',
               preserveColumns: ['G', 'H', 'I'],
-              token: (state.settings && state.settings.gasToken) || '',
+              token: gasToken,
+              photo1: soPhoto1Data || '',
+              photo2: soPhoto2Data || '',
               order: newOrderObj
             })
           });
-          if (res.ok) syncedToMaster = true;
-        } catch {}
+          const data = await res.json();
+          if (data && data.ok) {
+            syncedToMaster = true;
+            queuedCommandId = data.commandId || '';
+            if (data.photo1Url) newOrderObj.photo1Url = data.photo1Url;
+            if (data.photo2Url) newOrderObj.photo2Url = data.photo2Url;
+          }
+        } catch (err) {
+          console.error('SYNC_SCS_OPEN_ORDER error:', err);
+        }
       }
       newOrderObj.syncedToMaster = syncedToMaster;
+      newOrderObj.commandId = queuedCommandId;
       state.scsOpenOrders.unshift(newOrderObj);
 
       // Clear photo previews after submit
       soPhoto1Data = '';
       soPhoto2Data = '';
+      soAiLastResult = null;
       document.getElementById('so-photo1-preview').innerHTML = '<i data-lucide="image-plus" class="w-6 h-6"></i>';
       document.getElementById('so-photo2-preview').innerHTML = '<i data-lucide="image-plus" class="w-6 h-6"></i>';
       document.getElementById('btn-so-clear-p1')?.classList.add('hidden');
       document.getElementById('btn-so-clear-p2')?.classList.add('hidden');
+      document.getElementById('so-ai-status-box')?.classList.add('hidden');
 
       // Auto-add damaged wooden board (M2 / M4) into Home "2. ข้อมูลไม้แป้นห้อยเอียง ที่ต้องปรับปรุง"
       const bStatus = document.getElementById('so-board-status').value;
@@ -4216,7 +4695,8 @@ function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
       renderScsOpenOrders();
       updateHomeActionCounts();
       const bMsg = bStatus === 'ชำรุด' ? ` + ส่งคิวปรับปรุงไม้แป้น ${bType}` : '';
-      showToast(`บันทึกคิว Sub-Agent 2 ขั้นตอน (${batchNo}) เรียบร้อย${bMsg}`);
+      const qMsg = syncedToMaster ? ` + คิว SCS_2STEP (${queuedCommandId || 'QUEUED'})` : ' (เก็บในเครื่อง — ตรวจสอบ Token)';
+      showToast(`บันทึกเปิดงาน SCS (${batchNo})${qMsg}${bMsg}`);
     });
 
     // Home Quick Cards: มิเตอร์ชำรุด & ไม้แป้นห้อยเอียงต้องปรับปรุง
@@ -5258,9 +5738,556 @@ function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
       document.getElementById('btn-theme-toggle-mob')?.addEventListener('click', toggle);
     }
 
+    // =========================================================================
+    // PHASE 3: โมดูลงานลงหน่วย TOU (Video-to-SMR + MacroDroid Webhook)
+    // =========================================================================
+    const touState = {
+      frames: [],
+      entries: [],
+      status: 'DRAFT',
+      confidenceAvg: 0,
+      anomalyFlags: [],
+      mru: '',
+      savedIdempotencyKey: ''
+    };
+
+    function normalizeTouCodeClient(rawCode) {
+      let s = String(rawCode || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (s === '090_1D' || s === '090-1D' || s === '090.') return '090';
+      if (s === '091_T' || s === '091-T' || s === '091.') return '091';
+      if (s === '350.') return '350';
+      s = s.replace(/(_1D|_T|-1D|-T)$/i, '').replace(/\.+$/, '');
+      return s;
+    }
+
+    function computeFrameSharpness(ctx, w, h) {
+      // Fast Laplacian variance on downsampled central region to detect motion/focus blur
+      const sx = Math.floor(w * 0.1);
+      const sy = Math.floor(h * 0.1);
+      const sw = Math.max(32, Math.floor(w * 0.8));
+      const sh = Math.max(32, Math.floor(h * 0.8));
+      const imgData = ctx.getImageData(sx, sy, sw, sh).data;
+      const step = 2;
+      const gw = Math.floor(sw / step);
+      const gh = Math.floor(sh / step);
+      const gray = new Float32Array(gw * gh);
+      for (let y = 0; y < gh; y++) {
+        for (let x = 0; x < gw; x++) {
+          const i = ((y * step) * sw + (x * step)) * 4;
+          gray[y * gw + x] = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+        }
+      }
+      let sum = 0;
+      let sumSq = 0;
+      let count = 0;
+      for (let y = 1; y < gh - 1; y++) {
+        for (let x = 1; x < gw - 1; x++) {
+          const idx = y * gw + x;
+          const lap = (-4 * gray[idx]) + gray[idx - 1] + gray[idx + 1] + gray[idx - gw] + gray[idx + gw];
+          sum += lap;
+          sumSq += lap * lap;
+          count++;
+        }
+      }
+      if (!count) return 0;
+      const mean = sum / count;
+      return Math.max(0, (sumSq / count) - (mean * mean));
+    }
+
+    async function extractTouVideoFrames(file) {
+      const video = document.getElementById('tou-video-preview');
+      const canvas = document.getElementById('tou-frame-canvas');
+      const statsEl = document.getElementById('tou-frame-stats');
+      const stripEl = document.getElementById('tou-frames-strip');
+      const analyzeBtn = document.getElementById('btn-tou-analyze');
+      if (!video || !canvas) return;
+
+      const objUrl = URL.createObjectURL(file);
+      video.src = objUrl;
+      video.classList.remove('hidden');
+      if (statsEl) statsEl.textContent = 'กำลังสุ่มเฟรมและคัดกรองภาพเบลอ...';
+      if (analyzeBtn) analyzeBtn.disabled = true;
+
+      try {
+        await new Promise((resolve, reject) => {
+          video.onloadedmetadata = () => resolve();
+          video.onerror = () => reject(new Error('ไม่สามารถเปิดไฟล์วิดีโอนี้ได้'));
+        });
+
+        const duration = Number(video.duration || 0);
+        if (duration < 2.5) {
+          showToast('คลิปสั้นกว่า 3 วินาที แนะนำถ่ายคลิป Alternate Mode ยาว 3–20 วินาที');
+        }
+        const maxWindow = Math.min(20, Math.max(1, duration));
+        const vw = video.videoWidth || 960;
+        const vh = video.videoHeight || 540;
+        const scale = vw > 960 ? (960 / vw) : 1;
+        canvas.width = Math.max(160, Math.round(vw * scale));
+        canvas.height = Math.max(120, Math.round(vh * scale));
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+        const rawFrames = [];
+        for (let t = 0.2; t <= maxWindow; t += 1.0) {
+          const seekTarget = Math.min(duration - 0.05, t);
+          if (seekTarget < 0) break;
+          await new Promise((resolve) => {
+            const onSeeked = () => { video.removeEventListener('seeked', onSeeked); resolve(); };
+            video.addEventListener('seeked', onSeeked);
+            video.currentTime = seekTarget;
+          });
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const sharpness = computeFrameSharpness(ctx, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.70);
+          rawFrames.push({
+            timeSec: Number(seekTarget.toFixed(1)),
+            sharpness: Math.round(sharpness),
+            dataUrl
+          });
+        }
+
+        // Blur filtering: drop blurry frames (< 35% of median sharpness or < 25) and cap payload for GAS (~1.8MB max)
+        const sortedSharp = [...rawFrames].map(f => f.sharpness).sort((a, b) => a - b);
+        const medianSharp = sortedSharp.length ? sortedSharp[Math.floor(sortedSharp.length / 2)] : 0;
+        const blurThreshold = Math.max(20, Math.round(medianSharp * 0.35));
+        let kept = rawFrames.filter(f => f.sharpness >= blurThreshold);
+        if (!kept.length) kept = rawFrames.slice(0, 6);
+
+        // Enforce GAS payload budget (~1.6 MB base64 total, max 16 frames)
+        const MAX_TOTAL_BYTES = 1650000;
+        while (kept.length > 16 || kept.reduce((s, f) => s + f.dataUrl.length, 0) > MAX_TOTAL_BYTES) {
+          // Drop the lowest-sharpness frame until within payload budget
+          let worstIdx = 0;
+          for (let i = 1; i < kept.length; i++) {
+            if (kept[i].sharpness < kept[worstIdx].sharpness) worstIdx = i;
+          }
+          if (kept.length <= 3) break;
+          kept.splice(worstIdx, 1);
+        }
+
+        touState.frames = kept;
+        const dropped = rawFrames.length - kept.length;
+        const totalKb = Math.round(kept.reduce((s, f) => s + f.dataUrl.length, 0) / 1024);
+
+        if (statsEl) {
+          statsEl.textContent = `คัดได้ ${kept.length}/${rawFrames.length} เฟรมคมชัด (กรองเบลอ ${dropped}) • ${totalKb} KB`;
+        }
+        if (stripEl) {
+          stripEl.classList.remove('hidden');
+          stripEl.innerHTML = kept.map((f, idx) => `
+            <div class="shrink-0 w-24 rounded-lg overflow-hidden border border-purple-200 bg-slate-900 text-white text-[10px]">
+              <img loading="lazy" decoding="async" src="${f.dataUrl}" alt="Frame ${idx}" class="w-24 h-16 object-cover" />
+              <div class="px-1.5 py-0.5 flex items-center justify-between font-num">
+                <span>${f.timeSec}s</span>
+                <span class="text-emerald-300">S:${f.sharpness}</span>
+              </div>
+            </div>
+          `).join('');
+        }
+        if (analyzeBtn) analyzeBtn.disabled = kept.length === 0;
+        showToast(`สุ่มเฟรมสำเร็จ ${kept.length} เฟรม (${totalKb} KB) พร้อมส่งวิเคราะห์ Gemini 2.5 Flash`);
+      } catch (err) {
+        if (statsEl) statsEl.textContent = 'อ่านวิดีโอไม่สำเร็จ: ' + (err.message || err);
+        showToast('อ่านวิดีโอไม่สำเร็จ: ' + (err.message || err));
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
+    }
+
+    function updateTouStatusPill(statusText) {
+      touState.status = statusText || 'DRAFT';
+      const pill = document.getElementById('tou-status-pill');
+      if (!pill) return;
+      pill.textContent = touState.status;
+      pill.className = 'font-num text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ' + (
+        touState.status === 'SMR_UPLOADED' ? 'bg-indigo-100 text-indigo-800'
+        : touState.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800'
+        : touState.status === 'PENDING_REVIEW' ? 'bg-amber-100 text-amber-900'
+        : touState.status === 'ANALYZED' ? 'bg-sky-100 text-sky-800'
+        : 'bg-slate-100 text-slate-700'
+      );
+    }
+
+    function computeClientEntryAnomalies(entry) {
+      const flags = Array.isArray(entry.anomalies) ? [...entry.anomalies] : [];
+      const code = normalizeTouCodeClient(entry.normalizedCode || entry.rawCode);
+      const val = String(entry.value || '').trim();
+      const isDateOrTime = code === '090' || code === '091';
+      if (!val && !flags.includes('ค่าว่าง')) flags.push('ค่าว่าง');
+      if (val && !isDateOrTime) {
+        const n = Number(val.replace(/,/g, ''));
+        if (isNaN(n) && !flags.includes('ไม่ใช่ตัวเลข')) flags.push('ไม่ใช่ตัวเลข');
+        else if (!isNaN(n) && n < 0 && !flags.some(f => f.includes('ติดลบ'))) flags.push('ค่าติดลบ');
+      }
+      if (typeof entry.confidence === 'number' && entry.confidence < 75 && !flags.some(f => f.includes('ความมั่นใจต่ำ'))) {
+        flags.push(`ความมั่นใจต่ำ (${entry.confidence}%)`);
+      }
+      return [...new Set(flags)];
+    }
+
+    function renderTouRegisterTable() {
+      const tbody = document.getElementById('tou-registers-tbody');
+      const banner = document.getElementById('tou-anomaly-banner');
+      const confPill = document.getElementById('tou-confidence-pill');
+      if (!tbody) return;
+
+      if (!touState.entries.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">ยังไม่มีรายการรหัส — อัปโหลดคลิปแล้วกดวิเคราะห์ หรือกด "+ เพิ่มแถวรหัส"</td></tr>';
+        if (banner) banner.classList.add('hidden');
+        if (confPill) confPill.textContent = 'ความมั่นใจ: -';
+        return;
+      }
+
+      const allFlags = [];
+      tbody.innerHTML = touState.entries.map((row, idx) => {
+        const flags = computeClientEntryAnomalies(row);
+        if (flags.length) allFlags.push(`${row.normalizedCode}: ${flags.join(', ')}`);
+        const hasIssue = flags.length > 0;
+        const confClass = (row.confidence >= 85) ? 'bg-emerald-100 text-emerald-800'
+          : (row.confidence >= 75) ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800';
+        return `
+          <tr class="${hasIssue ? 'bg-rose-50/90 dark:bg-rose-950/40' : ''}">
+            <td class="py-1.5 px-2 font-num">
+              <input type="text" data-tou-field="rawCode" data-tou-idx="${idx}" value="${String(row.rawCode || '').replace(/"/g, '&quot;')}" class="w-20 px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-num" />
+            </td>
+            <td class="py-1.5 px-2 font-num">
+              <input type="text" data-tou-field="normalizedCode" data-tou-idx="${idx}" value="${String(row.normalizedCode || '').replace(/"/g, '&quot;')}" class="w-16 px-2 py-1 rounded-lg border border-fuchsia-300 bg-fuchsia-50 text-fuchsia-900 font-extrabold text-xs font-num" />
+            </td>
+            <td class="py-1.5 px-2 text-slate-600 text-[11px] min-w-[140px]">${row.label || ('รหัส ' + row.normalizedCode)}</td>
+            <td class="py-1.5 px-2 font-num">
+              <input type="text" data-tou-field="value" data-tou-idx="${idx}" value="${String(row.value || '').replace(/"/g, '&quot;')}" class="w-28 px-2 py-1 rounded-lg border ${hasIssue ? 'border-rose-400 bg-rose-50 font-extrabold text-rose-900' : 'border-slate-300 bg-white font-bold'} text-xs font-num" />
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              <span class="font-num text-[10px] font-bold px-2 py-0.5 rounded-full ${confClass}">${Math.round(row.confidence || 0)}%</span>
+            </td>
+            <td class="py-1.5 px-2 text-[11px]">
+              ${hasIssue ? `<span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">${flags.join(' • ')}</span>` : '<span class="text-emerald-700 font-semibold">ปกติ</span>'}
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              <button type="button" data-tou-del="${idx}" class="p-1 rounded-lg text-rose-600 hover:bg-rose-100" title="ลบแถว"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      touState.anomalyFlags = allFlags;
+      if (confPill) confPill.textContent = `ความมั่นใจเฉลี่ย: ${touState.confidenceAvg || 0}%`;
+      if (banner) {
+        if (allFlags.length) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `<div class="font-extrabold">⚠️ พบค่าผิดปกติ ${allFlags.length} รหัส — กรุณาตรวจแก้ให้ถูกต้องก่อนติ๊กอนุมัติ:</div><div>${allFlags.join(' | ')}</div>`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function buildTouPayloadObject() {
+      const peaNo = String(document.getElementById('tou-pea-no')?.value || '').trim();
+      const ca = String(document.getElementById('tou-ca')?.value || '').trim();
+      const customerName = String(document.getElementById('tou-customer-name')?.value || '').trim();
+      const meterModel = String(document.getElementById('tou-meter-model')?.value || 'Auto TOU').trim();
+      const billingCycle = String(document.getElementById('tou-billing-cycle')?.value || formatTodayIso().slice(0, 7)).trim();
+      const employeeId = String(document.getElementById('tou-emp-id')?.value || '').trim();
+      const approved = Boolean(document.getElementById('tou-human-approved')?.checked);
+
+      const normalizedRegisters = {};
+      const rawRegisters = {};
+      const orderedEntries = [];
+      touState.entries.forEach(r => {
+        const nk = normalizeTouCodeClient(r.normalizedCode || r.rawCode);
+        const rk = String(r.rawCode || nk).trim();
+        const val = String(r.value || '').trim();
+        if (!nk) return;
+        normalizedRegisters[nk] = val;
+        rawRegisters[rk] = val;
+        orderedEntries.push({ code: nk, rawCode: rk, value: val, label: r.label || '' });
+      });
+
+      return {
+        idempotencyKey: `${peaNo}|${billingCycle}`,
+        peaNo,
+        ca,
+        customerName,
+        mru: touState.mru || '',
+        meterModel,
+        billingCycle,
+        employeeId,
+        status: approved ? 'APPROVED' : 'PENDING_REVIEW',
+        confidenceAvg: touState.confidenceAvg || 0,
+        anomalyFlags: touState.anomalyFlags || [],
+        entries: touState.entries,
+        normalizedRegisters,
+        rawRegisters,
+        orderedEntries,
+        stopAtSignature: true,
+        humanApproved: approved,
+        generatedAt: new Date().toISOString()
+      };
+    }
+
+    function initTouModule() {
+      const cycleEl = document.getElementById('tou-billing-cycle');
+      if (cycleEl && !cycleEl.value) cycleEl.value = formatTodayIso().slice(0, 7);
+      const mdEl = document.getElementById('tou-macrodroid-url');
+      if (mdEl) mdEl.value = localStorage.getItem('pea_macrodroid_webhook_url') || '';
+      const empEl = document.getElementById('tou-emp-id');
+      if (empEl && !empEl.value) empEl.value = localStorage.getItem('pea_employee_id') || '';
+      empEl?.addEventListener('change', () => {
+        try { localStorage.setItem('pea_employee_id', empEl.value.trim()); } catch (_) {}
+      });
+
+      document.getElementById('btn-tou-toggle-webhook')?.addEventListener('click', () => {
+        document.getElementById('tou-webhook-box')?.classList.toggle('hidden');
+      });
+      document.getElementById('btn-tou-save-webhook')?.addEventListener('click', () => {
+        const val = (document.getElementById('tou-macrodroid-url')?.value || '').trim();
+        try { localStorage.setItem('pea_macrodroid_webhook_url', val); } catch (_) {}
+        showToast(val ? 'บันทึก MacroDroid HTTPS Webhook ลง localStorage แล้ว' : 'ล้างค่า MacroDroid Webhook แล้ว');
+      });
+
+      const onVideoPick = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) extractTouVideoFrames(f);
+      };
+      document.getElementById('tou-video-cam')?.addEventListener('change', onVideoPick);
+      document.getElementById('tou-video-file')?.addEventListener('change', onVideoPick);
+
+      document.getElementById('btn-tou-analyze')?.addEventListener('click', async () => {
+        if (!touState.frames.length) {
+          showToast('กรุณาเลือกหรือถ่ายคลิปหน้าจอมิเตอร์ TOU ก่อน');
+          return;
+        }
+        const { gasUrl, gasToken } = getGasConfig();
+        if (!gasUrl || !gasToken) {
+          showToast('กรุณาตั้งค่า GAS URL และ SYNC_API_TOKEN ในปุ่มตั้งค่า (เฟือง) ก่อน');
+          return;
+        }
+        const btn = document.getElementById('btn-tou-analyze');
+        if (btn) btn.disabled = true;
+        showToast(`กำลังส่ง ${touState.frames.length} เฟรมให้ Gemini 2.5 Flash อ่านรหัส TOU...`);
+        try {
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'ANALYZE_TOU_VIDEO_FRAMES',
+              token: gasToken,
+              peaHint: (document.getElementById('tou-pea-hint')?.value || '').trim(),
+              billingCycle: (document.getElementById('tou-billing-cycle')?.value || '').trim(),
+              frames: touState.frames.map(f => ({ timeSec: f.timeSec, dataUrl: f.dataUrl }))
+            })
+          });
+          const d = await res.json();
+          if (!d || !d.ok) {
+            showToast('วิเคราะห์คลิป TOU ไม่สำเร็จ: ' + ((d && d.error) || 'ตรวจสอบ GEMINI_API_KEY ใน GAS'));
+            return;
+          }
+          if (d.peaNo) document.getElementById('tou-pea-no').value = String(d.peaNo).trim();
+          if (d.ca) document.getElementById('tou-ca').value = String(d.ca).trim();
+          if (d.customerName) document.getElementById('tou-customer-name').value = d.customerName;
+          if (d.meterModel) document.getElementById('tou-meter-model').value = d.mru ? `${d.meterModel} (${d.mru})` : d.meterModel;
+          touState.mru = d.mru || '';
+          touState.entries = Array.isArray(d.entries) ? d.entries : [];
+          touState.confidenceAvg = Number(d.confidenceAvg || 0);
+          touState.anomalyFlags = Array.isArray(d.anomalyFlags) ? d.anomalyFlags : [];
+          const chk = document.getElementById('tou-human-approved');
+          if (chk) chk.checked = false;
+          updateTouStatusPill('ANALYZED');
+          renderTouRegisterTable();
+          showToast(`อ่านรหัส TOU สำเร็จ ${touState.entries.length} รหัส (ความมั่นใจเฉลี่ย ${touState.confidenceAvg}%) กรุณาตรวจสอบก่อนบันทึก`);
+        } catch (err) {
+          showToast('เชื่อมต่อ GAS วิเคราะห์ TOU ไม่สำเร็จ: ' + (err.message || err));
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      document.getElementById('btn-tou-add-row')?.addEventListener('click', () => {
+        touState.entries.push({
+          rawCode: '',
+          normalizedCode: '',
+          label: 'กรอกเพิ่มเอง',
+          value: '',
+          confidence: 100,
+          anomalies: []
+        });
+        renderTouRegisterTable();
+      });
+
+      document.getElementById('tou-registers-tbody')?.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.touIdx);
+        const field = e.target.dataset.touField;
+        if (!Number.isInteger(idx) || !field || !touState.entries[idx]) return;
+        touState.entries[idx][field] = e.target.value;
+        if (field === 'rawCode') {
+          touState.entries[idx].normalizedCode = normalizeTouCodeClient(e.target.value);
+          const normInp = document.querySelector(`[data-tou-field="normalizedCode"][data-tou-idx="${idx}"]`);
+          if (normInp) normInp.value = touState.entries[idx].normalizedCode;
+        }
+        touState.entries[idx].anomalies = [];
+      });
+
+      document.getElementById('tou-registers-tbody')?.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-tou-del]');
+        if (!delBtn) return;
+        const idx = Number(delBtn.dataset.touDel);
+        if (Number.isInteger(idx)) {
+          touState.entries.splice(idx, 1);
+          renderTouRegisterTable();
+        }
+      });
+
+      document.getElementById('tou-human-approved')?.addEventListener('change', (e) => {
+        updateTouStatusPill(e.target.checked ? 'APPROVED' : 'PENDING_REVIEW');
+      });
+
+      // Save to "งานลงหน่วย" sheet (LOG_READING_ENTRY)
+      document.getElementById('btn-tou-save-sheet')?.addEventListener('click', async () => {
+        const payload = buildTouPayloadObject();
+        if (!payload.peaNo) {
+          showToast('กรุณากรอกเลข PEA NO ก่อนบันทึกชีตงานลงหน่วย');
+          return;
+        }
+        const { gasUrl, gasToken } = getGasConfig();
+        if (!gasUrl || !gasToken) {
+          showToast('กรุณาตั้งค่า GAS URL และ SYNC_API_TOKEN ก่อนบันทึกชีต');
+          return;
+        }
+        showToast(`กำลังบันทึก ${payload.idempotencyKey} ลงแท็บ "งานลงหน่วย"...`);
+        try {
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'LOG_READING_ENTRY',
+              token: gasToken,
+              entry: payload
+            })
+          });
+          const d = await res.json();
+          if (d && d.ok) {
+            touState.savedIdempotencyKey = d.idempotencyKey;
+            updateTouStatusPill(d.status);
+            showToast(`บันทึกชีต "${d.sheetName}" สำเร็จ (${d.idempotencyKey} • สถานะ ${d.status})`);
+          } else {
+            showToast('บันทึกชีตงานลงหน่วยไม่สำเร็จ: ' + ((d && d.error) || 'unknown'));
+          }
+        } catch (err) {
+          showToast('เชื่อมต่อ GAS บันทึกงานลงหน่วยไม่สำเร็จ: ' + (err.message || err));
+        }
+      });
+
+      // Dispatch to MacroDroid HTTPS Webhook (from localStorage only)
+      document.getElementById('btn-tou-send-macrodroid')?.addEventListener('click', async () => {
+        const payload = buildTouPayloadObject();
+        if (!payload.peaNo || !payload.orderedEntries.length) {
+          showToast('กรุณามีเลข PEA NO และค่าหน่วยอย่างน้อย 1 รหัสก่อนส่งเข้า MacroDroid');
+          return;
+        }
+        if (!payload.humanApproved) {
+          showToast('กติกา Human-in-the-loop: กรุณาตรวจข้อมูลและติ๊กยืนยัน APPROVED ก่อนส่งเข้า MacroDroid');
+          return;
+        }
+        const webhookUrl = (localStorage.getItem('pea_macrodroid_webhook_url') || '').trim();
+        if (!webhookUrl) {
+          document.getElementById('tou-webhook-box')?.classList.remove('hidden');
+          showToast('กรุณาตั้งค่า MacroDroid HTTPS Webhook URL ก่อน (เก็บใน localStorage)');
+          return;
+        }
+        if (!window.confirm(`ส่งข้อมูล PEA ${payload.peaNo} (${payload.orderedEntries.length} รหัส) เข้า MacroDroid เพื่อกรอกลงแอป SMR?\n(MacroDroid จะหยุดรอที่ส่วนลายเซ็น/ปุ่มส่งข้อมูลให้ท่านตรวจและกดส่งเอง)`)) {
+          return;
+        }
+        try {
+          await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            mode: 'no-cors',
+            body: JSON.stringify(payload)
+          });
+          showToast(`ยิง Webhook เข้า MacroDroid แล้ว! กรุณาตรวจค่าในแอป SMR เซ็นชื่อ และกด "ส่งข้อมูล" ด้วยตนเอง`);
+        } catch (err) {
+          showToast('ยิง MacroDroid Webhook ไม่สำเร็จ — ใช้ปุ่ม "คัดลอก JSON" หรือ "Share Sheet" สำรองได้');
+        }
+      });
+
+      // Mark SMR_UPLOADED (strictly after human confirms & row is APPROVED)
+      document.getElementById('btn-tou-mark-uploaded')?.addEventListener('click', async () => {
+        const payload = buildTouPayloadObject();
+        const key = touState.savedIdempotencyKey || payload.idempotencyKey;
+        if (!payload.peaNo || !payload.humanApproved) {
+          showToast('ต้องติ๊กยืนยัน APPROVED และบันทึกชีตก่อนเปลี่ยนเป็น SMR_UPLOADED');
+          return;
+        }
+        if (!window.confirm(`ยืนยันว่าท่านได้ตรวจความถูกต้อง เซ็นชื่อ และกด "ส่งข้อมูล" ในแอป PEA SMR สำหรับ ${key} เรียบร้อยแล้ว?`)) {
+          return;
+        }
+        const { gasUrl, gasToken } = getGasConfig();
+        if (!gasUrl || !gasToken) {
+          showToast('กรุณาตั้งค่า GAS URL และ SYNC_API_TOKEN ก่อน');
+          return;
+        }
+        try {
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'UPDATE_SMR_STATUS',
+              token: gasToken,
+              idempotencyKey: key,
+              newStatus: 'SMR_UPLOADED',
+              actor: payload.employeeId || APP_CONFIG.defaultSignerName,
+              note: 'เจ้าหน้าที่ยืนยันกดส่งข้อมูลในแอป SMR แล้ว'
+            })
+          });
+          const d = await res.json();
+          if (d && d.ok) {
+            updateTouStatusPill('SMR_UPLOADED');
+            showToast(`อัปเดตสถานะ ${key} -> SMR_UPLOADED เรียบร้อย!`);
+          } else {
+            showToast('อัปเดต SMR_UPLOADED ไม่สำเร็จ: ' + ((d && d.error) || 'ตรวจสอบว่าบันทึกสถานะ APPROVED แล้ว'));
+          }
+        } catch (err) {
+          showToast('เชื่อมต่อ GAS ไม่สำเร็จ: ' + (err.message || err));
+        }
+      });
+
+      // Fallback: Share Sheet
+      document.getElementById('btn-tou-share')?.addEventListener('click', async () => {
+        const payload = buildTouPayloadObject();
+        const jsonText = JSON.stringify(payload, null, 2);
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: `TOU SMR ${payload.peaNo || ''} (${payload.billingCycle})`,
+              text: jsonText
+            });
+            showToast('เปิด Share Sheet สำเร็จ');
+            return;
+          } catch (_) {}
+        }
+        try { await navigator.clipboard.writeText(jsonText); } catch (_) {}
+        showToast('เบราว์เซอร์ไม่รองรับ Share Sheet — คัดลอก JSON ลงคลิปบอร์ดให้แทนแล้ว');
+      });
+
+      // Fallback: Copy JSON
+      document.getElementById('btn-tou-copy-json')?.addEventListener('click', async () => {
+        const payload = buildTouPayloadObject();
+        const jsonText = JSON.stringify(payload, null, 2);
+        try {
+          await navigator.clipboard.writeText(jsonText);
+          showToast(`คัดลอก JSON งานลงหน่วย TOU (PEA ${payload.peaNo || '-'}) ลงคลิปบอร์ดแล้ว`);
+        } catch (_) {
+          window.prompt('คัดลอก JSON ด้านล่าง:', jsonText);
+        }
+      });
+    }
+
     // Init
     initThemeToggle();
     loadState();
+    const soDateInit = document.getElementById('so-res-date');
+    if (soDateInit && !soDateInit.value) soDateInit.value = formatTodayIso();
     renderAgentHub();
     renderRoutePanel();
     renderBacklogTasks();
@@ -5268,15 +6295,19 @@ function bindSoPhotoInput(inputId, previewId, clearBtnId, slot) {
     renderScsOpenOrders();
     state.cases.filter(c => c.gpsSource === 'MRM_PHOTO').forEach(syncMrmGpsToGis);
     updateGisCountBadge();
+    initTouModule();
     switchTab('home');
+    fetchLiveKpiSnapshot(true);
     initPwaSupport();
   </script>
 <script>
-// Auto-Refresh GAS every 20 minutes
+// Auto-Refresh GAS & Live KPI Snapshot every 20 minutes
 setInterval(() => {
   try {
+    if (typeof fetchLiveKpiSnapshot === 'function') fetchLiveKpiSnapshot(true);
     const btn = Array.from(document.querySelectorAll('button')).find(b => /U-Cube|Refresh/i.test(b.innerText || ''));
-    if (btn && localStorage.getItem('SYNC_API_TOKEN')) btn.click();
+    const hasTok = Boolean((typeof getGasConfig === 'function' && getGasConfig().gasToken) || localStorage.getItem('SYNC_API_TOKEN'));
+    if (btn && hasTok) btn.click();
   } catch (_) {}
 }, 20 * 60 * 1000);
 </script>
