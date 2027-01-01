@@ -204,6 +204,51 @@
     html.dark .text-rose-800 {
       color: #F1F5F9 !important;
     }
+    /* High-Contrast Dark Mode Badges & Pills (Prevent washed-out white-on-pastel text) */
+    html.dark .bg-indigo-100 {
+      background-color: #312E81 !important;
+      color: #E0E7FF !important;
+      border-color: #4338CA !important;
+    }
+    html.dark .bg-purple-100 {
+      background-color: #4A044E !important;
+      color: #F5D0FE !important;
+      border-color: #86198F !important;
+    }
+    html.dark .bg-fuchsia-100 {
+      background-color: #701A75 !important;
+      color: #FAE8FF !important;
+      border-color: #A21CAF !important;
+    }
+    html.dark .bg-emerald-100 {
+      background-color: #064E3B !important;
+      color: #D1FAE5 !important;
+      border-color: #059669 !important;
+    }
+    html.dark .bg-amber-100,
+    html.dark .bg-amber-200,
+    html.dark .bg-yellow-100,
+    html.dark .bg-orange-100 {
+      background-color: #78350F !important;
+      color: #FEF3C7 !important;
+      border-color: #D97706 !important;
+    }
+    html.dark .bg-rose-100 {
+      background-color: #881337 !important;
+      color: #FFE4E6 !important;
+      border-color: #E11D48 !important;
+    }
+    html.dark .bg-sky-100,
+    html.dark .bg-cyan-100 {
+      background-color: #0C4A6E !important;
+      color: #E0F2FE !important;
+      border-color: #0284C7 !important;
+    }
+    html.dark .bg-slate-200 {
+      background-color: #334155 !important;
+      color: #F8FAFC !important;
+      border-color: #475569 !important;
+    }
     /* Keep A4 print sheets crisp white even in Dark Mode */
     html.dark #approval-print-sheet,
     html.dark #improve-print-sheet {
@@ -2337,6 +2382,12 @@
           if (parsed && Array.isArray(parsed.cases)) {
             state.cases = parsed.cases;
           }
+          if (parsed && Array.isArray(parsed.backlogTasks)) {
+            state.backlogTasks = parsed.backlogTasks;
+          }
+          if (parsed && Array.isArray(parsed.scsOpenOrders)) {
+            state.scsOpenOrders = parsed.scsOpenOrders;
+          }
           if (parsed && parsed.settings) {
             state.settings = {
               gasUrl: parsed.settings.gasUrl || APP_CONFIG.defaultGasUrl,
@@ -2396,14 +2447,26 @@
     }
 
     function saveState() {
+      const payload = {
+        appVersion: APP_CONFIG.version,
+        cases: state.cases,
+        backlogTasks: Array.isArray(state.backlogTasks) ? state.backlogTasks : [],
+        scsOpenOrders: Array.isArray(state.scsOpenOrders) ? state.scsOpenOrders : [],
+        settings: state.settings
+      };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          appVersion: APP_CONFIG.version,
-          cases: state.cases,
-          backlogTasks: Array.isArray(state.backlogTasks) ? state.backlogTasks : [],
-          settings: state.settings
-        }));
-      } catch (e) { /* sandbox storage fallback */ }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // Quota fallback: keep order metadata & sync status by trimming heavy base64 copies
+        try {
+          const slimOrders = payload.scsOpenOrders.map(o => ({
+            ...o,
+            photo1: (o.photo1 && o.photo1.length > 80000) ? '' : o.photo1,
+            photo2: (o.photo2 && o.photo2.length > 80000) ? '' : o.photo2
+          }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, scsOpenOrders: slimOrders }));
+        } catch (_) { /* sandbox storage fallback */ }
+      }
     }
 
     let toastTimer = null;
@@ -2555,6 +2618,48 @@
       return { gasUrl: String(gasUrl).trim(), gasToken: String(gasToken).trim() };
     }
 
+    function escapeHtmlSafe(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Central CORS-safe GAS POST helper:
+     * Uses text/plain;charset=utf-8 + redirect: 'follow' (avoids CORS preflight with script.google.com)
+     */
+    async function postToGas(payload) {
+      const { gasUrl, gasToken } = getGasConfig();
+      if (!gasUrl) {
+        throw new Error('ยังไม่ได้ตั้งค่า GAS Web App URL');
+      }
+      const token = (payload && payload.token) || gasToken;
+      if (!token) {
+        throw new Error('Unauthorized: ยังไม่ได้ตั้งค่า SYNC_API_TOKEN (แตะปุ่มตั้งค่า ⚙ เพื่อใส่ Token)');
+      }
+      const bodyObj = Object.assign({}, payload || {}, { token });
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify(bodyObj)
+      });
+      const rawText = await res.text();
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}: ${rawText.slice(0, 140)}`);
+      }
+      let data = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch (_) {
+        throw new Error('GAS ตอบกลับไม่ใช่ JSON (ตรวจสอบสิทธิ์ Web App: Anyone หรือการ Deploy ล่าสุด)');
+      }
+      return { httpOk: res.ok, data };
+    }
+
     function formatTodayIso() {
       const d = new Date();
       const y = d.getFullYear();
@@ -2641,6 +2746,7 @@
         const res = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
           body: JSON.stringify({ action: 'GET_KPI_SNAPSHOT', token: gasToken, office: APP_CONFIG.officeCode })
         });
         const data = await res.json();
@@ -2703,6 +2809,7 @@
         const res = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
           body: JSON.stringify(payload)
         });
         const d = await res.json();
@@ -4418,39 +4525,106 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         box.innerHTML = '<div class="text-center text-slate-400 py-4">ยังไม่มีชุดใบสั่งงาน SCS ที่สร้างใหม่</div>';
         return;
       }
-      box.innerHTML = list.map(o => `
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      box.innerHTML = list.map(o => {
+        const isSynced = (o.synced === true || o.syncedToMaster === true);
+        const safeBatch = escapeHtmlSafe(o.orderBatchNo);
+        const errHtml = (!isSynced && o.syncError)
+          ? `<div class="text-[10px] font-semibold text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-700 rounded-lg px-2 py-1 max-w-[260px] text-right break-words">⚠️ ${escapeHtmlSafe(o.syncError)}</div>`
+          : '';
+        return `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           <div class="space-y-0.5">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-num font-extrabold text-indigo-800">${o.orderBatchNo}</span>
+              <span class="font-num font-extrabold text-indigo-800">${safeBatch}</span>
               <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">1.บันทึกใบงาน</span>
-              <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold font-num">${o.meterCode}</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold font-num">${escapeHtmlSafe(o.meterCode)}</span>
             </div>
-            <div class="font-bold text-slate-800">${o.inspectType}</div>
-            <div class="text-[11px] text-slate-600">${o.mode === 'ca-list' ? `รายการ CA/PEA: ${o.caCount} รายการ` : `สายจดหน่วย MRU: ${o.mru || '-'} • Portion: ${o.portion || '-'}`} • ผู้ปฏิบัติงาน: ${o.operator}</div>
+            <div class="font-bold text-slate-800">${escapeHtmlSafe(o.inspectType)}</div>
+            <div class="text-[11px] text-slate-600">${o.mode === 'ca-list' ? `รายการ CA/PEA: ${o.caCount} รายการ` : `สายจดหน่วย MRU: ${escapeHtmlSafe(o.mru || '-')} • Portion: ${escapeHtmlSafe(o.portion || '-')}`} • ผู้ปฏิบัติงาน: ${escapeHtmlSafe(o.operator)}</div>
             <div class="flex flex-wrap gap-1 pt-0.5 text-[10px] font-num">
               ${o.subAgentMismatch ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold">Sub-Agent: PEA ใหม่ → 1.เปิดใบงาน → 2.บันทึกผล</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">2-Step SCS Ready</span>'}
-              ${o.resZwd ? `<span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${o.resZwd} / ${o.resZwc} / ${o.resZw5}</span>` : ''}
-              ${o.boardStatus ? `<span class="px-2 py-0.5 rounded-full font-bold ${o.boardStatus === 'ชำรุด' ? 'bg-amber-200 text-amber-950' : 'bg-slate-200 text-slate-700'}">ไม้แป้น ${o.boardType || 'M2'}: ${o.boardStatus}</span>` : ''}
+              ${o.resZwd ? `<span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${escapeHtmlSafe(o.resZwd)} / ${escapeHtmlSafe(o.resZwc)} / ${escapeHtmlSafe(o.resZw5)}</span>` : ''}
+              ${o.boardStatus ? `<span class="px-2 py-0.5 rounded-full font-bold ${o.boardStatus === 'ชำรุด' ? 'bg-amber-200 text-amber-950' : 'bg-slate-200 text-slate-700'}">ไม้แป้น ${escapeHtmlSafe(o.boardType || 'M2')}: ${escapeHtmlSafe(o.boardStatus)}</span>` : ''}
             </div>
-            ${o.details ? `<div class="text-[11px] text-slate-500">หมายเหตุ: ${o.details}</div>` : ''}
+            ${o.details ? `<div class="text-[11px] text-slate-500">หมายเหตุ: ${escapeHtmlSafe(o.details)}</div>` : ''}
             ${(o.photo1 || o.photo2) ? `<div class="flex gap-2 pt-1">
               ${o.photo1 ? `<img loading="lazy" decoding="async" src="${o.photo1}" alt="รูปที่ 1" class="w-14 h-14 rounded-lg object-cover border border-slate-300" />` : ''}
               ${o.photo2 ? `<img loading="lazy" decoding="async" src="${o.photo2}" alt="รูปที่ 2" class="w-14 h-14 rounded-lg object-cover border border-slate-300" />` : ''}
             </div>` : ''}
           </div>
-          <div class="flex flex-col items-end gap-1 shrink-0">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.syncedToMaster ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${o.syncedToMaster ? 'ซิงก์ชีตปี 70 แล้ว' : 'รอซิงก์ GAS'}</span>
-            <span class="text-[10px] font-num text-slate-400">${o.createdAt}</span>
+          <div class="flex flex-col items-end gap-1.5 shrink-0">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isSynced ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${isSynced ? 'ซิงก์ GAS แล้ว ✓' : 'รอซิงก์ GAS'}</span>
+            ${!isSynced ? `<button type="button" data-retry-scs-sync="${safeBatch}" class="px-3 py-1.5 rounded-lg bg-[#74045F] hover:bg-[#560346] text-white text-[11px] font-extrabold shadow-sm flex items-center gap-1 transition active:scale-95"><i data-lucide="refresh-cw" class="w-3 h-3"></i> ซิงก์ขึ้น GAS ทันที</button>` : ''}
+            ${errHtml}
+            <span class="text-[10px] font-num text-slate-400">${isSynced && o.syncedAt ? `ซิงก์เมื่อ ${escapeHtmlSafe(o.syncedAt)}` : escapeHtmlSafe(o.createdAt)}</span>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function syncScsOpenOrder(orderObj) {
+      if (!orderObj) return { ok: false, error: 'ไม่พบข้อมูลใบสั่งงาน' };
+      try {
+        const { data } = await postToGas({
+          action: 'SYNC_SCS_OPEN_ORDER',
+          commandType: 'SCS_2STEP_OPEN_AND_RECORD',
+          sheetId: APP_CONFIG.masterSheetId,
+          sheetName: 'ข้อมูลมิเตอร์',
+          preserveColumns: ['G', 'H', 'I'],
+          photo1: orderObj.photo1 || '',
+          photo2: orderObj.photo2 || '',
+          order: orderObj
+        });
+        if (data && data.ok === true) {
+          orderObj.synced = true;
+          orderObj.syncedToMaster = true;
+          orderObj.syncedAt = formatNowThaiDisplay();
+          orderObj.syncError = '';
+          if (data.commandId) orderObj.commandId = data.commandId;
+          if (data.photo1Url) orderObj.photo1Url = data.photo1Url;
+          if (data.photo2Url) orderObj.photo2Url = data.photo2Url;
+          saveState();
+          return { ok: true, data };
+        }
+        const errMsg = (data && data.error) ? String(data.error) : 'GAS ตอบกลับไม่สำเร็จ (ok !== true)';
+        orderObj.synced = false;
+        orderObj.syncedToMaster = false;
+        orderObj.syncError = errMsg;
+        saveState();
+        return { ok: false, error: errMsg };
+      } catch (err) {
+        const errMsg = (err && err.message) ? String(err.message) : 'Network error: เชื่อมต่อ GAS ไม่สำเร็จ';
+        orderObj.synced = false;
+        orderObj.syncedToMaster = false;
+        orderObj.syncError = errMsg;
+        saveState();
+        return { ok: false, error: errMsg };
+      }
     }
 
     document.addEventListener('click', (e) => {
       const subBtn = e.target.closest('[data-intake-subtab]');
       if (subBtn) {
         switchIntakeSubtab(subBtn.dataset.intakeSubtab);
+        return;
+      }
+      const retryBtn = e.target.closest('[data-retry-scs-sync]');
+      if (retryBtn) {
+        const batchId = retryBtn.dataset.retryScsSync;
+        const order = (state.scsOpenOrders || []).find(o => String(o.orderBatchNo) === String(batchId));
+        if (!order) return;
+        retryBtn.disabled = true;
+        retryBtn.textContent = 'กำลังซิงก์...';
+        syncScsOpenOrder(order).then((res) => {
+          renderScsOpenOrders();
+          if (res && res.ok) {
+            showToast(`ซิงก์ ${batchId} ขึ้น GAS สำเร็จแล้ว ✓`);
+          } else {
+            showToast(`ซิงก์ ${batchId} ไม่สำเร็จ: ${(res && res.error) || 'ตรวจสอบการตั้งค่า GAS'}`);
+          }
+        });
         return;
       }
       const modeBtn = e.target.closest('[data-scs-mode]');
@@ -4740,6 +4914,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         const res = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
           body: JSON.stringify({ action: 'ANALYZE_METER_PHOTO', token: gasToken, imageBase64: compactImg || dataUrl })
         });
         const d = await res.json();
@@ -4886,43 +5061,21 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         subAgentMismatch: lines.some(id => !state.cases.some(c => String(c.peaNo) === id || String(c.ca) === id)),
         photo1: soPhoto1Data || '',
         photo2: soPhoto2Data || '',
+        synced: false,
         syncedToMaster: false,
+        syncedAt: '',
+        syncError: '',
         createdAt: formatNowThaiDisplay()
       };
 
-      // Sync to Google Sheet ข้อมูลมิเตอร์ (preserve G, H, I) + enqueue SCS_2STEP_OPEN_AND_RECORD with soPhoto1Data
-      const { gasUrl, gasToken } = getGasConfig();
-      if (gasUrl && gasToken) {
-        try {
-          const res = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'SYNC_SCS_OPEN_ORDER',
-              commandType: 'SCS_2STEP_OPEN_AND_RECORD',
-              sheetId: APP_CONFIG.masterSheetId,
-              sheetName: 'ข้อมูลมิเตอร์',
-              preserveColumns: ['G', 'H', 'I'],
-              token: gasToken,
-              photo1: soPhoto1Data || '',
-              photo2: soPhoto2Data || '',
-              order: newOrderObj
-            })
-          });
-          const data = await res.json();
-          if (data && data.ok) {
-            syncedToMaster = true;
-            queuedCommandId = data.commandId || '';
-            if (data.photo1Url) newOrderObj.photo1Url = data.photo1Url;
-            if (data.photo2Url) newOrderObj.photo2Url = data.photo2Url;
-          }
-        } catch (err) {
-          console.error('SYNC_SCS_OPEN_ORDER error:', err);
-        }
-      }
-      newOrderObj.syncedToMaster = syncedToMaster;
-      newOrderObj.commandId = queuedCommandId;
+      // Sync to Google Sheet ข้อมูลมิเตอร์ (preserve G, H, I) + enqueue SCS_2STEP_OPEN_AND_RECORD via CORS-safe postToGas
       state.scsOpenOrders.unshift(newOrderObj);
+      saveState();
+      renderScsOpenOrders();
+
+      const syncRes = await syncScsOpenOrder(newOrderObj);
+      syncedToMaster = Boolean(syncRes && syncRes.ok);
+      queuedCommandId = newOrderObj.commandId || '';
 
       // Clear photo previews after submit
       soPhoto1Data = '';
@@ -4962,7 +5115,9 @@ listEl.innerHTML = __visibleFiltered.map(c => {
       renderScsOpenOrders();
       updateHomeActionCounts();
       const bMsg = bStatus === 'ชำรุด' ? ` + ส่งคิวปรับปรุงไม้แป้น ${bType}` : '';
-      const qMsg = syncedToMaster ? ` + คิว SCS_2STEP (${queuedCommandId || 'QUEUED'})` : ' (เก็บในเครื่อง — ตรวจสอบ Token)';
+      const qMsg = syncedToMaster
+        ? ` + ซิงก์ GAS แล้ว ✓ (${queuedCommandId || 'QUEUED'})`
+        : ` (รอซิงก์ GAS: ${newOrderObj.syncError || 'กดปุ่มซิงก์ขึ้น GAS ทันทีบนการ์ด'})`;
       showToast(`บันทึกเปิดงาน SCS (${batchNo})${qMsg}${bMsg}`);
     });
 
