@@ -6621,12 +6621,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
           return;
         }
         try {
-          await fetch(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            mode: 'no-cors',
-            body: JSON.stringify(payload)
-          });
+          const rawVals = (payload.orderedEntries || []).map(x => String(x && typeof x === 'object' ? (x.value ?? x.val ?? x[1] ?? '') : (x ?? '')).trim()).filter(v => v !== ''); const sep = webhookUrl.includes('?') ? '&' : '?'; const mdUrl = webhookUrl + sep + 'pea=' + encodeURIComponent(String(payload.peaNo || '').trim()) + '&raw_taxt=' + encodeURIComponent(JSON.stringify(rawVals)); await fetch(mdUrl, { method: 'GET', mode: 'no-cors' });
           showToast(`ยิง Webhook เข้า MacroDroid แล้ว! กรุณาตรวจค่าในแอป SMR เซ็นชื่อ และกด "ส่งข้อมูล" ด้วยตนเอง`);
         } catch (err) {
           showToast('ยิง MacroDroid Webhook ไม่สำเร็จ — ใช้ปุ่ม "คัดลอก JSON" หรือ "Share Sheet" สำรองได้');
