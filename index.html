@@ -2099,7 +2099,7 @@
     const APP_CONFIG = {
       version: '8.9.0',
       updatedDate: '01/01/2570',
-      defaultGasUrl: 'https://script.google.com/macros/s/AKfycbwC47TVDE0QaAdDKnjbJHmocyMxvxkm8D4je_TUD6TLpDrBfDBVW7rTMGfin05HPzcmnw/exec',
+      defaultGasUrl: 'https://script.google.com/macros/s/AKfycby0jFFrbTowEFNZuVgMBs8t3WnJZ7W5AcuvkpzjzxKvPBdZWGyUKF-o-IDJluz8wpWp9A/exec',
       officeCode: 'A01101',
       officeName: 'กฟจ.เชียงใหม่ (A01101)',
       masterSheetName: 'ข้อมูลมิเตอร์ งานปี 70 (ใหม่)',
@@ -6249,7 +6249,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
         const rawFrames = [];
-        for (let t = 0.2; t <= maxWindow; t += 1.0) {
+        for (let t = 0.2; t <= maxWindow; t += 0.5) {
           const seekTarget = Math.min(duration - 0.05, t);
           if (seekTarget < 0) break;
           await new Promise((resolve) => {
