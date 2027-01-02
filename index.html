@@ -6249,7 +6249,7 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
         const rawFrames = [];
-        for (let t = 0.2; t <= maxWindow; t += 0.5) {
+        const step = Math.max(0.4, (duration - 0.3) / 48); for (let t = 0.2; t <= duration - 0.05; t += step) {
           const seekTarget = Math.min(duration - 0.05, t);
           if (seekTarget < 0) break;
           await new Promise((resolve) => {
@@ -6275,8 +6275,8 @@ listEl.innerHTML = __visibleFiltered.map(c => {
         if (!kept.length) kept = rawFrames.slice(0, 6);
 
         // Enforce GAS payload budget (~1.6 MB base64 total, max 16 frames)
-        const MAX_TOTAL_BYTES = 1650000;
-        while (kept.length > 16 || kept.reduce((s, f) => s + f.dataUrl.length, 0) > MAX_TOTAL_BYTES) {
+        const MAX_TOTAL_BYTES = 4500000;
+        while (kept.length > 48 || kept.reduce((s, f) => s + f.dataUrl.length, 0) > MAX_TOTAL_BYTES) {
           // Drop the lowest-sharpness frame until within payload budget
           let worstIdx = 0;
           for (let i = 1; i < kept.length; i++) {
